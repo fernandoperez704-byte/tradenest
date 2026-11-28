@@ -84,8 +84,8 @@ export default function LearnSidebar({
               aria-current={isActive ? "page" : undefined}
               className={`block min-h-[48px] w-full border-b border-white/10 px-1 py-3 text-left text-base font-black transition-colors xl:min-h-0 xl:rounded-r-md xl:border-b-0 xl:border-l-[3px] xl:px-3 xl:text-sm xl:font-medium ${
                 isActive
-                  ? "text-cyan-400 xl:border-cyan-400 xl:bg-cyan-400/10"
-                  : "text-white hover:text-cyan-400 xl:border-transparent xl:text-zinc-400 xl:hover:bg-zinc-900 xl:hover:text-white"
+                  ? "text-white xl:text-cyan-400 xl:border-cyan-400 xl:bg-cyan-400/10"
+                  : "text-white xl:border-transparent xl:text-zinc-400 xl:hover:bg-zinc-900 xl:hover:text-white"
               }`}
             >
               <div className="flex items-center justify-between gap-2">
