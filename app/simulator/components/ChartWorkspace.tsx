@@ -470,7 +470,7 @@ return (
 <div className="mb-3 grid grid-cols-[0.9fr_1.1fr] gap-2 xl:hidden">
   <button
     onClick={() => setMobileView("WATCHLIST")}
-    className="flex h-11 items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-3 text-sm font-black text-cyan-300"
+    className="flex h-[40px] items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-3 text-sm font-black text-cyan-300"
   >
     ← Back
   </button>
@@ -481,7 +481,7 @@ return (
       placeholder="Search assets..."
       value={searchTerm}
       onChange={(e) => setSearchTerm(e.target.value)}
-      className="h-11 w-full min-w-0 rounded-xl border border-cyan-500/40 bg-[#0f172a] px-3 text-sm text-white placeholder:text-zinc-500 shadow-[0_0_14px_rgba(34,211,238,0.10)] transition-all duration-200 hover:border-cyan-400/60 hover:shadow-[0_0_20px_rgba(34,211,238,0.18)] focus:border-cyan-400 focus:shadow-[0_0_24px_rgba(34,211,238,0.28)] focus:outline-none"
+      className="h-[40px] w-full min-w-0 rounded-xl border border-cyan-500/40 bg-[#0f172a] px-3 text-sm text-white placeholder:text-zinc-500 shadow-[0_0_14px_rgba(34,211,238,0.10)] transition-all duration-200 hover:border-cyan-400/60 hover:shadow-[0_0_20px_rgba(34,211,238,0.18)] focus:border-cyan-400 focus:shadow-[0_0_24px_rgba(34,211,238,0.28)] focus:outline-none"
     />
 
     {searchTerm.trim() !== "" && (
