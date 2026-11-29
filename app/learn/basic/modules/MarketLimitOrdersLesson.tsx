@@ -15,7 +15,7 @@ export default function MarketLimitOrdersLesson({
     <BasicLessonLayout
       lessonId="orders"
       title="Market vs Limit Orders"
-      description="Learn how trading orders work, how execution affects your trades, and the differences between prioritizing speed and controlling price."
+      description="Understand how trading orders work, how they are executed, and when to prioritize execution speed or price control."
 
       isCompleted={isCompleted}
       onComplete={onComplete}
@@ -25,78 +25,72 @@ export default function MarketLimitOrdersLesson({
           label: "Order Execution",
           heading: "Understanding Market Orders",
           image: "/learn/orders/market-order.webp",
-          imageAlt: "How a market order works",
+          imageAlt: "Visual example of market order execution",
           paragraphs: [
-            "A market order is an instruction to buy or sell an asset immediately at the best available prices.",
-            "Market orders prioritize execution speed rather than control over the exact execution price.",
-            "For example, if an asset is trading near $100, a market buy order may execute at $100 or a different price depending on available liquidity and current market conditions.",
-            "The difference between the expected execution price and the actual execution price is known as slippage.",
-            "Market orders can be useful when immediate execution is important, but traders should understand that the displayed market price is not a guaranteed execution price.",
+            "A trading order is an instruction submitted to a trading platform to buy or sell an asset under specified conditions. Different order types allow traders to control how their transactions are executed.",
+
+            "A market order instructs the trading platform to buy or sell at the best available prices, prioritizing execution rather than a specific price.",
+
+            "When a market buy order is submitted, it executes against available sell orders. A market sell order executes against available buy orders.",
+
+            "For example, if two units are available at $100 and another three units are available at $101, a market order to buy five units would execute at an average price of $100.60, assuming those orders remain available.",
+
+            "The average execution price is calculated by dividing the total transaction value by the total quantity executed. In this example, the total cost is $503 divided by five units, resulting in an average price of $100.60 per unit before trading fees.",
+
+            "The difference between the expected execution price and the actual execution price is known as slippage. Slippage can become more significant during rapid price movements or when liquidity is limited.",
+
+            "Market orders are useful when execution is the priority. However, they do not guarantee a specific price or immediate and complete execution under all market conditions.",
           ],
         },
+
         {
           label: "Price Control",
           heading: "Understanding Limit Orders",
           image: "/learn/orders/limit-order.webp",
-          imageAlt: "How a limit order works",
+          imageAlt: "Visual example of a pending buy limit order",
           paragraphs: [
-            "A limit order allows traders to specify the maximum price they are willing to pay when buying or the minimum price they are willing to accept when selling.",
-            "For example, if an asset is trading at $100, a trader may place a buy limit order at $95. The order can only execute at $95 or lower.",
-            "Similarly, a sell limit order placed at $105 can only execute at $105 or higher.",
-            "Limit orders provide greater control over execution price, but they do not guarantee execution.",
-            "Even when the market reaches the specified price, an order may remain unfilled or only partially filled because of available liquidity and order priority.",
+            "Limit orders allow traders to establish an acceptable execution price instead of accepting whatever price is currently available.",
+
+            "A buy limit order specifies the maximum price a trader is willing to pay, while a sell limit order specifies the minimum price a trader is willing to accept.",
+
+            "For example, if an asset is trading at $100, a buy limit order placed at $95 can only execute at $95 or lower. A sell limit order placed at $105 can only execute at $105 or higher.",
+
+            "A limit order may execute immediately if an acceptable price is already available. Otherwise, it may remain in the order book until matching orders become available, it expires, or it is canceled.",
+
+            "A partial fill occurs when only part of the requested order quantity is executed. For example, if a trader submits an order for ten units but only four are available for execution, the remaining six may stay unfilled.",
+
+            "Limit orders provide control over the acceptable execution price, but reaching that price does not guarantee execution. Available liquidity and order priority determine whether the order can be filled.",
           ],
         },
-        {
-          label: "Order Comparison",
-          heading: "Market Orders vs Limit Orders",
-          image: "/learn/orders/market-vs-limit.webp",
-          imageAlt: "Comparison of market and limit orders",
-          paragraphs: [
-            "The main difference between market and limit orders is what each order prioritizes.",
-            "Market orders prioritize immediate execution, while limit orders prioritize control over execution price.",
-            "Neither order type is universally better. Their usefulness depends on the trader's objectives, market conditions, and execution requirements.",
-            "Understanding these differences helps traders choose an appropriate order type instead of entering or exiting positions without considering execution risk.",
-          ],
-          points: [
-            {
-              title: "Market Order",
-              description:
-                "Prioritizes execution speed but does not guarantee a specific price.",
-              color: "#22d3ee",
-            },
-            {
-              title: "Limit Order",
-              description:
-                "Controls the acceptable execution price but does not guarantee a fill.",
-              color: "#22c55e",
-            },
-          ],
-        },
+
         {
           label: "Practical Application",
-          heading: "Execution Speed vs Price Precision",
-          image: "/learn/orders/speed-vs-precision.webp",
-          imageAlt: "Execution speed versus price precision",
+          heading: "Choosing Between Market and Limit Orders",
+          image: "/learn/orders/market-vs-limit.webp",
+          imageAlt: "Visual comparison of market and limit order execution",
           paragraphs: [
-            "A well-planned trade involves more than identifying a potential entry or exit. Traders must also consider how their orders will execute.",
-            "During periods of high volatility or limited liquidity, market orders may execute at prices significantly different from what traders expect.",
-            "Limit orders can help traders maintain planned entry and exit prices, but the market may move away before those orders execute.",
-            "Traders should avoid chasing price simply because a planned limit order was not filled.",
-            "Practicing both order types in a trading simulator can help develop an understanding of execution, patience, and price control before risking real capital.",
+            "Choosing an order type depends on whether completing the transaction or controlling the execution price is more important to the trader.",
+
+            "A market order may be appropriate when entering or exiting a position promptly is the priority and the trader is willing to accept the available execution prices.",
+
+            "A limit order may be appropriate when a trader has established a specific entry or exit price and is willing to accept the possibility that the transaction may not occur.",
+
+            "During rapidly changing market conditions, a market order may execute at an unfavorable price, while a limit order may remain unfilled as the market moves away.",
+
+            "Neither order type is universally better. Traders should understand the execution requirements of their planned transactions and practice both order types in a trading simulator before risking real capital.",
           ],
         },
       ]}
 
       questions={[
-        "What is a market order?",
-        "What is a limit order?",
-        "Which order is safer?",
-        "Why do traders use limit orders?",
-        "What is slippage?",
-        "Why might a limit order not execute?",
+        "How does a market order work?",
+        "How does a limit order work?",
+        "What is the difference between market and limit orders?",
+        "What causes slippage?",
+        "How is the average execution price calculated?",
+        "Why might a limit order remain unfilled?",
         "What is a partial fill?",
-        "How does volatility affect order execution?",
+        "When should traders consider market or limit orders?",
       ]}
     />
   );

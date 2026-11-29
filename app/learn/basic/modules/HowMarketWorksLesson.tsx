@@ -15,7 +15,7 @@ export default function HowMarketWorksLesson({
     <BasicLessonLayout
       lessonId="market"
       title="How The Market Works"
-      description="Understand how buyers, sellers, supply, demand, and changing market conditions influence price movements."
+      description="Understand how financial markets operate, how buyers and sellers interact, and why market prices change."
 
       isCompleted={isCompleted}
       onComplete={onComplete}
@@ -23,112 +23,104 @@ export default function HowMarketWorksLesson({
       sections={[
         {
           label: "Market Fundamentals",
-          heading: "Understanding Price Movement",
+          heading: "How Financial Markets Operate",
           image: "/learn/market/how-market-works.webp",
-          imageAlt: "How financial markets work",
+          imageAlt: "How financial markets connect buyers and sellers",
           paragraphs: [
-            "Financial markets bring buyers and sellers together to exchange assets at agreed prices.",
-            "Prices change as market participants adjust their orders in response to information, expectations, opportunities, and risk.",
-            "Every completed transaction involves both a buyer and a seller. Price direction depends on how aggressively participants trade against the available orders.",
-            "Understanding these interactions helps traders interpret market behavior rather than simply reacting to rising or falling prices.",
+            "Financial markets developed to provide an organized way for participants to exchange assets, raise capital, and transfer financial risk.",
+
+            "Today, many financial transactions take place through electronic trading systems that connect buyers and sellers.",
+
+            "Market participants submit orders indicating what they want to buy or sell. A transaction occurs when compatible buying and selling orders are matched.",
+
+            "For example, when a buyer agrees to purchase an asset from a seller at $100, that transaction establishes a traded price of $100.",
+
+            "As new transactions occur at different prices, the market price changes. Trading charts display the history of these price movements.",
           ],
         },
+
         {
           label: "Market Participants",
           heading: "Understanding Buyers",
           image: "/learn/market/buyers.webp",
-          imageAlt: "Buying pressure in financial markets",
+          imageAlt: "Visual example of buyers purchasing an asset",
           paragraphs: [
-            "Buyers enter the market for different reasons, including long-term investment, short-term speculation, and closing short positions.",
-            "When aggressive buying consumes available sell orders, transactions may occur at progressively higher prices.",
-            "On a chart, sustained upward movement and strong bullish candles may indicate increasing buying pressure.",
-            "However, buying pressure can weaken at any time, and rising prices do not guarantee continued upward movement.",
+            "Buyers enter financial markets for different reasons. Some want to own an asset for long-term investment, while others seek to benefit from short-term price movements or close existing short positions.",
+
+            "A buyer can accept an available selling price or submit an order at a preferred price and wait for a seller.",
+
+            "For example, if an asset is offered at $100 and a buyer accepts that price, a transaction can occur at $100.",
+
+            "Not every buyer expects prices to rise. Understanding why participants buy helps traders recognize that market activity can have different motivations.",
           ],
         },
+
         {
           label: "Market Participants",
           heading: "Understanding Sellers",
           image: "/learn/market/sellers.webp",
-          imageAlt: "Selling pressure in financial markets",
+          imageAlt: "Visual example of sellers exchanging an asset",
           paragraphs: [
-            "Sellers may be taking profits, reducing exposure, protecting capital, or opening short positions where supported.",
-            "When aggressive selling consumes available buy orders, transactions may occur at progressively lower prices.",
-            "On a chart, sustained downward movement and strong bearish candles may indicate increasing selling pressure.",
-            "However, falling prices can stabilize when sufficient buying interest becomes available.",
+            "Sellers enter financial markets to exchange assets, realize profits, reduce financial exposure, or close existing positions. Some instruments also allow traders to open short positions.",
+
+            "A seller can accept an available buying price or submit an order at a preferred price and wait for a buyer.",
+
+            "For example, if a buyer offers $99 for an asset and a seller accepts that price, a transaction can occur at $99.",
+
+            "Selling does not necessarily indicate a negative expectation about an asset. Participants may sell for personal, financial, or strategic reasons.",
           ],
         },
+
         {
-          label: "Market Interaction",
-          heading: "Buying Pressure vs Selling Pressure",
+          label: "Market Liquidity",
+          heading: "Understanding Market Liquidity",
+          image: "/learn/market/liquidity.webp",
+          imageAlt: "Comparison of high and low market liquidity",
+          paragraphs: [
+            "Market liquidity develops as participants place orders to buy and sell assets. Liquidity describes how easily an asset can be traded without significantly affecting its price.",
+
+            "An order book displays available buying and selling orders, including their prices and quantities. Buy orders are known as bids, while sell orders are known as asks.",
+
+            "The highest available buying price is called the best bid, and the lowest available selling price is called the best ask. The difference between these prices is known as the spread.",
+
+            "High-liquidity markets generally have larger available order quantities near the current price and narrower spreads, making transactions easier to execute.",
+
+            "Low-liquidity markets generally have smaller available order quantities and wider spreads. Transactions may execute at less favorable prices or cause larger price movements.",
+
+            "Traders can examine the spread and available order quantities to evaluate market liquidity before entering or exiting a position. However, liquidity can change rapidly as orders are added, executed, or canceled.",
+          ],
+        },
+
+        {
+          label: "Price Movement",
+          heading: "Why Market Prices Change",
           image: "/learn/market/buyers-vs-sellers.webp",
-          imageAlt: "Comparison of buying and selling pressure",
+          imageAlt: "Visual example of upward, downward, and sideways price movement",
           paragraphs: [
-            "Buying and selling pressure continuously interact as market participants compete for favorable prices.",
-            "When aggressive buying dominates available liquidity, prices may rise. When aggressive selling dominates, prices may fall.",
-            "When neither side maintains enough pressure to move prices consistently, the market may trade sideways.",
-            "Traders can observe these changes through price movement, but individual candles alone cannot reveal every participant's intentions.",
-          ],
-        },
-        {
-          label: "Price Formation",
-          heading: "Understanding Supply",
-          image: "/learn/market/supply.webp",
-          imageAlt: "Supply in financial markets",
-          paragraphs: [
-            "Supply represents the quantity of an asset that participants are willing to sell at different prices.",
-            "When substantial selling interest becomes available, upward price movement may slow or encounter resistance.",
-            "Supply can change as investors adjust their expectations, take profits, or respond to economic developments.",
-            "Understanding supply helps explain why prices may struggle to continue rising even when market sentiment appears positive.",
-          ],
-        },
-        {
-          label: "Price Formation",
-          heading: "Understanding Demand",
-          image: "/learn/market/demand.webp",
-          imageAlt: "Demand in financial markets",
-          paragraphs: [
-            "Demand represents the quantity of an asset that participants are willing to purchase at different prices.",
-            "When substantial buying interest becomes available, downward price movement may slow or stabilize.",
-            "Demand can increase or decrease as expectations, economic conditions, and perceived opportunities change.",
-            "Strong demand does not guarantee rising prices because available supply and market conditions can also change.",
-          ],
-        },
-        {
-          label: "Market Balance",
-          heading: "How Supply and Demand Interact",
-          image: "/learn/market/supply-vs-demand.webp",
-          imageAlt: "Interaction between market supply and demand",
-          paragraphs: [
-            "Market prices continuously adjust as available supply and demand change.",
-            "When buying interest increases relative to available supply, prices may rise. When selling interest increases relative to available demand, prices may fall.",
-            "Periods of relative balance can produce sideways movement until market conditions change.",
-            "Traders use this understanding to evaluate price behavior without assuming that any particular movement must continue.",
-          ],
-        },
-        {
-          label: "Market Conditions",
-          heading: "Understanding Volatility",
-          image: "/learn/market/volatility.webp",
-          imageAlt: "Volatility and changing market conditions",
-          paragraphs: [
-            "Volatility describes how much prices fluctuate over a given period.",
-            "Economic announcements, unexpected news, changing expectations, and limited liquidity can increase volatility.",
-            "On a chart, larger candles, wider price ranges, and rapid fluctuations may indicate increased volatility.",
-            "Higher volatility can create opportunities, but it also increases uncertainty, execution risk, and the potential for losses.",
-            "Traders should consider current market conditions before deciding whether a trading opportunity fits their risk tolerance.",
+            "Market prices change as participants adjust their orders in response to new information, expectations, and changing financial conditions.",
+
+            "When aggressive buying consumes available selling orders, subsequent transactions may occur at progressively higher prices.",
+
+            "When aggressive selling consumes available buying orders, subsequent transactions may occur at progressively lower prices.",
+
+            "When buying and selling activity remains relatively balanced, prices may fluctuate within a limited range, producing sideways movement.",
+
+            "Every completed transaction has both a buyer and a seller. Price direction depends on how their orders interact, not simply on the number of buyers or sellers.",
+
+            "The size and speed of price fluctuations are associated with market volatility. Rapid price changes can increase trading uncertainty and financial risk.",
           ],
         },
       ]}
 
       questions={[
-        "Why do prices move?",
-        "What is volatility?",
-        "What is supply and demand?",
-        "Why do markets panic?",
-        "What causes buying pressure?",
-        "What causes selling pressure?",
+        "How do financial markets operate?",
+        "How is a market price established?",
+        "Why do participants buy assets?",
+        "Why do participants sell assets?",
+        "What is market liquidity?",
+        "How does low liquidity affect trading?",
+        "Why do market prices move up or down?",
         "Why does the market sometimes move sideways?",
-        "How does liquidity affect price movement?",
       ]}
     />
   );

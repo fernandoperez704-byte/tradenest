@@ -15,7 +15,7 @@ export default function CandlestickBasicsLesson({
     <BasicLessonLayout
       lessonId="candlesticks"
       title="Candlestick Basics"
-      description="Learn how to read candlesticks, interpret price movement, recognize market pressure, and understand the information behind each candle."
+      description="Learn how candlesticks are formed, what their bodies and wicks represent, and how to read price movement on a trading chart."
 
       isCompleted={isCompleted}
       onComplete={onComplete}
@@ -25,171 +25,102 @@ export default function CandlestickBasicsLesson({
           label: "Price Action",
           heading: "Understanding Candlesticks",
           image: "/learn/candlesticks/candlestick-basics.webp",
-          imageAlt: "The anatomy of a trading candlestick",
+          imageAlt: "How price movement forms a candlestick",
           paragraphs: [
-            "A candlestick is a visual representation of price movement during a specific period of time.",
-            "Every candlestick contains four important prices: the opening price, the highest price, the lowest price, and the closing price.",
-            "The rectangular portion of the candle is called the body. The thin lines extending above and below the body are called wicks.",
-            "The body represents the distance between the opening and closing prices, while the wicks show how far price traveled beyond those levels.",
-            "Understanding these four prices allows traders to interpret market behavior instead of simply watching price move up and down.",
-          ],
-          points: [
-            {
-              title: "Open",
-              description:
-                "The first traded price during the candle's time period.",
-              color: "#22d3ee",
-            },
-            {
-              title: "High",
-              description:
-                "The highest traded price during the candle's time period.",
-              color: "#22c55e",
-            },
-            {
-              title: "Low",
-              description:
-                "The lowest traded price during the candle's time period.",
-              color: "#ef4444",
-            },
-            {
-              title: "Close",
-              description:
-                "The final traded price when the candle's time period ends.",
-              color: "#eab308",
-            },
+            "Candlestick charting originated in Japanese rice markets as a method of recording and interpreting price movements. Today, candlestick charts are widely used across stocks, cryptocurrencies, forex, and other financial markets.",
+
+            "A candlestick is a visual representation of price movement during a specific period of time. Instead of displaying every individual price change, it summarizes trading activity using four important prices, commonly known as OHLC: Open, High, Low, and Close.",
+
+            "The opening price is the first traded price during the period. The high and low represent the highest and lowest traded prices, while the closing price is the final traded price during that period.",
+
+            "For example, if an asset opens at $100, reaches a high of $108, falls to a low of $97, and closes at $105, a single candlestick represents all four of these prices.",
+
+            "The rectangular portion of a candlestick is called the body, while the thin lines that may extend above and below it are called wicks.",
+
+            "On a five-minute chart, each candlestick represents five minutes of trading activity. When that period ends, the candle closes and the next trading period begins.",
+
+            "Candlestick charts allow traders to observe price direction, price ranges, and changes in market behavior without following every individual transaction. However, a completed candlestick does not reveal the exact sequence of price movements that occurred during its formation.",
           ],
         },
+
         {
           label: "Candle Direction",
           heading: "Bullish vs Bearish Candlesticks",
           image: "/learn/candlesticks/bullish-vs-bearish-candle.webp",
-          imageAlt: "Comparison of bullish and bearish candlesticks",
+          imageAlt: "Comparison of bullish and bearish candle direction and body sizes",
           paragraphs: [
-            "A bullish candlestick forms when the closing price is higher than the opening price. It is commonly displayed in green.",
-            "A bearish candlestick forms when the closing price is lower than the opening price. It is commonly displayed in red.",
-            "On a bullish candle, the bottom of the body represents the opening price and the top represents the closing price.",
-            "On a bearish candle, the top of the body represents the opening price and the bottom represents the closing price.",
-            "A single bullish candle does not establish a bullish trend, just as a single bearish candle does not establish a bearish trend.",
-            "Traders should interpret candle direction within the context of surrounding price movement.",
-          ],
-          points: [
-            {
-              title: "Bullish Candle",
-              description:
-                "Price closed above its opening price.",
-              color: "#22c55e",
-            },
-            {
-              title: "Bearish Candle",
-              description:
-                "Price closed below its opening price.",
-              color: "#ef4444",
-            },
+            "A bullish candlestick forms when the closing price is higher than the opening price. It is commonly displayed in green, with the opening price at the bottom of the body and the closing price at the top.",
+
+            "A bearish candlestick forms when the closing price is lower than the opening price. It is commonly displayed in red, with the opening price at the top of the body and the closing price at the bottom.",
+
+            "When the opening and closing prices are equal, the candle has no measurable body height, even though price may have moved significantly during that period.",
+
+            "Green and red are common color conventions, but trading platforms may allow traders to customize candle colors. Candle direction is determined by the relationship between the opening and closing prices, not by its color alone.",
+
+            "The size of the candle body represents the difference between its opening and closing prices. A larger body indicates greater net price movement, while a smaller body indicates that price closed closer to where it opened.",
+
+            "Comparing candle bodies on the same chart and timeframe helps traders recognize changes in directional price movement. A large body does not necessarily indicate high trading volume.",
+
+            "A bullish or bearish candlestick describes what happened during a specific period. It does not establish the direction of the entire market or predict what will happen next.",
           ],
         },
+
         {
-          label: "Candle Strength",
-          heading: "Large Bodies vs Small Bodies",
-          image: "/learn/candlesticks/big-body-vs-small-body.webp",
-          imageAlt: "Comparison of large and small candlestick bodies",
-          paragraphs: [
-            "The size of a candlestick body shows how far price moved between its opening and closing prices.",
-            "A large bullish body indicates substantial upward price movement during that period, while a large bearish body indicates substantial downward movement.",
-            "A small body indicates that price closed relatively close to where it opened.",
-            "Small bodies may appear during consolidation, uncertainty, or periods when directional movement is limited.",
-            "Compare candle bodies with nearby candles on the same timeframe to determine whether the current movement is unusually strong or weak.",
-            "Body size alone does not reveal trading volume or guarantee that price will continue moving in the same direction.",
-          ],
-        },
-        {
-          label: "Price Rejection",
+          label: "Price Range",
           heading: "Understanding Candlestick Wicks",
           image: "/learn/candlesticks/long-wick-rejection.webp",
-          imageAlt: "Upper and lower candlestick wick rejection",
+          imageAlt: "Upper and lower candlestick wicks and total price range",
           paragraphs: [
-            "Candlestick wicks reveal price levels that were reached during a period but were not maintained at the close.",
-            "A long upper wick shows that price moved higher before returning toward the candle's body.",
-            "A long lower wick shows that price moved lower before recovering toward the candle's body.",
-            "These movements may indicate rejection of higher or lower prices, particularly when they occur near important market levels.",
-            "Traders should examine where the wick appears, how the candle closes, and how subsequent candles behave.",
-            "A long wick does not automatically confirm a reversal. It may also represent temporary volatility or a brief reaction within an existing trend.",
-          ],
-          points: [
-            {
-              title: "Upper Wick",
-              description:
-                "Shows how far price traded above the candle body.",
-              color: "#ef4444",
-            },
-            {
-              title: "Lower Wick",
-              description:
-                "Shows how far price traded below the candle body.",
-              color: "#22c55e",
-            },
+            "Candlestick wicks, sometimes called shadows, represent prices reached beyond the opening and closing prices during a trading period.",
+
+            "An upper wick extends from the top of the candle body to the highest traded price, while a lower wick extends from the bottom of the body to the lowest traded price.",
+
+            "A candlestick may have two wicks, one wick, or no wicks. A wick is absent when the highest or lowest price coincides with the corresponding edge of the candle body.",
+
+            "The distance between the highest and lowest prices represents the candle's total price range, which includes both the body and any wicks.",
+
+            "For example, if a candle opens at $100, reaches a high of $108, falls to a low of $97, and closes at $105, its body measures $5, its upper and lower wicks each measure $3, and its total price range measures $11.",
+
+            "Comparing wick lengths with body size helps traders understand how much price fluctuated beyond its net directional movement.",
+
+            "Long wicks may indicate difficulty maintaining higher or lower prices, but they can also result from temporary volatility. A wick alone does not confirm a market reversal.",
           ],
         },
-        {
-          label: "Candle Recognition",
-          heading: "Common Candlestick Formations",
-          image: "/learn/candlesticks/common-candlesticks.webp",
-          imageAlt: "Examples of common candlestick formations",
-          paragraphs: [
-            "Candlesticks can form recognizable shapes based on the relationship between their bodies and wicks.",
-            "A doji forms when the opening and closing prices are equal or nearly equal, indicating limited net directional movement.",
-            "A hammer typically has a small body near the upper end of its range and a long lower wick. After a decline, it may suggest rejection of lower prices.",
-            "A shooting star typically has a small body near the lower end of its range and a long upper wick. After an advance, it may suggest rejection of higher prices.",
-            "The meaning of a candlestick formation depends on its location within the market and the price movement surrounding it.",
-            "Recognizing a candle formation is not the same as confirming a trading opportunity.",
-          ],
-          points: [
-            {
-              title: "Doji",
-              description:
-                "Opening and closing prices are nearly equal.",
-              color: "#eab308",
-            },
-            {
-              title: "Hammer",
-              description:
-                "Potential lower-price rejection following a decline.",
-              color: "#22c55e",
-            },
-            {
-              title: "Shooting Star",
-              description:
-                "Potential higher-price rejection following an advance.",
-              color: "#ef4444",
-            },
-          ],
-        },
+
         {
           label: "Practical Application",
           heading: "Reading Candlesticks Together",
           image: "/learn/candlesticks/candles-tell-a-story.webp",
-          imageAlt: "Interpreting a sequence of trading candlesticks",
+          imageAlt: "Reading consecutive candlesticks on a trading chart",
           paragraphs: [
-            "Individual candlesticks provide information about a specific period, but a sequence of candles provides a broader view of market behavior.",
-            "Several candles with expanding bullish bodies may indicate strengthening upward momentum. Expanding bearish bodies may indicate strengthening downward momentum.",
-            "When candle bodies become smaller or rejection wicks become more noticeable, directional momentum may be weakening.",
-            "Traders should observe whether price continues advancing, begins consolidating, or struggles to maintain recent gains or losses.",
-            "An active candle can change its appearance before its time period ends. Waiting for a candle to close provides a completed record of that period's price movement.",
-            "Use the TradeNestX simulator to observe completed candlesticks, compare their bodies and wicks, and study how price behaves across multiple candles.",
-            "Candlesticks help traders interpret market behavior, but they should never be treated as guaranteed buy or sell signals.",
+            "A candlestick chart displays price movement in chronological order from left to right. The horizontal axis represents time, while the vertical axis represents price.",
+
+            "Each candlestick represents a separate trading period. Older candles appear on the left, while the most recent trading activity appears on the right.",
+
+            "When a candlestick closes, the next candlestick begins recording price movement for a new trading period. In continuously traded markets, the next opening price is often equal or close to the previous closing price.",
+
+            "For example, if a five-minute candle closes at $60,250, the next candle may open at $60,250 and begin forming its own body and wicks. Opening prices can differ from previous closing prices when price gaps occur.",
+
+            "Reading consecutive candlesticks allows traders to follow how price movement develops from one trading period to the next by comparing opening prices, closing prices, body sizes, and wick lengths.",
+
+            "An active candlestick can change its color, body size, and wick length before its trading period ends. A completed candle provides the final record of price movement during that period.",
+
+            "Use the TradeNestX simulator to follow an active candlestick from its opening to its closing, compare it with previous candles, and practice reading the chart's price and time axes.",
+
+            "Candlestick charts summarize historical and current price behavior. They provide valuable information for market analysis but cannot guarantee future price movements.",
           ],
         },
       ]}
 
       questions={[
-        "What is a candlestick?",
-        "What is a bullish candle?",
-        "What is a bearish candle?",
-        "What does a long wick mean?",
-        "What does the size of a candle body tell us?",
-        "What is a doji candlestick?",
-        "Why should traders wait for a candle to close?",
-        "Why is one candlestick not enough to confirm a reversal?",
+        "How is a candlestick formed?",
+        "What do open, high, low, and close mean?",
+        "What is the difference between bullish and bearish candles?",
+        "What does the size of a candle body represent?",
+        "What do upper and lower wicks represent?",
+        "What is the difference between candle body size and total price range?",
+        "Why can an active candlestick change its appearance?",
+        "How does one candlestick connect to the next?",
       ]}
     />
   );
