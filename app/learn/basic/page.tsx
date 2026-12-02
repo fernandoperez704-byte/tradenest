@@ -14,7 +14,7 @@ import CandlestickBasicsLesson from "./modules/CandlestickBasicsLesson";
 import TradingTimeframesLesson from "./modules/TradingTimeframesLesson";
 import VolumeBasicsLesson from "./modules/VolumeBasicsLesson";
 import SupportResistanceLesson from "./modules/SupportResistanceLesson";
-import SupplyDemandLesson from "./modules/SupplyDemandLesson";
+
 import ChartPatternsLesson from "./modules/ChartPatternsLesson";
 import TradePlanLesson from "./modules/TradePlanLesson";
 import TradingPsychologyLesson from "./modules/TradingPsychologyLesson";
@@ -30,7 +30,6 @@ const lessons = [
   { id: "timeframes", label: "Trading Timeframes" },
   { id: "volume", label: "Volume Basics" },
   { id: "support", label: "Support & Resistance" },
-  { id: "supplydemand", label: "Supply & Demand" },
   { id: "patterns", label: "Chart Patterns" },
   { id: "setups", label: "Building A Trade Plan" },
   { id: "psychology", label: "Trading Psychology" },
@@ -413,12 +412,7 @@ function LearnPageContent() {
                 />
               )}
 
-              {activeLesson === "supplydemand" && (
-                <SupplyDemandLesson
-                  isCompleted={completedLessons.includes("supplydemand")}
-                  onComplete={completeLesson}
-                />
-              )}
+
 
               {activeLesson === "patterns" && (
                 <ChartPatternsLesson

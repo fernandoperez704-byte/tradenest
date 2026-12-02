@@ -10,6 +10,7 @@ import FuturesLeverageLesson from "./modules/FuturesLeverageLesson";
 import FibonacciRetracementLesson from "./modules/FibonacciRetracementLesson";
 import TrendLinesLesson from "./modules/TrendLinesLesson";
 import MarketCorrectionsLesson from "./modules/MarketCorrectionsLesson";
+import SupplyDemandLesson from "./modules/SupplyDemandLesson";
 
 
 const advancedLessons = [
@@ -21,6 +22,7 @@ const advancedLessons = [
   { id: "fibonacci-retracement", label: "Fibonacci Retracement" },
   { id: "trend-lines", label: "Trend Lines" },
   { id: "market-corrections", label: "Market Corrections" },
+  { id: "supplydemand", label: "Supply & Demand Zones" },
 ];
 
 export default function AdvancedLearnPage() {
@@ -93,6 +95,7 @@ export default function AdvancedLearnPage() {
               {activeLesson === "fibonacci-retracement" && <FibonacciRetracementLesson />}
               {activeLesson === "trend-lines" && <TrendLinesLesson />}
               {activeLesson === "market-corrections" && <MarketCorrectionsLesson />}
+              {activeLesson === "supplydemand" && <SupplyDemandLesson />}
 
             </section>
 

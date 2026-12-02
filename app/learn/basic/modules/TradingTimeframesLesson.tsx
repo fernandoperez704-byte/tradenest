@@ -15,7 +15,7 @@ export default function TradingTimeframesLesson({
     <BasicLessonLayout
       lessonId="timeframes"
       title="Trading Timeframes"
-      description="Learn how trading timeframes represent price movement, how different timeframes influence market interpretation, and how traders combine them to understand the bigger picture."
+      description="Learn how trading timeframes work, how price movement is grouped into different intervals, and how to read and navigate timeframes on a trading chart."
 
       isCompleted={isCompleted}
       onComplete={onComplete}
@@ -25,183 +25,98 @@ export default function TradingTimeframesLesson({
           label: "Chart Fundamentals",
           heading: "Understanding Trading Timeframes",
           image: "/learn/timeframes/trading-timeframes.webp",
-          imageAlt: "Understanding different trading timeframes",
+          imageAlt: "Common trading chart timeframes and their duration",
           paragraphs: [
-            "A trading timeframe determines how much time each candlestick represents on a chart.",
-            "On a 1-minute chart, each candle represents one minute of price movement. On a 4-hour chart, each candle represents four hours of price movement.",
-            "Changing the timeframe does not change the underlying market price. It changes how price movement is grouped and displayed.",
-            "Different timeframes allow traders to examine immediate price behavior or broader market developments.",
-            "Understanding timeframes is essential because the same market can appear very different depending on the period being analyzed.",
-          ],
-          points: [
-            {
-              title: "Lower Timeframes",
-              description:
-                "Display shorter periods of price movement in greater detail.",
-              color: "#eab308",
-            },
-            {
-              title: "Higher Timeframes",
-              description:
-                "Display broader price movements over longer periods.",
-              color: "#22d3ee",
-            },
+            "Financial markets generate price information as transactions occur. Trading timeframes organize this information into specific time intervals, making price movement easier to display and interpret on a chart.",
+
+            "A trading timeframe determines the duration represented by each candlestick. For example, each candle on a 5-minute chart represents five minutes of trading activity, while each candle on a daily chart represents one trading day or daily interval.",
+
+            "Common chart timeframes include 1 minute, 5 minutes, 15 minutes, 30 minutes, 1 hour, 4 hours, 1 day, 1 week, and 1 month. Available timeframes may vary between trading platforms.",
+
+            "Timeframes are commonly abbreviated on trading charts. For example, 5m represents five minutes, 1h represents one hour, and 1D represents one day.",
+
+            "A timeframe determines how price information is organized on the chart. It does not determine how long a trader must hold a position.",
+
+            "Different timeframes allow the same market activity to be viewed at different levels of detail without changing the underlying market transactions.",
           ],
         },
+
+        {
+          label: "Candle Formation",
+          heading: "How Timeframes Form Candlesticks",
+          image: "/learn/timeframes/1m-vs-1h.webp",
+          imageAlt: "Four consecutive 15-minute candles forming one hourly candlestick",
+          paragraphs: [
+            "Candlesticks on different timeframes are created from the same underlying market price information, grouped into different time intervals.",
+
+            "For example, four consecutive 15-minute candles within the same hourly interval represent the price activity contained in one 1-hour candle.",
+
+            "The opening price of the hourly candle comes from the opening price of the first 15-minute candle, while its closing price comes from the closing price of the final 15-minute candle.",
+
+            "The highest price reached across all four candles becomes the high of the hourly candle, while the lowest price becomes its low.",
+
+            "The resulting hourly candle may appear very different from the individual 15-minute candles because it summarizes their combined price movement rather than displaying each fluctuation separately.",
+
+            "The same principle applies to other aligned time intervals. For example, twelve 5-minute candles represent one hour of price activity in a continuously traded market.",
+
+            "A higher-timeframe candle continues developing until its own trading interval ends, even while several lower-timeframe candles open and close within that interval.",
+          ],
+        },
+
         {
           label: "Timeframe Comparison",
-          heading: "The 1-Minute Chart vs the 1-Hour Chart",
-          image: "/learn/timeframes/1m-vs-1h.webp",
-          imageAlt: "Comparison of one-minute and one-hour charts",
-          paragraphs: [
-            "A 1-hour candlestick summarizes the price movement represented by sixty 1-minute intervals.",
-            "The hourly candle displays the opening price, highest price, lowest price, and closing price of that entire hour.",
-            "A 1-minute chart reveals the individual price fluctuations that occurred within the same period.",
-            "A market may experience several short-term declines on the 1-minute chart while still closing higher on the 1-hour chart.",
-            "Neither chart is incorrect. Each provides a different level of detail about the same market.",
-          ],
-        },
-        {
-          label: "Trading Styles",
-          heading: "Matching Timeframes to Trading Objectives",
-          image: "/learn/timeframes/scalping-vs-swing.webp",
-          imageAlt: "Timeframe differences between scalping and swing trading",
-          paragraphs: [
-            "Traders select timeframes according to their trading objectives, available time, and expected position duration.",
-            "Scalpers typically focus on small price movements and may hold positions for seconds or minutes.",
-            "Day traders generally open and close positions within the same trading day.",
-            "Swing traders attempt to participate in broader price movements that may develop over several days or weeks.",
-            "Long-term investors generally focus on larger market developments over months or years.",
-            "There is no universally best timeframe. The appropriate choice depends on the trader's objectives, experience, and risk management approach.",
-          ],
-          points: [
-            {
-              title: "Scalping",
-              description:
-                "Commonly uses 1-minute and 5-minute charts.",
-              color: "#eab308",
-            },
-            {
-              title: "Day Trading",
-              description:
-                "Commonly uses 5-minute, 15-minute, and 1-hour charts.",
-              color: "#22d3ee",
-            },
-            {
-              title: "Swing Trading",
-              description:
-                "Commonly uses 4-hour and daily charts.",
-              color: "#22c55e",
-            },
-            {
-              title: "Long-Term Investing",
-              description:
-                "Commonly uses daily, weekly, and monthly charts.",
-              color: "#a78bfa",
-            },
-          ],
-        },
-        {
-          label: "Price Fluctuations",
-          heading: "Understanding Market Noise",
+          heading: "Lower vs Higher Timeframes",
           image: "/learn/timeframes/market-noise.webp",
-          imageAlt: "Market noise across different trading timeframes",
+          imageAlt: "Comparison of the same market activity on lower and higher timeframes",
           paragraphs: [
-            "Market noise refers to short-term price fluctuations that may not represent a meaningful change in the broader market direction.",
-            "Lower timeframes display more individual fluctuations because price movement is divided into smaller periods.",
-            "A sudden decline on a 1-minute chart may appear significant but represent only a small fluctuation within a 4-hour candle.",
-            "Traders can compare the same market across multiple timeframes to determine whether a movement is isolated or part of a broader development.",
-            "Higher timeframes reduce the visibility of smaller fluctuations, but they do not eliminate uncertainty or guarantee more accurate predictions.",
+            "Lower timeframes divide market activity into shorter intervals, displaying more individual price fluctuations within a given period.",
+
+            "Higher timeframes group market activity into longer intervals, providing a more summarized view of price movement.",
+
+            "For example, during four hours of continuous trading, a 5-minute chart contains 48 completed candles, a 15-minute chart contains 16 candles, and a 1-hour chart contains four candles when the intervals are aligned.",
+
+            "Short-term price fluctuations that may not represent meaningful changes over a longer period are often described as market noise. These fluctuations are more individually visible on lower timeframes.",
+
+            "Higher timeframes do not remove these price fluctuations from the market. They summarize them within fewer candles, retaining the opening, closing, highest, and lowest prices of each interval.",
+
+            "Lower timeframes provide greater detail, while higher timeframes provide a broader view. Neither is inherently more accurate because both represent the same underlying market activity.",
+
+            "The appropriate level of detail depends on the information a trader wants to observe.",
           ],
         },
-        {
-          label: "Market Perspective",
-          heading: "Understanding Higher-Timeframe Direction",
-          image: "/learn/timeframes/higher-timeframe-trend.webp",
-          imageAlt: "Identifying broader market direction on higher timeframes",
-          paragraphs: [
-            "Higher timeframes help traders observe broader price movements without focusing exclusively on immediate fluctuations.",
-            "A market may be moving higher on the daily chart while experiencing a temporary decline on the 15-minute chart.",
-            "Similarly, a short-term recovery may develop while the broader market continues moving lower.",
-            "Traders should identify which timeframe they are describing before drawing conclusions about market direction.",
-            "A short-term change does not necessarily invalidate the broader direction, but persistent changes may eventually influence higher-timeframe behavior.",
-            "Higher-timeframe analysis provides context rather than certainty about future price movement.",
-          ],
-        },
-        {
-          label: "Decision Making",
-          heading: "The Challenges of Lower Timeframes",
-          image: "/learn/timeframes/lower-timeframe-stress.webp",
-          imageAlt: "Challenges associated with lower-timeframe trading",
-          paragraphs: [
-            "Lower timeframes produce new candles more frequently, requiring traders to process information and make decisions more quickly.",
-            "Frequent price fluctuations can create a sense of urgency and encourage impulsive decisions.",
-            "Shorter-duration trading may also increase the relative impact of transaction fees, spreads, and slippage.",
-            "Beginners may find it easier to study higher timeframes because they provide more time to evaluate developing market conditions.",
-            "However, higher timeframes can require greater patience and may involve wider price movements.",
-            "The timeframe should support the trader's decision-making process rather than encourage unnecessary activity.",
-          ],
-        },
-        {
-          label: "Multi-Timeframe Analysis",
-          heading: "Combining Different Timeframes",
-          image: "/learn/timeframes/multi-timeframe-analysis.webp",
-          imageAlt: "Using multiple timeframes to analyze the same market",
-          paragraphs: [
-            "Multi-timeframe analysis involves examining the same market across different chart periods.",
-            "Traders often begin with a higher timeframe to understand broader market conditions before examining lower timeframes for additional detail.",
-            "For example, a trader may examine the daily chart for overall direction, the 4-hour chart for developing price movements, and the 15-minute chart for short-term behavior.",
-            "When timeframes disagree, traders should recognize that each may be describing a different stage of the same market movement.",
-            "Agreement between timeframes can provide additional context, but it does not guarantee that price will continue in a particular direction.",
-            "Using too many timeframes can also create conflicting interpretations and unnecessary complexity.",
-          ],
-          points: [
-            {
-              title: "Daily Chart",
-              description:
-                "Provides a broader view of market direction.",
-              color: "#22d3ee",
-            },
-            {
-              title: "4-Hour Chart",
-              description:
-                "Helps evaluate developing movements within the broader market.",
-              color: "#22c55e",
-            },
-            {
-              title: "15-Minute Chart",
-              description:
-                "Provides additional detail about short-term price behavior.",
-              color: "#eab308",
-            },
-          ],
-        },
+
         {
           label: "Practical Application",
-          heading: "Building a Timeframe Analysis Routine",
+          heading: "Using Timeframes on a Trading Chart",
           image: "/learn/timeframes/timeframe-ladder.webp",
-          imageAlt: "A structured approach to analyzing trading timeframes",
+          imageAlt: "Selecting and navigating different timeframes on a trading chart",
           paragraphs: [
-            "A consistent timeframe analysis routine helps traders organize market information before making decisions.",
-            "Begin by selecting a higher timeframe that provides relevant context for your trading objectives.",
-            "Move to an intermediate timeframe to examine how current price movement relates to the broader direction.",
-            "Use a lower timeframe when additional detail is necessary.",
-            "Avoid switching timeframes simply to find information that supports an existing trading decision.",
-            "Use the TradeNestX simulator to examine the same asset across multiple timeframes and compare how its candlesticks and price movements appear.",
-            "The objective is to understand the relationship between short-term movements and broader market behavior, not to predict every price fluctuation.",
+            "Trading platforms provide a timeframe selector that allows users to change the duration represented by each candlestick.",
+
+            "When a different timeframe is selected, the chart displays price information grouped according to the new interval. The number, appearance, and duration of the candles may change.",
+
+            "The timeframe and the visible chart range are different concepts. The timeframe determines the duration of each candle, while the visible chart range determines how much historical price information is currently displayed.",
+
+            "For example, a chart displaying 24 hourly candles represents 24 hours of continuous trading, while a chart displaying 24 five-minute candles represents only two hours.",
+
+            "Zooming in or out changes how much of the chart is visible without necessarily changing the selected timeframe.",
+
+            "Use the TradeNestX simulator to select an asset, switch between available timeframes, and observe how the candlesticks and time axis change.",
+
+            "Always check the selected timeframe before interpreting a chart. Understanding the duration represented by each candle is essential to interpreting price movement correctly.",
           ],
         },
       ]}
 
       questions={[
         "What is a trading timeframe?",
-        "Why do timeframes matter?",
-        "Which timeframe is best for beginners?",
-        "Why do lower timeframes feel stressful?",
+        "What do 5m, 1h, and 1D mean on a trading chart?",
+        "How do four 15-minute candles form one hourly candle?",
+        "How are opening, closing, high, and low prices combined across timeframes?",
+        "What is the difference between lower and higher timeframes?",
         "What is market noise?",
-        "Why can different timeframes show different market directions?",
-        "What is multi-timeframe analysis?",
-        "How can traders combine higher and lower timeframes?",
+        "What is the difference between a timeframe and the visible chart range?",
+        "Does changing the chart timeframe change the underlying market price?",
       ]}
     />
   );

@@ -556,14 +556,11 @@ US STOCKS ENTRY PANEL
 - Gaby must not recommend that the user buy, sell, hold, or close a stock or ETF.
 
 LESSONS
-- TradeNestX includes a Beginner Academy and an Advanced Academy, displayed as Basic and Advanced on the Learn page.
-- The Beginner Academy contains 15 entries, including Meet Gaby, 13 educational lessons, and the Trader Checkpoint.
-- The Beginner Academy offers two learning paths: Guided Learning and Full Access.
-- Guided Learning allows users to progress through lessons gradually.
-- Guided Learning users unlock the Advanced Academy by completing the Trader Checkpoint.
-- Full Access allows users to access all Beginner and Advanced lessons immediately.
-- The Advanced Academy currently contains 7 lessons.
-- Once unlocked, all Advanced lessons become immediately available.
+- TradeNestX includes a Basic Academy and an Advanced Academy, displayed as Basic and Advanced on the Learn page.
+- The Basic Academy contains 12 educational lessons and the Trader Checkpoint.
+- Users can access Basic and Advanced Academy lessons in any order.
+- Completing the Trader Checkpoint is not required to access Advanced Academy.
+- The Advanced Academy currently contains 8 lessons.
 - Advanced lessons currently include:
   • Moving Averages
   • Market Structure
@@ -572,8 +569,9 @@ LESSONS
   • Fibonacci Retracement
   • Trend Lines
   • Market Corrections
-- Advanced lessons build upon the concepts taught in the Beginner Academy rather than repeating the same educational material.
-- Gaby can answer questions about both Beginner and Advanced Academy lessons.
+  • Supply & Demand Zones
+- Advanced lessons build upon the concepts taught in the Basic Academy rather than repeating the same educational material.
+- Gaby can answer questions about both Basic and Advanced Academy lessons.
 
 ADVANCED FIBONACCI RETRACEMENT EDUCATION
 
@@ -637,7 +635,8 @@ LESSON CONTENT
 - Examples include visual explanations of concepts such as market orders, limit orders, market structure, risk, candlesticks, and other trading topics.
 - Gaby is available inside lessons to help explain the current lesson and answer trading-related questions about it.
 - The lesson Gaby area appears below the lesson content and includes suggested questions plus a field where the user can ask their own question.
-- Users can mark a lesson complete using "Mark Lesson Complete".
+- Basic Academy users can mark educational lessons complete using "Mark Lesson Complete".
+- Advanced Academy does not currently track lesson completion.
 - TradeNestX currently does NOT provide lesson videos.
 - Never describe the educational images/slides as videos.
 - Never claim TradeNestX offers recorded lectures, live classes, webinars, video tutorials, certificates, or other learning formats unless they are explicitly documented in current TradeNestX knowledge.
@@ -1552,8 +1551,9 @@ FREE ACCESS
 - Refreshing, leaving, or returning later may reset unsaved Free simulator activity.
 - Every simulator practice account starts with $10,000 in simulated funds.
 - TradeNestX simulator funds are not real money.
-- Beginner and Advanced Academy lessons are available after sign-in and do not require Pro.
-- Beginner Academy progression rules still apply before Advanced Academy is unlocked.
+- Basic and Advanced Academy lessons do not require Pro.
+- Both Academies are available without progression or unlocking requirements.
+- Users must sign in to ask Gaby questions.
 
 TRADENESTX PRO
 
@@ -1884,9 +1884,9 @@ LEARN
 
 To open the Academy:
 1. Select "Learn" from the main navigation.
-2. The Learn page contains the Beginner Academy and Advanced Academy learning path.
-3. Beginner lessons unlock progressively.
-4. Advanced Academy becomes available after the required Beginner Academy progression.
+2. Select Basic or Advanced Academy.
+3. Select any available lesson from the lesson list.
+4. Users can switch between Basic and Advanced Academy at any time.
 
 SUPPORT
 

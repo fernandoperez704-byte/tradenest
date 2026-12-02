@@ -15,7 +15,7 @@ export default function VolumeBasicsLesson({
     <BasicLessonLayout
       lessonId="volume"
       title="Volume Basics"
-      description="Learn how trading volume measures market activity, how it relates to price movement, and how traders use it to evaluate the strength and reliability of market developments."
+      description="Learn how trading volume is generated, how to read volume on a trading chart, and how trading activity relates to price movement."
 
       isCompleted={isCompleted}
       onComplete={onComplete}
@@ -25,184 +25,80 @@ export default function VolumeBasicsLesson({
           label: "Market Participation",
           heading: "Understanding Trading Volume",
           image: "/learn/volume/volume-basics.webp",
-          imageAlt: "Understanding trading volume on a chart",
+          imageAlt: "Individual market transactions accumulating into total trading volume",
           paragraphs: [
-            "Trading volume measures the quantity of an asset traded during a specific period.",
-            "In the stock market, volume typically represents the number of shares traded. In cryptocurrency markets, it may represent the quantity of cryptocurrency traded or its equivalent monetary value. In futures markets, volume commonly represents the number of contracts traded.",
-            "Volume is commonly displayed as vertical bars beneath the price chart. Each volume bar corresponds to a candlestick on the selected timeframe.",
-            "A taller volume bar represents greater trading activity, while a shorter bar represents less trading activity.",
-            "Every completed transaction involves both a buyer and a seller. Volume measures the amount traded, not the number of buyers compared with sellers.",
-            "While price shows how the market moved, volume provides additional information about the level of activity behind that movement.",
-          ],
-          points: [
-            {
-              title: "Price",
-              description:
-                "Shows the direction and magnitude of market movement.",
-              color: "#22d3ee",
-            },
-            {
-              title: "Volume",
-              description:
-                "Shows the quantity of trading activity during that movement.",
-              color: "#eab308",
-            },
+            "Trading volume is generated when buyers and sellers complete transactions in a financial market. It measures the quantity of an asset traded during a specific period.",
+
+            "Every completed transaction involves both a buyer and a seller. If a buyer purchases 100 shares from a seller, the transaction generates 100 shares of trading volume, not 200, because the same shares are being transferred between two participants.",
+
+            "For example, if three transactions involving 100, 250, and 150 shares occur within a five-minute period, the total trading volume for that period is 500 shares.",
+
+            "Trading volume is different from the number of transactions. A single transaction involving 500 shares generates the same volume as five transactions involving 100 shares each.",
+
+            "Volume is measured differently across financial markets. In stock markets, it typically represents shares traded. In cryptocurrency markets, it may represent the quantity of cryptocurrency traded or its equivalent monetary value. In futures markets, it commonly represents contracts traded.",
+
+            "Reported volume depends on the market and data source. For example, two cryptocurrency exchanges may report different trading volumes for the same asset because each exchange records its own trading activity.",
+
+            "The purpose of volume is to measure trading activity. While price shows how the market moved, volume shows how much was traded during that movement.",
           ],
         },
+
         {
-          label: "Relative Volume",
-          heading: "High Volume vs Low Volume",
-          image: "/learn/volume/high-vs-low-volume.webp",
-          imageAlt: "Comparison of high and low trading volume",
+          label: "Chart Fundamentals",
+          heading: "Reading Volume on a Chart",
+          image: "/learn/volume/volume-and-candlesticks.webp",
+          imageAlt: "Candlestick chart with corresponding trading volume bars",
           paragraphs: [
-            "Volume is most useful when compared with previous trading activity in the same market.",
-            "High volume occurs when trading activity is noticeably greater than its recent average. Low volume occurs when trading activity is below its recent average.",
-            "Traders can identify changes in volume by comparing the height of recent volume bars with earlier bars on the same chart.",
-            "High volume indicates increased trading activity, but it does not automatically indicate bullish or bearish conditions.",
-            "Low volume indicates reduced trading activity, but it does not necessarily mean that price will stop moving.",
-            "Volume should also be evaluated in relation to the trading session, timeframe, and exchange because normal activity can vary significantly.",
-          ],
-          points: [
-            {
-              title: "High Volume",
-              description:
-                "Indicates increased trading activity relative to recent periods.",
-              color: "#22c55e",
-            },
-            {
-              title: "Low Volume",
-              description:
-                "Indicates reduced trading activity relative to recent periods.",
-              color: "#eab308",
-            },
+            "Trading volume is commonly displayed as vertical bars beneath the price chart. Each volume bar corresponds to a candlestick and represents the total trading volume recorded during the same time interval.",
+
+            "For example, on a 15-minute chart, each volume bar represents the trading volume accumulated during its corresponding 15-minute candle.",
+
+            "The height of a volume bar represents the quantity traded. Taller bars indicate greater trading activity, while shorter bars indicate less trading activity.",
+
+            "Volume bars commonly use green and red colors based on the direction of the corresponding candlestick. A green bar generally corresponds to a candle that closed above its opening price, while a red bar generally corresponds to a candle that closed below its opening price. Coloring conventions may vary between trading platforms.",
+
+            "A green volume bar does not mean that only buying occurred, and a red volume bar does not mean that only selling occurred. Every completed transaction includes both a buyer and a seller.",
+
+            "Volume accumulates throughout the active trading interval as new transactions occur. Once the candle closes, its corresponding volume bar represents the completed trading activity for that interval.",
+
+            "When comparing volume bars, remember that an active candle may have accumulated less volume simply because its trading interval has not yet ended. Comparing completed bars provides a more consistent reference.",
           ],
         },
-        {
-          label: "Price and Volume",
-          heading: "Evaluating the Strength of Price Movement",
-          image: "/learn/volume/volume-confirms-move.webp",
-          imageAlt: "Using trading volume to evaluate price movement",
-          paragraphs: [
-            "Volume can help traders evaluate whether a price movement is accompanied by increasing or decreasing trading activity.",
-            "When price rises alongside increasing volume, the upward movement is occurring with greater market activity.",
-            "When price falls alongside increasing volume, the downward movement is also occurring with greater market activity.",
-            "When price continues moving in one direction while volume gradually decreases, trading activity behind that movement may be weakening.",
-            "However, declining volume does not automatically indicate an approaching reversal. Price can continue moving even when trading activity decreases.",
-            "Traders should observe several completed candles and volume bars rather than relying on a single observation.",
-          ],
-          points: [
-            {
-              title: "Rising Price and Rising Volume",
-              description:
-                "An upward movement accompanied by increasing trading activity.",
-              color: "#22c55e",
-            },
-            {
-              title: "Falling Price and Rising Volume",
-              description:
-                "A downward movement accompanied by increasing trading activity.",
-              color: "#ef4444",
-            },
-            {
-              title: "Price Movement and Declining Volume",
-              description:
-                "A movement accompanied by decreasing trading activity that may require additional evaluation.",
-              color: "#eab308",
-            },
-          ],
-        },
-        {
-          label: "Market Confirmation",
-          heading: "Volume During Breakouts and Breakdowns",
-          image: "/learn/volume/volume-breakout.webp",
-          imageAlt: "Trading volume during a market breakout",
-          paragraphs: [
-            "A breakout occurs when price moves above an established resistance area. A breakdown occurs when price moves below an established support area.",
-            "Volume provides additional context when evaluating whether these movements are accompanied by increased market activity.",
-            "A breakout accompanied by noticeably higher volume may indicate stronger participation in the movement.",
-            "A breakout accompanied by low volume may require additional observation because trading activity has not increased significantly.",
-            "Even high-volume breakouts can fail. Price may move beyond an important level before returning to its previous trading range.",
-            "Traders should evaluate candle closes, subsequent price behavior, and volume together before reaching conclusions about a breakout or breakdown.",
-          ],
-          points: [
-            {
-              title: "Increased Volume",
-              description:
-                "Provides additional evidence of trading activity during a breakout or breakdown.",
-              color: "#22c55e",
-            },
-            {
-              title: "Reduced Volume",
-              description:
-                "May indicate that additional confirmation is necessary.",
-              color: "#eab308",
-            },
-            {
-              title: "Failed Breakout",
-              description:
-                "Can occur even when the initial movement is accompanied by high volume.",
-              color: "#ef4444",
-            },
-          ],
-        },
-        {
-          label: "Unusual Market Activity",
-          heading: "Understanding Volume Spikes",
-          image: "/learn/volume/volume-spike.webp",
-          imageAlt: "Identifying unusual spikes in trading volume",
-          paragraphs: [
-            "A volume spike occurs when trading activity increases sharply compared with surrounding periods.",
-            "Volume spikes appear as unusually tall bars on the volume indicator.",
-            "They may occur during economic announcements, earnings releases, unexpected news, large transactions, or periods of forced liquidation.",
-            "A volume spike accompanied by a large directional candle may indicate aggressive price movement.",
-            "A volume spike accompanied by a small candle or long wicks may indicate substantial trading activity without sustained directional progress.",
-            "The meaning of a volume spike depends on where it occurs and how price behaves afterward.",
-            "A volume spike alone cannot establish whether a market will continue moving in the same direction or reverse.",
-          ],
-          points: [
-            {
-              title: "Directional Activity",
-              description:
-                "High volume accompanied by substantial price movement.",
-              color: "#22d3ee",
-            },
-            {
-              title: "Market Rejection",
-              description:
-                "High volume accompanied by price rejection or limited directional progress.",
-              color: "#eab308",
-            },
-          ],
-        },
+
         {
           label: "Practical Application",
-          heading: "Reading Volume and Candlesticks Together",
-          image: "/learn/volume/volume-and-candlesticks.webp",
-          imageAlt: "Combining candlestick analysis with trading volume",
+          heading: "Understanding Price and Volume",
+          image: "/learn/volume/volume-confirms-move.webp",
+          imageAlt: "Comparison of candlestick price movements accompanied by different trading volume levels",
           paragraphs: [
-            "Volume becomes more informative when interpreted alongside candlestick behavior and the surrounding market conditions.",
-            "Begin by observing the direction, body size, and wicks of a completed candlestick.",
-            "Compare its corresponding volume bar with recent completed volume bars on the same timeframe.",
-            "A large candle accompanied by high volume indicates substantial price movement and increased trading activity.",
-            "A small candle accompanied by high volume indicates substantial trading activity with limited net price movement.",
-            "Volume bar colors commonly follow the direction of the corresponding candlestick. They do not necessarily represent separate buying and selling volume.",
-            "Remember that the current candle's volume is still accumulating until the candle closes. Comparing an incomplete volume bar with completed bars can create misleading conclusions.",
-            "Volume data may also represent activity from a specific exchange rather than the entire market.",
-            "Use the TradeNestX simulator to compare price movements with their corresponding volume bars and observe how trading activity changes under different market conditions.",
-            "The objective is to understand the relationship between price and market activity, not to use volume as an independent buy or sell signal.",
+            "Trading volume is most informative when compared with recent trading activity in the same market and timeframe. High volume represents activity above typical levels, while low volume represents activity below typical levels.",
+
+            "Normal trading volume can vary depending on the asset, exchange, trading session, and time of day. A volume level considered high in one market may be considered low in another.",
+
+            "A volume spike occurs when trading activity increases sharply compared with surrounding periods. Spikes may develop during economic announcements, earnings releases, unexpected news, large transactions, or other events that increase market activity.",
+
+            "A large candlestick accompanied by high volume indicates substantial net price movement alongside increased trading activity. A small candlestick accompanied by high volume indicates substantial trading activity but limited net price movement.",
+
+            "A large candlestick can also develop during low trading volume, particularly when market liquidity is limited and relatively small transactions can move prices significantly.",
+
+            "High volume does not automatically indicate bullish or bearish conditions. Increased trading activity can accompany rising prices, falling prices, or periods when price remains within a relatively narrow range.",
+
+            "Use the TradeNestX simulator to observe completed candlesticks and compare their body sizes, wicks, and corresponding volume bars. Notice how similar price movements can occur with different levels of trading activity.",
+
+            "Volume provides additional context for understanding market activity, but it cannot independently determine whether price will continue moving in the same direction or reverse.",
           ],
         },
       ]}
 
       questions={[
-        "What is trading volume?",
-        "Why does volume matter?",
-        "What is high volume?",
-        "What is low volume?",
-        "How does volume help evaluate price movement?",
-        "Why is volume important during breakouts?",
-        "What does a volume spike mean?",
-        "How can traders read volume and candlesticks together?",
+        "What is trading volume and how is it generated?",
+        "Why does a transaction involving 100 shares generate 100 shares of volume instead of 200?",
+        "What is the difference between trading volume and the number of transactions?",
+        "Why can trading volume differ between exchanges?",
+        "What do the height and colors of volume bars represent?",
+        "How does volume accumulate while a candlestick is forming?",
+        "What are high volume, low volume, and volume spikes?",
+        "How can traders interpret price movement and trading volume together?",
       ]}
     />
   );

@@ -130,7 +130,8 @@ export async function handleWebsiteGaby(body: any) {
       timeframes: "Trading Timeframes",
       volume: "Volume Basics",
       support: "Support & Resistance",
-      supplydemand: "Supply & Demand",
+      supplydemand: "Supply & Demand Zones",
+      "advanced-Supply & Demand Zones": "Advanced Academy - Supply & Demand Zones",
       patterns: "Chart Patterns",
       setups: "Building A Trade Plan",
       psychology: "Trading Psychology",
@@ -308,7 +309,7 @@ GENERAL MARKET KNOWLEDGE:
 - Never predict future prices.
 - Never provide financial advice.
 
-TradeNestX Beginner Academy currently teaches:
+TradeNestX Basic Academy currently teaches:
 1. What Are You Buying?
 2. How The Market Works
 3. Market vs Limit Orders
@@ -317,12 +318,11 @@ TradeNestX Beginner Academy currently teaches:
 6. Trading Timeframes
 7. Volume Basics
 8. Support & Resistance
-9. Supply & Demand
-10. Chart Patterns
-11. Building A Trade Plan
-12. Trading Psychology
-13. Essential Trading Terms
-14. Trader Checkpoint
+9. Chart Patterns
+10. Building A Trade Plan
+11. Trading Psychology
+12. Essential Trading Terms
+13. Trader Checkpoint
 
 TradeNestX Advanced Academy currently teaches:
 1. Moving Averages
@@ -332,6 +332,7 @@ TradeNestX Advanced Academy currently teaches:
 5. Fibonacci Retracement
 6. Trend Lines
 7. Market Corrections
+8. Supply & Demand Zones
 
 TradeNestX Simulator currently supports:
 - Crypto spot trading
