@@ -37,7 +37,7 @@ export default function LearnSidebar({
 
           {mode === "BASIC" && (
             <p className="shrink-0 text-xs font-bold text-cyan-400">
-              {completedLessons.length}/14
+              {lessons.filter((lesson) => completedLessons.includes(lesson.id)).length}/{lessons.length}
             </p>
           )}
         </div>

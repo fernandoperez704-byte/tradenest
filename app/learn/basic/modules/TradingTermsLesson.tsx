@@ -15,47 +15,34 @@ export default function TradingTermsLesson({
     <BasicLessonLayout
       lessonId="vocabulary"
       title="Essential Trading Terms"
-      description="Build your trading vocabulary with essential market terminology, execution concepts, financial measurements, and common expressions used in real-world trading."
+      description="Build your trading vocabulary with essential market terminology, financial measurements, execution concepts, and common trading expressions. Use this glossary as a reference whenever you encounter an unfamiliar term."
 
       isCompleted={isCompleted}
       onComplete={onComplete}
 
       sections={[
         {
-          label: "Trading Vocabulary",
-          heading: "Understanding the Language of Trading",
-          image: "/learn/terms/trading-terms-basics.webp",
-          imageAlt: "Essential terminology used in financial markets",
-          paragraphs: [
-            "Financial markets have their own vocabulary used to describe price behavior, trading activity, financial instruments, and investment decisions.",
-            "Understanding this terminology makes it easier to interpret market analysis, navigate trading platforms, and communicate with other traders.",
-            "This lesson serves as a reference guide that you can revisit whenever you encounter an unfamiliar trading term.",
-            "Some expressions describe measurable market conditions, while others represent interpretations or expectations.",
-            "Understanding the difference helps traders evaluate information without confusing opinions with established facts.",
-          ],
-        },
-        {
-          label: "Market Direction",
-          heading: "Common Market Expressions",
+          label: "Market Vocabulary",
+          heading: "Market Terminology",
           image: "/learn/terms/common-trading-words.webp",
-          imageAlt: "Common expressions describing market direction and price behavior",
+          imageAlt: "Common trading terms illustrated through different market movements",
           points: [
             {
               title: "Bullish",
               description:
-                "Describes an expectation of rising prices or market conditions that support upward movement.",
+                "An expectation of rising prices or a description of market conditions favoring upward movement.",
               color: "#22c55e",
             },
             {
               title: "Bearish",
               description:
-                "Describes an expectation of falling prices or market conditions that support downward movement.",
+                "An expectation of falling prices or a description of market conditions favoring downward movement.",
               color: "#ef4444",
             },
             {
               title: "Neutral",
               description:
-                "Describes a market assessment without a clear directional preference.",
+                "A market assessment without a clear directional preference.",
               color: "#a1a1aa",
             },
             {
@@ -73,13 +60,13 @@ export default function TradingTermsLesson({
             {
               title: "Pullback",
               description:
-                "A temporary price movement against the prevailing trend.",
+                "A relatively short price movement against the prevailing trend.",
               color: "#eab308",
             },
             {
               title: "Correction",
               description:
-                "A meaningful price movement against a preceding trend. In stock market terminology, a decline of approximately 10 percent from a recent peak is commonly described as a correction.",
+                "A meaningful price movement against a preceding trend. In stock markets, a decline of approximately 10 percent from a recent peak is commonly called a correction.",
               color: "#f97316",
             },
             {
@@ -97,39 +84,130 @@ export default function TradingTermsLesson({
             {
               title: "Volatility",
               description:
-                "The degree to which an asset's price fluctuates over a particular period.",
+                "The degree to which an asset's price fluctuates over a specified period.",
               color: "#eab308",
+            },
+            {
+              title: "Momentum",
+              description:
+                "The strength or rate of price movement over a specified period.",
+              color: "#22d3ee",
+            },
+            {
+              title: "TA — Technical Analysis",
+              description:
+                "The study of price behavior and related market data to evaluate potential market developments.",
+              color: "#22d3ee",
+            },
+            {
+              title: "FA — Fundamental Analysis",
+              description:
+                "The evaluation of economic, financial, business, or asset-specific factors that may influence valuation.",
+              color: "#a78bfa",
+            },
+            {
+              title: "OHLC",
+              description:
+                "Open, High, Low, and Close prices recorded during a specified period.",
+              color: "#22d3ee",
+            },
+            {
+              title: "HH — Higher High",
+              description:
+                "A swing high that forms above a previous relevant swing high.",
+              color: "#22c55e",
+            },
+            {
+              title: "HL — Higher Low",
+              description:
+                "A swing low that forms above a previous relevant swing low.",
+              color: "#22c55e",
+            },
+            {
+              title: "LH — Lower High",
+              description:
+                "A swing high that forms below a previous relevant swing high.",
+              color: "#ef4444",
+            },
+            {
+              title: "LL — Lower Low",
+              description:
+                "A swing low that forms below a previous relevant swing low.",
+              color: "#ef4444",
+            },
+            {
+              title: "MA — Moving Average",
+              description:
+                "An indicator that calculates an average price over a specified number of periods.",
+              color: "#eab308",
+            },
+            {
+              title: "SMA — Simple Moving Average",
+              description:
+                "A moving average that assigns equal weight to observations within its calculation period.",
+              color: "#22d3ee",
+            },
+            {
+              title: "EMA — Exponential Moving Average",
+              description:
+                "A moving average that assigns greater weight to more recent observations.",
+              color: "#a78bfa",
+            },
+            {
+              title: "RSI — Relative Strength Index",
+              description:
+                "A momentum indicator that measures the relative magnitude of recent price gains and losses.",
+              color: "#eab308",
+            },
+            {
+              title: "HTF — Higher Timeframe",
+              description:
+                "A chart timeframe longer than the timeframe currently being evaluated.",
+              color: "#22d3ee",
+            },
+            {
+              title: "LTF — Lower Timeframe",
+              description:
+                "A chart timeframe shorter than the timeframe currently being evaluated.",
+              color: "#a78bfa",
             },
           ],
         },
+
         {
-          label: "Market Pricing",
-          heading: "Bid, Ask, and Spread",
-          image: "/learn/terms/spread.webp",
-          imageAlt: "The difference between bid and ask prices in a financial market",
-          paragraphs: [
-            "The price displayed on a chart often represents the most recent executed trade, rather than the exact price currently available for buying or selling.",
-            "The bid and ask describe the prices currently quoted by market participants.",
-            "For example, if the highest bid is $99.95 and the lowest ask is $100.05, the quoted spread is $0.10.",
-            "Understanding these prices helps traders recognize why their actual execution price may differ from the price displayed on a chart.",
-          ],
+          label: "Pricing and Valuation",
+          heading: "Market Pricing and Valuation",
+          image: "/learn/terms/market-cap.webp",
+          imageAlt: "Trading interface illustrating bid, ask, spread, order book, market depth, trading volume, market capitalization, and circulating supply",
           points: [
+            {
+              title: "Ticker Symbol",
+              description:
+                "An abbreviated identifier used to represent a financial instrument, such as AAPL or BTC.",
+              color: "#22d3ee",
+            },
+            {
+              title: "Trading Pair",
+              description:
+                "Two assets or currencies quoted against each other, such as BTC/USD.",
+              color: "#a78bfa",
+            },
             {
               title: "Bid",
               description:
-                "A quoted price at which a market participant is willing to buy an asset. The best bid is the highest available bid.",
+                "A quoted buying price. The best bid is the highest available bid.",
               color: "#22c55e",
             },
             {
               title: "Ask",
               description:
-                "A quoted price at which a market participant is willing to sell an asset. The best ask is the lowest available ask.",
+                "A quoted selling price. The best ask is the lowest available ask.",
               color: "#ef4444",
             },
             {
               title: "Bid-Ask Spread",
               description:
-                "The difference between the best available ask and the best available bid.",
+                "The difference between the best ask and best bid. A bid of $99.95 and an ask of $100.05 produce a spread of $0.10.",
               color: "#eab308",
             },
             {
@@ -147,27 +225,13 @@ export default function TradingTermsLesson({
             {
               title: "Tick Size",
               description:
-                "The minimum permitted price increment for a particular trading instrument.",
+                "The minimum permitted price increment for a trading instrument.",
               color: "#22d3ee",
             },
-          ],
-        },
-        {
-          label: "Market Accessibility",
-          heading: "Liquidity and Market Depth",
-          image: "/learn/terms/liquidity.webp",
-          imageAlt: "The relationship between liquidity and trade execution",
-          paragraphs: [
-            "Liquidity describes how easily an asset can be bought or sold without significantly affecting its price.",
-            "Highly liquid markets generally provide more opportunities to execute trades near currently quoted prices.",
-            "Markets with limited liquidity may experience wider spreads, larger execution differences, and more substantial price changes when orders are executed.",
-            "Trading volume and liquidity are related but are not identical. High historical trading volume does not guarantee sufficient liquidity at every moment.",
-          ],
-          points: [
             {
               title: "Liquidity",
               description:
-                "The ability to buy or sell an asset without causing a substantial change in its price.",
+                "The ability to buy or sell an asset without significantly affecting its price.",
               color: "#22d3ee",
             },
             {
@@ -179,7 +243,7 @@ export default function TradingTermsLesson({
             {
               title: "Order Book",
               description:
-                "A record of outstanding buy and sell orders displayed by price and quantity on a trading venue.",
+                "A record of outstanding buy and sell orders organized by price and quantity on a trading venue.",
               color: "#22d3ee",
             },
             {
@@ -201,31 +265,9 @@ export default function TradingTermsLesson({
               color: "#22c55e",
             },
             {
-              title: "Trading Pair",
-              description:
-                "Two assets or currencies quoted against each other, such as BTC/USD.",
-              color: "#a78bfa",
-            },
-          ],
-        },
-        {
-          label: "Asset Valuation",
-          heading: "Market Capitalization and Supply",
-          image: "/learn/terms/market-cap.webp",
-          imageAlt: "Calculating market capitalization using asset price and supply",
-          paragraphs: [
-            "Market capitalization is a commonly used measurement of an asset's aggregate market value.",
-            "For a publicly traded company, market capitalization is generally calculated by multiplying the current share price by the number of outstanding shares.",
-            "For a cryptocurrency, market capitalization is commonly calculated by multiplying the current token price by its reported circulating supply.",
-            "For example, a cryptocurrency priced at $2 with 100 million circulating tokens has a market capitalization of $200 million.",
-            "Market capitalization does not represent the amount of money invested in an asset or the amount that could be withdrawn from the market.",
-            "A low individual token price does not necessarily mean that a cryptocurrency is inexpensive relative to its overall valuation.",
-          ],
-          points: [
-            {
               title: "Market Capitalization",
               description:
-                "The current price multiplied by the relevant outstanding or circulating quantity.",
+                "The current share price multiplied by outstanding shares, or the current cryptocurrency price multiplied by circulating supply. It does not represent the amount of money invested.",
               color: "#22d3ee",
             },
             {
@@ -253,29 +295,38 @@ export default function TradingTermsLesson({
               color: "#eab308",
             },
             {
-              title: "Fully Diluted Valuation (FDV)",
+              title: "FDV — Fully Diluted Valuation",
               description:
-                "An estimated valuation calculated using the current token price and a broader supply measure, commonly maximum supply when available.",
+                "An estimated cryptocurrency valuation calculated using the current token price and a broader supply measure, commonly maximum supply when available.",
               color: "#f97316",
             },
             {
-              title: "All-Time High (ATH)",
+              title: "ATH — All-Time High",
               description:
-                "The highest recorded price of an asset within the relevant available price history.",
+                "The highest recorded price of an asset within its available price history.",
               color: "#22c55e",
             },
             {
-              title: "All-Time Low (ATL)",
+              title: "ATL — All-Time Low",
               description:
-                "The lowest recorded price of an asset within the relevant available price history.",
+                "The lowest recorded price of an asset within its available price history.",
               color: "#ef4444",
             },
           ],
         },
+
         {
-          label: "Trading Execution",
-          heading: "Orders and Position Terminology",
+          label: "Trade Execution",
+          heading: "Orders and Trading Positions",
+          image: "/learn/terms/spread.webp",
+          imageAlt: "Long and short trading positions showing entry prices, exit prices, stop losses, take profit levels, and risk and reward zones",
           points: [
+            {
+              title: "Spot Trading",
+              description:
+                "Buying or selling an asset directly at current or agreed market prices rather than trading a derivative contract.",
+              color: "#22d3ee",
+            },
             {
               title: "Market Order",
               description:
@@ -291,13 +342,13 @@ export default function TradingTermsLesson({
             {
               title: "Stop Order",
               description:
-                "An order that becomes active when a specified trigger price is reached.",
+                "An order that activates a market order when a specified trigger price is reached.",
               color: "#eab308",
             },
             {
               title: "Stop-Limit Order",
               description:
-                "An order that activates a limit order after a specified trigger price is reached.",
+                "An order that activates a limit order when a specified trigger price is reached.",
               color: "#f97316",
             },
             {
@@ -311,6 +362,18 @@ export default function TradingTermsLesson({
               description:
                 "An execution in which only part of the requested order quantity is completed.",
               color: "#eab308",
+            },
+            {
+              title: "Entry Price",
+              description:
+                "The execution price, or average execution price, at which a trading position is established.",
+              color: "#22d3ee",
+            },
+            {
+              title: "Exit Price",
+              description:
+                "The execution price, or average execution price, at which a position is closed or reduced.",
+              color: "#a78bfa",
             },
             {
               title: "Long Position",
@@ -342,17 +405,18 @@ export default function TradingTermsLesson({
                 "The underlying financial value represented by a position or contract.",
               color: "#22d3ee",
             },
-          ],
-        },
-        {
-          label: "Derivatives and Margin",
-          heading: "Futures Trading Terminology",
-          paragraphs: [
-            "Derivatives introduce additional terminology related to contracts, collateral, leverage, and position maintenance.",
-            "Exact definitions and calculation methods may differ between trading platforms and contract types.",
-            "These terms provide a foundation for the more detailed Futures and Leverage lesson in the Advanced Academy.",
-          ],
-          points: [
+            {
+              title: "SL — Stop Loss",
+              description:
+                "A protective exit intended to limit potential losses without guaranteeing an exact execution price.",
+              color: "#ef4444",
+            },
+            {
+              title: "TP — Take Profit",
+              description:
+                "A predefined exit intended to realize profits when specified conditions are satisfied.",
+              color: "#22c55e",
+            },
             {
               title: "Derivative",
               description:
@@ -374,8 +438,14 @@ export default function TradingTermsLesson({
             {
               title: "Leverage",
               description:
-                "The use of a financial arrangement that allows market exposure greater than the capital committed as margin.",
+                "A financial arrangement that allows market exposure greater than the capital committed, amplifying potential gains and losses.",
               color: "#eab308",
+            },
+            {
+              title: "Margin",
+              description:
+                "Funds or eligible collateral required to establish or maintain a leveraged position.",
+              color: "#22d3ee",
             },
             {
               title: "Initial Margin",
@@ -386,7 +456,7 @@ export default function TradingTermsLesson({
             {
               title: "Maintenance Margin",
               description:
-                "The minimum collateral or account equity required to maintain a leveraged position under applicable platform rules.",
+                "The minimum collateral or account equity required to maintain a leveraged position.",
               color: "#f97316",
             },
             {
@@ -398,7 +468,7 @@ export default function TradingTermsLesson({
             {
               title: "Funding Rate",
               description:
-                "A periodic rate used to calculate payments associated with perpetual contracts, typically between long and short position holders.",
+                "A periodic rate used to calculate funding payments associated with perpetual contracts.",
               color: "#a78bfa",
             },
             {
@@ -433,9 +503,10 @@ export default function TradingTermsLesson({
             },
           ],
         },
+
         {
-          label: "Financial Performance",
-          heading: "Account and Performance Terminology",
+          label: "Financial Measurements",
+          heading: "Account Performance and Trading Costs",
           points: [
             {
               title: "Capital",
@@ -446,7 +517,7 @@ export default function TradingTermsLesson({
             {
               title: "Balance",
               description:
-                "The recorded amount of funds or assets in an account, according to the platform's accounting method.",
+                "The recorded amount of funds or assets in an account according to its accounting method.",
               color: "#22c55e",
             },
             {
@@ -458,11 +529,11 @@ export default function TradingTermsLesson({
             {
               title: "Buying Power",
               description:
-                "The amount of additional purchasing capacity available under an account's applicable rules.",
+                "The purchasing capacity available under an account's applicable rules.",
               color: "#22d3ee",
             },
             {
-              title: "Profit and Loss (PnL)",
+              title: "PnL — Profit and Loss",
               description:
                 "The financial gain or loss associated with a position or collection of trades.",
               color: "#22d3ee",
@@ -480,13 +551,13 @@ export default function TradingTermsLesson({
               color: "#eab308",
             },
             {
-              title: "Return on Investment (ROI)",
+              title: "ROI — Return on Investment",
               description:
                 "A percentage measurement comparing financial gain or loss with the amount invested.",
               color: "#a78bfa",
             },
             {
-              title: "Return on Equity (ROE)",
+              title: "ROE — Return on Equity",
               description:
                 "A return measurement relative to equity. Derivatives platforms may use position margin as the reference amount.",
               color: "#22d3ee",
@@ -504,17 +575,29 @@ export default function TradingTermsLesson({
               color: "#f97316",
             },
             {
-              title: "Break-Even",
+              title: "Win Rate",
+              description:
+                "The percentage of completed trades that produced a profit.",
+              color: "#22c55e",
+            },
+            {
+              title: "BE — Break-Even",
               description:
                 "The point at which financial gains and losses offset each other after relevant costs.",
               color: "#eab308",
             },
-          ],
-        },
-        {
-          label: "Trading Costs",
-          heading: "Understanding Common Trading Fees",
-          points: [
+            {
+              title: "R:R — Risk-to-Reward Ratio",
+              description:
+                "A comparison between the planned potential loss and planned potential profit of a trade.",
+              color: "#a78bfa",
+            },
+            {
+              title: "R-Multiple",
+              description:
+                "A trade result expressed as a multiple of its originally planned financial risk.",
+              color: "#22d3ee",
+            },
             {
               title: "Commission",
               description:
@@ -559,124 +642,11 @@ export default function TradingTermsLesson({
             },
           ],
         },
+
         {
-          label: "Chart Analysis",
-          heading: "Technical Analysis Abbreviations",
+          label: "Everyday Trading Language",
+          heading: "Common Trading Expressions",
           points: [
-            {
-              title: "TA — Technical Analysis",
-              description:
-                "The study of historical price behavior and related market data to evaluate potential market developments.",
-              color: "#22d3ee",
-            },
-            {
-              title: "FA — Fundamental Analysis",
-              description:
-                "The evaluation of economic, financial, business, or asset-specific factors that may influence valuation.",
-              color: "#a78bfa",
-            },
-            {
-              title: "OHLC",
-              description:
-                "Open, High, Low, and Close prices recorded during a specified period.",
-              color: "#22d3ee",
-            },
-            {
-              title: "HH — Higher High",
-              description:
-                "A reaction high that forms above a previous relevant reaction high.",
-              color: "#22c55e",
-            },
-            {
-              title: "HL — Higher Low",
-              description:
-                "A reaction low that forms above a previous relevant reaction low.",
-              color: "#22c55e",
-            },
-            {
-              title: "LH — Lower High",
-              description:
-                "A reaction high that forms below a previous relevant reaction high.",
-              color: "#ef4444",
-            },
-            {
-              title: "LL — Lower Low",
-              description:
-                "A reaction low that forms below a previous relevant reaction low.",
-              color: "#ef4444",
-            },
-            {
-              title: "MA — Moving Average",
-              description:
-                "An indicator that calculates an average price over a specified number of periods.",
-              color: "#eab308",
-            },
-            {
-              title: "SMA — Simple Moving Average",
-              description:
-                "A moving average that assigns equal weight to each observation within its calculation period.",
-              color: "#22d3ee",
-            },
-            {
-              title: "EMA — Exponential Moving Average",
-              description:
-                "A moving average that assigns greater weight to more recent observations.",
-              color: "#a78bfa",
-            },
-            {
-              title: "RSI — Relative Strength Index",
-              description:
-                "A momentum indicator that evaluates the relative magnitude of recent price gains and losses.",
-              color: "#eab308",
-            },
-            {
-              title: "HTF — Higher Timeframe",
-              description:
-                "A chart timeframe longer than the timeframe currently being evaluated.",
-              color: "#22d3ee",
-            },
-            {
-              title: "LTF — Lower Timeframe",
-              description:
-                "A chart timeframe shorter than the timeframe currently being evaluated.",
-              color: "#a78bfa",
-            },
-          ],
-        },
-        {
-          label: "Common Trading Abbreviations",
-          heading: "Everyday Trading Language",
-          points: [
-            {
-              title: "SL — Stop Loss",
-              description:
-                "A predefined protective exit intended to limit potential losses.",
-              color: "#ef4444",
-            },
-            {
-              title: "TP — Take Profit",
-              description:
-                "A predefined exit intended to realize profits when specified conditions are satisfied.",
-              color: "#22c55e",
-            },
-            {
-              title: "BE — Break-Even",
-              description:
-                "A financial outcome or reference level at which gains and losses offset each other after relevant costs.",
-              color: "#eab308",
-            },
-            {
-              title: "R:R — Risk-to-Reward Ratio",
-              description:
-                "A comparison between the planned potential loss and planned potential profit of a trade.",
-              color: "#a78bfa",
-            },
-            {
-              title: "R-Multiple",
-              description:
-                "A trade result expressed as a multiple of its originally planned financial risk.",
-              color: "#22d3ee",
-            },
             {
               title: "FOMO — Fear of Missing Out",
               description:
@@ -692,7 +662,7 @@ export default function TradingTermsLesson({
             {
               title: "DYOR — Do Your Own Research",
               description:
-                "An expression encouraging individuals to independently evaluate information before making financial decisions.",
+                "An expression encouraging independent evaluation of information before making financial decisions.",
               color: "#22c55e",
             },
             {
@@ -707,31 +677,43 @@ export default function TradingTermsLesson({
                 "A cryptocurrency expression describing the practice of continuing to hold an asset despite market fluctuations.",
               color: "#a78bfa",
             },
-          ],
-        },
-        {
-          label: "Practical Application",
-          heading: "Using Trading Terminology in TradeNestX",
-          paragraphs: [
-            "Understanding trading terminology becomes more useful when it is connected to practical market observation.",
-            "As you explore the TradeNestX simulator, identify how terms such as entry price, position size, leverage, profit and loss, and market direction relate to the information displayed.",
-            "When reading market analysis, distinguish between descriptions of observed price behavior and expectations about future price movement.",
-            "Use Gaby to clarify unfamiliar terminology and understand how specific concepts apply to real-world financial markets.",
-            "Return to this glossary whenever you encounter a term that you do not fully understand.",
-            "Learning trading vocabulary is an ongoing process that supports independent research, informed decisions, and continued financial education.",
+            {
+              title: "Whale",
+              description:
+                "An informal term for a market participant holding or trading a particularly large quantity of an asset.",
+              color: "#22d3ee",
+            },
+            {
+              title: "Bull Trap",
+              description:
+                "An apparent bullish breakout or upward movement that fails and reverses downward.",
+              color: "#ef4444",
+            },
+            {
+              title: "Bear Trap",
+              description:
+                "An apparent bearish breakdown or downward movement that fails and reverses upward.",
+              color: "#22c55e",
+            },
+            {
+              title: "Pump and Dump",
+              description:
+                "A manipulative scheme involving artificially inflating an asset's price before selling holdings to profit from the increase.",
+              color: "#ef4444",
+            },
           ],
         },
       ]}
 
       questions={[
-        "What is the difference between bid and ask?",
-        "What is a bid-ask spread?",
+        "What is the difference between a pullback, correction, and reversal?",
+        "What is the difference between bid, ask, and spread?",
         "What is the difference between liquidity and trading volume?",
-        "What is market capitalization?",
+        "What is market capitalization and how is it calculated?",
+        "What is the difference between margin and leverage?",
         "What is the difference between realized and unrealized PnL?",
         "What is the difference between maker and taker fees?",
-        "What is the difference between margin and leverage?",
-        "What are the most common technical analysis abbreviations?",
+        "What do common trading expressions such as FOMO, FUD, and DYOR mean?",
       ]}
     />
   );

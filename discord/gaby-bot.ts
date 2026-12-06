@@ -63,7 +63,6 @@ const lessonOrder = [
   { id: "timeframes", title: "Trading Timeframes" },
   { id: "volume", title: "Volume Basics" },
   { id: "support", title: "Support & Resistance" },
-  { id: "supplydemand", title: "Supply & Demand" },
   { id: "patterns", title: "Chart Patterns" },
   { id: "setups", title: "Building A Trade Plan" },
   { id: "psychology", title: "Trading Psychology" },
@@ -75,18 +74,12 @@ const currentLessonIndex = lessonOrder.findIndex(
   (lesson) => lesson.id === lessonId
 );
 
-const currentLessonNumber = currentLessonIndex + 1;
-
 const totalLessons = lessonOrder.length;
 
-const progressPercent = Math.round(
-  (currentLessonNumber / totalLessons) * 100
-);
-
 const nextLessonName =
-  currentLessonIndex + 1 < totalLessons
+  currentLessonIndex >= 0 && currentLessonIndex + 1 < totalLessons
     ? lessonOrder[currentLessonIndex + 1].title
-    : "Beginner Academy Complete";
+    : "Explore any lesson in the Academy";
 
   const messages: Record<string, string> = {
 buying:
@@ -271,9 +264,9 @@ The better you understand the language of trading, the easier it becomes to unde
 quiz:
   `🎓 Congratulations!
 
-You completed the TradeNestX Beginner Academy.
+You passed the TradeNestX Trader Checkpoint.
 
-You now have a foundation in:
+The checkpoint reviews foundational concepts including:
 
 • Markets
 • Risk Management
@@ -296,11 +289,9 @@ ${messages[lessonId] || `🎉 Great job completing **${lessonTitle}** on TradeNe
 
 ━━━━━━━━━━━━━━
 
-📚 Lesson ${currentLessonNumber} of ${totalLessons}
+📚 Lesson completed: ${lessonTitle}
 
-📈 Progress: ${progressPercent}%
-
-➡️ Next: ${nextLessonName}
+➡️ Suggested next lesson: ${nextLessonName}
 
 ━━━━━━━━━━━━━━
 
@@ -407,9 +398,9 @@ Learning trading terminology helps you understand charts, lessons, and market di
 Ask me about this with \`!gaby explain trading terms?\``,
 
 quiz:
-  `📚 Academy Graduate Reminder
+  `📚 Trader Checkpoint Reminder
 
-Finishing the Beginner Academy is an achievement, but knowledge grows through practice.
+Passing the Trader Checkpoint is an achievement, but knowledge grows through practice.
 
 Open the simulator, review your lessons, and continue building experience.
 
@@ -424,6 +415,9 @@ return (
 Review the main idea from today’s lesson before moving forward.
 
 Ask me about this with \`!gaby your question\`.`
+).replace(
+  /Ask me about this with `!gaby ([^`]+)`\.?/g,
+  'Ask Gaby inside TradeNestX: "$1"\nhttps://tradenestxacademy.com/learn'
 );
 }
 
@@ -528,7 +522,7 @@ Learning trading terminology makes it easier to understand lessons, charts, and 
 Ask me about this with \`!gaby explain trading terms?\``,
 
   quiz:
-    `🧠 Academy Graduate Reminder
+    `🧠 Trader Checkpoint Reminder
 
 Consistent practice is what turns knowledge into skill.
 
@@ -544,6 +538,9 @@ Ask me about this with \`!gaby what should i focus on next?\``,
 Take a few minutes to review the lesson and connect it to what you see on the chart.
 
 Ask me about this with \`!gaby your question\`.`
+  ).replace(
+    /Ask me about this with `!gaby ([^`]+)`\.?/g,
+    'Ask Gaby inside TradeNestX: "$1"\nhttps://tradenestxacademy.com/learn'
   );
 }
 
@@ -670,9 +667,9 @@ The more terms you understand, the easier it becomes to follow lessons, charts, 
   quiz:
     `🧠 Gaby Insight
 
-Finishing the Beginner Academy is not the end.
+Passing the Trader Checkpoint is an important learning milestone.
 
-It is the foundation.
+Continue exploring the Basic and Advanced Academy lessons.
 
 Skill comes from reviewing, asking questions, and practicing safely over time.`,
 };

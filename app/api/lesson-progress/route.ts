@@ -94,7 +94,6 @@ export async function POST(req: Request) {
 
     if (body.action === "QUEUE_DISCORD_LESSON") {
       const lessonTitles: Record<string, string> = {
-        roadmap: "Meet Gaby",
         buying: "What Are You Buying?",
         market: "How The Market Works",
         orders: "Market vs Limit Orders",
@@ -103,7 +102,6 @@ export async function POST(req: Request) {
         timeframes: "Trading Timeframes",
         volume: "Volume Basics",
         support: "Support & Resistance",
-        supplydemand: "Supply & Demand",
         patterns: "Chart Patterns",
         setups: "Building A Trade Plan",
         psychology: "Trading Psychology",

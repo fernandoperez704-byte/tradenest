@@ -33,7 +33,7 @@ export default function SupplyDemandLesson() {
           label: "Market Mechanics",
           heading: "Understanding Price Imbalance",
           image: "/learn/supplydemand/price-imbalance.webp",
-          imageAlt: "Upward and downward price movements resulting from market imbalances",
+          imageAlt: "Strong bearish price imbalance with large directional candles and increased trading volume",
           paragraphs: [
             "Although every completed transaction involves both a buyer and a seller, market participants can differ in their urgency to execute transactions and the quantity of liquidity available at existing prices.",
 
@@ -55,7 +55,7 @@ export default function SupplyDemandLesson() {
           label: "Zone Formation",
           heading: "Identifying Supply and Demand Zones",
           image: "/learn/supplydemand/demand-zone.webp",
-          imageAlt: "Four common supply and demand zone formation patterns",
+          imageAlt: "Drop-Base-Rally demand formation and Rally-Base-Drop supply formation",
           paragraphs: [
             "Begin by locating a significant directional departure relative to the surrounding price movement. Trace that movement back to its origin and examine the candles immediately preceding it.",
 
@@ -77,7 +77,7 @@ export default function SupplyDemandLesson() {
           label: "Zone Evaluation",
           heading: "Evaluating Zone Quality",
           image: "/learn/supplydemand/supply-zone.webp",
-          imageAlt: "Evaluating departure strength, base formation, and supply and demand zone boundaries",
+          imageAlt: "Demand zone evaluation showing a clearly defined base, strong departure, and break of market structure",
           paragraphs: [
             "Supply and demand zones can be evaluated by examining the characteristics of their formation and the price movement that followed.",
 
