@@ -20,6 +20,34 @@ const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
 const [isPaid, setIsPaid] = useState(false);
 const [showUpgrade, setShowUpgrade] = useState(false);
+const [showMobileStartNow, setShowMobileStartNow] = useState(false);
+
+useEffect(() => {
+  if (pathname !== "/") {
+    setShowMobileStartNow(false);
+    return;
+  }
+
+  const heroButtons = document.getElementById("homepage-hero-buttons");
+
+  if (!heroButtons) return;
+
+  const observer = new IntersectionObserver(
+    ([entry]) => {
+      setShowMobileStartNow(
+        entry.boundingClientRect.bottom <= 56
+      );
+    },
+    {
+      rootMargin: "-56px 0px 0px 0px",
+      threshold: 0,
+    }
+  );
+
+  observer.observe(heroButtons);
+
+  return () => observer.disconnect();
+}, [pathname]);
 
 useEffect(() => {
   if (!isSignedIn) {
@@ -76,9 +104,17 @@ openSignIn({
       });
     }
   }}
-  className="group absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0"
+  className={`group absolute transition-all duration-[400ms] ease-in-out motion-reduce:transition-none md:static md:translate-x-0 ${
+    pathname === "/" && showMobileStartNow
+      ? "left-[60px] translate-x-0"
+      : "left-1/2 -translate-x-1/2"
+  }`}
 >
-            <div className="relative flex items-center text-3xl font-black tracking-tight md:text-4xl">
+            <div className={`relative flex items-center font-black tracking-tight transition-all duration-[400ms] ease-in-out motion-reduce:transition-none md:text-4xl ${
+              pathname === "/" && showMobileStartNow
+                ? "text-xl"
+                : "text-3xl"
+            }`}>
               <span className="text-white transition-all duration-300 group-hover:text-zinc-100">
                 TradeNest
               </span>
@@ -159,6 +195,21 @@ openSignIn({
 </button>
           </div>
         </div>
+
+{pathname === "/" && (
+  <Link
+    href="/learn"
+    tabIndex={showMobileStartNow ? 0 : -1}
+    aria-hidden={!showMobileStartNow}
+    className={`absolute right-6 flex h-9 min-w-[135px] items-center justify-center whitespace-nowrap rounded-xl border border-cyan-400 bg-black/40 px-5 text-sm font-black text-cyan-300 backdrop-blur-md transition-all duration-[400ms] ease-in-out hover:bg-cyan-400 hover:text-black motion-reduce:transition-none md:hidden ${
+      showMobileStartNow
+        ? "translate-x-0 opacity-100"
+        : "pointer-events-none translate-x-4 opacity-0"
+    }`}
+  >
+    Start Now
+  </Link>
+)}
 
 <div className="hidden min-w-[150px] items-center justify-end gap-4 md:flex">
   {!isLoaded ? (

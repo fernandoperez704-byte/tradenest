@@ -73,7 +73,10 @@ export default function HomePage() {
     </div>
 
     {/* BUTTONS */}
-    <div className="absolute bottom-[22%] left-1/2 flex w-auto -translate-x-1/2 justify-center gap-3 md:bottom-40 md:left-1/2 md:top-auto md:-translate-x-1/2">
+    <div
+      id="homepage-hero-buttons"
+      className="absolute bottom-[22%] left-1/2 flex w-auto -translate-x-1/2 justify-center gap-3 md:bottom-40 md:left-1/2 md:top-auto md:-translate-x-1/2"
+    >
       <Link
         href="/learn"
         className="flex h-12 min-w-[135px] items-center justify-center whitespace-nowrap rounded-xl border border-cyan-400 bg-black/40 px-5 text-sm font-black text-cyan-300 backdrop-blur-md transition-colors duration-300 hover:bg-cyan-400 hover:text-black md:px-7"

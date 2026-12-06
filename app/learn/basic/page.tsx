@@ -269,11 +269,40 @@ function LearnPageContent() {
     }
   }
 
+  // Handle native browser back and forward navigation.
+  useEffect(() => {
+    function handlePopState(event: PopStateEvent) {
+      const lesson = event.state?.basicAcademyLesson;
+
+      if (lesson && lessons.some((item) => item.id === lesson)) {
+        setActiveLesson(lesson);
+        setMobileLearnView("LESSON");
+      } else {
+        setMobileLearnView("LESSONS");
+      }
+    }
+
+    window.addEventListener("popstate", handlePopState);
+
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, []);
+
   // Select any available lesson.
   function handleSelectLesson(lesson: string) {
     setActiveLesson(lesson);
 
     if (window.innerWidth < 1280) {
+      window.history.pushState(
+        {
+          ...window.history.state,
+          basicAcademyLesson: lesson,
+        },
+        "",
+        window.location.href
+      );
+
       setMobileLearnView("LESSON");
     }
   }
@@ -350,7 +379,13 @@ function LearnPageContent() {
             >
 
               <button
-                onClick={() => setMobileLearnView("LESSONS")}
+                onClick={() => {
+                  if (window.history.state?.basicAcademyLesson) {
+                    window.history.back();
+                  } else {
+                    setMobileLearnView("LESSONS");
+                  }
+                }}
                 className="mb-4 block rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-4 py-3 text-sm font-black text-cyan-300 xl:hidden"
               >
                 ← Back to Lessons

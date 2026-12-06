@@ -37,8 +37,40 @@ export default function AdvancedLearnPage() {
     }
   }, [activeLesson, mobileLessonOpen]);
 
+  // Handle native browser back and forward navigation.
+  useEffect(() => {
+    function handlePopState(event: PopStateEvent) {
+      const lesson = event.state?.advancedAcademyLesson;
+
+      if (lesson && advancedLessons.some((item) => item.id === lesson)) {
+        setActiveLesson(lesson);
+        setMobileLessonOpen(true);
+      } else {
+        setMobileLessonOpen(false);
+      }
+    }
+
+    window.addEventListener("popstate", handlePopState);
+
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, []);
+
   function handleSelectLesson(lesson: string) {
     setActiveLesson(lesson);
+
+    if (window.innerWidth < 1280) {
+      window.history.pushState(
+        {
+          ...window.history.state,
+          advancedAcademyLesson: lesson,
+        },
+        "",
+        window.location.href
+      );
+    }
+
     setMobileLessonOpen(true);
   }
 
@@ -80,7 +112,13 @@ export default function AdvancedLearnPage() {
               <div className="px-3 pt-3 xl:hidden">
                 <button
                   type="button"
-                  onClick={() => setMobileLessonOpen(false)}
+                  onClick={() => {
+                    if (window.history.state?.advancedAcademyLesson) {
+                      window.history.back();
+                    } else {
+                      setMobileLessonOpen(false);
+                    }
+                  }}
                   className="text-sm font-medium text-cyan-400 transition hover:text-cyan-300"
                 >
                   ← Back to Lessons
