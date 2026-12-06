@@ -3015,7 +3015,9 @@ if (indicatorPanel === "VOLUME") {
   volumeSeriesRef.current?.setData(
     chartData.map((item) => ({
       time: item.time,
-      value: item.volume,
+      value: Number.isFinite(item.volume)
+        ? Math.max(0, Math.min(item.volume, 90071992547409))
+        : 0,
       color:
         item.close >= item.open
           ? "rgba(34,197,94,0.55)"
