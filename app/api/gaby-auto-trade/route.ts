@@ -6,7 +6,6 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import {
   getMarketIntelligence,
   getAutoTradeStructureZones,
-  getMultiTimeframeAnalysis,
 } from "@/lib/gabyMarketIntelligence";
 
 import {
@@ -30,21 +29,21 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const AUTO_TRADE_TIMEFRAME = "15M";
+const AUTO_TRADE_TIMEFRAME = "1D";
 
-function getCompleted15MinuteCandleKey() {
+function getCompletedDailyCandleKey() {
   const nowSeconds =
     Math.floor(Date.now() / 1000);
 
   const currentCandleStart =
-    Math.floor(nowSeconds / 900) * 900;
+    Math.floor(nowSeconds / 86400) * 86400;
 
-  return currentCandleStart - 900;
+  return currentCandleStart - 86400;
 }
 
 const AUTO_TRADE_HIGHER_TIMEFRAMES = [
-  "1H",
-  "4H",
+  "1W",
+  "1MO",
 ] as const;
 
 const coinbaseProductMap: Record<string, string> = {
@@ -122,6 +121,8 @@ const granularityMap: Record<string, string> = {
   "1H": "ONE_HOUR",
   "4H": "FOUR_HOUR",
   "1D": "ONE_DAY",
+  "1W": "ONE_WEEK",
+  "1MO": "ONE_MONTH",
 };
 
 const timeframeSecondsMap: Record<string, number> = {
@@ -131,6 +132,8 @@ const timeframeSecondsMap: Record<string, number> = {
   "1H": 3600,
   "4H": 14400,
   "1D": 86400,
+  "1W": 604800,
+  "1MO": 2678400,
 };
 
 async function getCoinbaseFuturesCandles(
@@ -138,7 +141,9 @@ async function getCoinbaseFuturesCandles(
   timeframe: string
 ) {
   const productId =
-    coinbaseProductMap[symbol];
+    timeframe === "1W" || timeframe === "1MO"
+      ? `${symbol}-USD`
+      : coinbaseProductMap[symbol];
 
   const granularity =
     granularityMap[timeframe];
@@ -159,14 +164,35 @@ async function getCoinbaseFuturesCandles(
   const endTime =
     Math.floor(Date.now() / 1000);
 
+  const subtractMonths = (
+    timestamp: number,
+    months: number
+  ) => {
+    const date = new Date(timestamp * 1000);
+
+    return Math.floor(
+      Date.UTC(
+        date.getUTCFullYear(),
+        date.getUTCMonth() - months,
+        1
+      ) / 1000
+    );
+  };
+
   const recentStart =
-    endTime - timeframeSeconds * 299;
+    timeframe === "1MO"
+      ? subtractMonths(endTime, 299)
+      : endTime - timeframeSeconds * 299;
 
   const olderEnd =
-    recentStart - timeframeSeconds;
+    timeframe === "1MO"
+      ? recentStart - 1
+      : recentStart - timeframeSeconds;
 
   const olderStart =
-    olderEnd - timeframeSeconds * 299;
+    timeframe === "1MO"
+      ? subtractMonths(recentStart, 300)
+      : olderEnd - timeframeSeconds * 299;
 
   const fetchCandles = async (
     start: number,
@@ -188,7 +214,7 @@ if (!response.ok) {
     await response.text();
 
   throw new Error(
-    `Coinbase futures candles failed: ${symbol} ${timeframe} ${response.status} ${errorText}`
+    `Coinbase candles failed: ${symbol} ${timeframe} ${response.status} ${errorText}`
   );
 }
 
@@ -200,10 +226,23 @@ if (!response.ok) {
   };
 
   const [olderCandles, recentCandles] =
-    await Promise.all([
-      fetchCandles(olderStart, olderEnd),
-      fetchCandles(recentStart, endTime),
-    ]);
+    timeframe === "1MO"
+      ? [
+          [],
+          await fetchCandles(
+            subtractMonths(endTime, 120),
+            endTime
+          ),
+        ]
+      : timeframe === "1W"
+        ? [
+            [],
+            await fetchCandles(recentStart, endTime),
+          ]
+        : await Promise.all([
+            fetchCandles(olderStart, olderEnd),
+            fetchCandles(recentStart, endTime),
+          ]);
 
   return [
     ...olderCandles,
@@ -225,153 +264,172 @@ if (!response.ok) {
     .slice(-600);
 }
 
+function getCompletedAutoTradeCandles<
+  T extends { time: string | number }
+>(
+  candles: T[],
+  timeframe: string,
+  cutoffTime: number
+): T[] {
+  return candles.filter((candle) => {
+    const startTime = Number(candle.time);
+
+    if (!Number.isFinite(startTime)) {
+      return false;
+    }
+
+    if (timeframe === "1MO") {
+      const date = new Date(startTime);
+
+      const nextMonthStart = Date.UTC(
+        date.getUTCFullYear(),
+        date.getUTCMonth() + 1,
+        1
+      );
+
+      return nextMonthStart <= cutoffTime;
+    }
+
+    const timeframeSeconds =
+      timeframeSecondsMap[timeframe];
+
+    if (!timeframeSeconds) {
+      return false;
+    }
+
+    return (
+      startTime + timeframeSeconds * 1000 <=
+      cutoffTime
+    );
+  });
+}
+
 async function getAutoTradeMarketAnalysis(
   symbol: string
 ) {
+  const cutoffTime =
+    (getCompletedDailyCandleKey() + 86400) * 1000;
 
-const allPrimaryCandles =
-  await getCoinbaseFuturesCandles(
-    symbol,
-    AUTO_TRADE_TIMEFRAME
-  );
-
-const completed15mCandle =
-  getCompleted15MinuteCandleKey();
-
-const primaryCandles =
-  allPrimaryCandles.filter(
-    (candle) =>
-      Number(candle.time) / 1000 <=
-      completed15mCandle
-  );
-
-  const previousCompletedCandle =
-  primaryCandles[primaryCandles.length - 2] ?? null;
-
-const latestCompletedCandle =
-  primaryCandles[primaryCandles.length - 1] ?? null;
-
-const primaryIntelligence =
-  getMarketIntelligence(primaryCandles);
-
-const previousStructureZones =
-  getAutoTradeStructureZones(primaryCandles.slice(0, -1));
-
-const previousSupportLevels =
-  previousStructureZones.supportLevels;
-
-const previousResistanceLevels =
-  previousStructureZones.resistanceLevels;
-
-const timeframeData: Record<string, any> = {
-  [AUTO_TRADE_TIMEFRAME]: {
-    direction: primaryIntelligence.direction,
-    momentum: primaryIntelligence.momentumAnalysis?.momentum,
-    conviction: primaryIntelligence.marketConviction,
-  },
-};
-
-const higherTimeframeStructures: Record<string, any> = {};
-
-for (const timeframe of AUTO_TRADE_HIGHER_TIMEFRAMES) {
-  const candles =
-    await getCoinbaseFuturesCandles(
+  const [
+    allDailyCandles,
+    allWeeklyCandles,
+    allMonthlyCandles,
+  ] = await Promise.all([
+    getCoinbaseFuturesCandles(
       symbol,
-      timeframe
-    );
-
-  const completedCandles =
-    timeframe === "4H"
-      ? candles.filter(
-          (candle) =>
-            Number(candle.time) + 14400 * 1000 <= Date.now()
-        )
-      : candles;
-
-  const intelligence =
-    getMarketIntelligence(completedCandles);
-
-  timeframeData[timeframe] = {
-    direction: intelligence.direction,
-    momentum:
-      intelligence.momentumAnalysis?.momentum,
-    conviction:
-      intelligence.marketConviction,
-  };
-
-  const structuralZones =
-    timeframe === "4H"
-      ? getAutoTradeStructureZones(completedCandles)
-      : null;
-
-  higherTimeframeStructures[timeframe] = {
-    support: intelligence.nearestSupport,
-    resistance: intelligence.nearestResistance,
-    supportLevels:
-      structuralZones?.supportLevels ?? intelligence.supportLevels,
-    resistanceLevels:
-      structuralZones?.resistanceLevels ?? intelligence.resistanceLevels,
-  };
-}
-
-const dailyCandles =
-  await getCoinbaseFuturesCandles(
-    symbol,
-    "1D"
-  );
-
-const dailyIntelligence =
-  getMarketIntelligence(dailyCandles);
-
-higherTimeframeStructures["1D"] = {
-  support: dailyIntelligence.nearestSupport,
-  resistance: dailyIntelligence.nearestResistance,
-};
-
-  const multiTimeframeAnalysis =
-    getMultiTimeframeAnalysis(
-      timeframeData,
       AUTO_TRADE_TIMEFRAME
+    ),
+    getCoinbaseFuturesCandles(
+      symbol,
+      AUTO_TRADE_HIGHER_TIMEFRAMES[0]
+    ),
+    getCoinbaseFuturesCandles(
+      symbol,
+      AUTO_TRADE_HIGHER_TIMEFRAMES[1]
+    ),
+  ]);
+
+  const dailyCandles =
+    getCompletedAutoTradeCandles(
+      allDailyCandles,
+      "1D",
+      cutoffTime
     );
 
-  const currentPrice =
-    primaryCandles[
-      primaryCandles.length - 1
-    ]?.close;
+  const weeklyCandles =
+    getCompletedAutoTradeCandles(
+      allWeeklyCandles,
+      "1W",
+      cutoffTime
+    );
+
+  const monthlyCandles =
+    getCompletedAutoTradeCandles(
+      allMonthlyCandles,
+      "1MO",
+      cutoffTime
+    );
+
+  const latestCompletedCandle =
+    dailyCandles[dailyCandles.length - 1];
 
   if (
-    !Number.isFinite(currentPrice) ||
-    currentPrice <= 0
+    !latestCompletedCandle ||
+    Number(latestCompletedCandle.time) !==
+      cutoffTime - 86400 * 1000
   ) {
     throw new Error(
-      "No valid Auto Trade candle price"
+      `Latest completed daily Futures candle unavailable: ${symbol}`
     );
   }
 
+  const reactionStart =
+    Number(latestCompletedCandle.time);
+
+  const dailyStructure =
+    getAutoTradeStructureZones(
+      dailyCandles.slice(0, -1)
+    );
+
+  const weeklyStructure =
+    getAutoTradeStructureZones(
+      getCompletedAutoTradeCandles(
+        weeklyCandles,
+        "1W",
+        reactionStart
+      )
+    );
+
+  const monthlyStructure =
+    getAutoTradeStructureZones(
+      getCompletedAutoTradeCandles(
+        monthlyCandles,
+        "1MO",
+        reactionStart
+      )
+    );
+
+  const currentPrice =
+    await getCoinbaseFuturesPrice(symbol);
+
+  const marketIntelligence =
+    getMarketIntelligence(dailyCandles);
+
   const entryQuality =
     getAutoTradeEntryQuality(
-      primaryIntelligence,
+      marketIntelligence,
       currentPrice
     );
 
-return {
-  currentPrice,
-  previousCompletedCandle,
-  latestCompletedCandle,
-  previousSupportLevels,
-  previousResistanceLevels,
-  marketIntelligence:
-    primaryIntelligence,
-  multiTimeframeAnalysis,
-  entryQuality,
-  higherTimeframeStructures,
-  dailyDirection:
-    dailyIntelligence.direction,
-  dailyMAExtension:
-    dailyIntelligence.maStructureExtension,
-  dailyMoveCondition:
-    dailyIntelligence.moveCondition,
-};
+  return {
+    currentPrice,
+    marketIntelligence,
+    entryQuality,
+
+    daily: {
+      candles: dailyCandles,
+      supportLevels:
+        dailyStructure.supportLevels,
+      resistanceLevels:
+        dailyStructure.resistanceLevels,
+    },
+
+    weekly: {
+      candles: weeklyCandles,
+      supportLevels:
+        weeklyStructure.supportLevels,
+      resistanceLevels:
+        weeklyStructure.resistanceLevels,
+    },
+
+    monthly: {
+      candles: monthlyCandles,
+      supportLevels:
+        monthlyStructure.supportLevels,
+      resistanceLevels:
+        monthlyStructure.resistanceLevels,
+    },
+  };
 }
 
 async function analyzeAutoTradeSymbol(
@@ -387,44 +445,9 @@ async function analyzeAutoTradeSymbol(
       price: marketAnalysis.currentPrice,
       selectedLeverage: 1,
 
-      previousCompletedCandle:
-        marketAnalysis.previousCompletedCandle,
-
-      latestCompletedCandle:
-        marketAnalysis.latestCompletedCandle,
-
-      previousSupportLevels:
-        marketAnalysis.previousSupportLevels,
-
-      previousResistanceLevels:
-        marketAnalysis.previousResistanceLevels,
-
-      marketIntelligence:
-        marketAnalysis.marketIntelligence,
-
-      multiTimeframeAnalysis:
-        marketAnalysis.multiTimeframeAnalysis,
-
-      movingAverageAnalysis: null,
-      structureAnalysis: null,
-      priceLocation: null,
-
-      entryQuality:
-        marketAnalysis.entryQuality,
-
-      higherTimeframeStructures:
-        marketAnalysis.higherTimeframeStructures,
-
-dailyDirection:
-  marketAnalysis.dailyDirection,
-
-dailyMAExtension:
-  marketAnalysis.dailyMAExtension,
-
-dailyMoveCondition:
-  marketAnalysis.dailyMoveCondition,
-
-
+      daily: marketAnalysis.daily,
+      weekly: marketAnalysis.weekly,
+      monthly: marketAnalysis.monthly,
     });
 
   const validation =
@@ -464,6 +487,12 @@ for (const symbol of GABY_AUTO_TRADE_SYMBOLS) {
   );
 }
 
+  if (results.length === 0) {
+    throw new Error(
+      "Auto Trade scan failed: no markets were successfully analyzed."
+    );
+  }
+
   const rankedResults =
     rankGabyAutoTradeSetups(
 results.map((result) => ({
@@ -473,8 +502,11 @@ results.map((result) => ({
   entryQuality:
     result.marketAnalysis.entryQuality,
   alignment:
-    result.marketAnalysis
-      .multiTimeframeAnalysis.status,
+    result.decision.higherTimeframeAlignment === true
+      ? "ALIGNED"
+      : result.decision.higherTimeframeAlignment === false
+        ? "CONFLICTING"
+        : "NEUTRAL",
   riskRewardRatio:
     result.decision.riskRewardRatio,
   reason:
@@ -493,8 +525,11 @@ console.log(
     entryQuality:
       result.marketAnalysis.entryQuality,
     alignment:
-      result.marketAnalysis
-        .multiTimeframeAnalysis.status,
+      result.decision.higherTimeframeAlignment === true
+        ? "ALIGNED"
+        : result.decision.higherTimeframeAlignment === false
+          ? "CONFLICTING"
+          : "NEUTRAL",
     action:
       result.decision.action,
     valid:
@@ -632,17 +667,17 @@ const stateRef =
 const stateSnapshot =
   await stateRef.get();
 
-const lastScanned15mCandle =
+const lastScannedDailyCandle =
   stateSnapshot.exists
-    ? stateSnapshot.data()?.lastScanned15mCandle ?? null
+    ? stateSnapshot.data()?.lastScannedDailyCandle ?? null
     : null;
 
-const completed15mCandle =
-  getCompleted15MinuteCandleKey();
+const completedDailyCandle =
+  getCompletedDailyCandleKey();
 
 const shouldRunScanner =
   !openTrade &&
-  lastScanned15mCandle !== completed15mCandle;
+  lastScannedDailyCandle !== completedDailyCandle;
 
 if (shouldRunScanner) {
   const scannerResult =
@@ -650,8 +685,8 @@ if (shouldRunScanner) {
 
   await stateRef.set(
     {
-      lastScanned15mCandle:
-        completed15mCandle,
+      lastScannedDailyCandle:
+        completedDailyCandle,
     },
     { merge: true }
   );
@@ -723,7 +758,7 @@ if (shouldRunScanner) {
           .doc();
 
       transaction.set(tradeRef, {
-        strategyVersion: "v1",
+        strategyVersion: "v2",
 
         status: "OPEN",
 

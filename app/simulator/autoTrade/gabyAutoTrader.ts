@@ -1,4 +1,3 @@
-
 import {
   COINBASE_FUTURES_CONTRACT_SIZES,
   buildCoinbaseFuturesPosition,
@@ -7,7 +6,7 @@ import {
 } from "../data/coinbaseFutures";
 
 // ============================================================
-// GABY AUTO TRADE — INTERNAL BENCHMARK
+// GABY AUTO TRADE V2 — DAILY SWING STRATEGY
 // ============================================================
 
 export type GabyAutoTradeAction =
@@ -15,97 +14,36 @@ export type GabyAutoTradeAction =
   | "SHORT"
   | "NO_TRADE";
 
-export function getAutoTradeEntryQuality(
-  market: any,
-  currentPrice: number
-): "EXCELLENT" | "GOOD" | "NEUTRAL" | "POOR" {
-  const currentDirection = market.direction;
+type AutoTradeCandle = {
+  time: string | number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+};
 
-  const support = market.nearestSupport;
-  const resistance = market.nearestResistance;
-  const ENTRY_ZONE_TOLERANCE = 0.003;
+type AutoTradeZone = {
+  low: number;
+  high: number;
+  strength: number;
+};
 
-  const nearSupport =
-    support &&
-    currentPrice >=
-      support.low * (1 - ENTRY_ZONE_TOLERANCE) &&
-    currentPrice <=
-      support.high * (1 + ENTRY_ZONE_TOLERANCE);
+type AutoTradeTimeframe = {
+  candles: AutoTradeCandle[];
+  supportLevels: AutoTradeZone[];
+  resistanceLevels: AutoTradeZone[];
+};
 
-  const nearResistance =
-    resistance &&
-    currentPrice >=
-      resistance.low * (1 - ENTRY_ZONE_TOLERANCE) &&
-    currentPrice <=
-      resistance.high * (1 + ENTRY_ZONE_TOLERANCE);
+type AutoTradeDirection =
+  | "BULLISH"
+  | "BEARISH"
+  | "NEUTRAL";
 
-  if (
-    currentDirection === "BULLISH" &&
-    nearSupport
-  ) {
-    return "EXCELLENT";
-  }
-
-  if (
-    currentDirection === "BEARISH" &&
-    nearResistance
-  ) {
-    return "EXCELLENT";
-  }
-
-  if (currentDirection === "TRANSITION") {
-    return "NEUTRAL";
-  }
-
-  const bullishDirection =
-    currentDirection === "BULLISH";
-
-  const bearishDirection =
-    currentDirection === "BEARISH";
-
-  const bullishMomentum =
-    market.momentumAnalysis?.momentum ===
-    "BULLISH_MOMENTUM";
-
-  const bearishMomentum =
-    market.momentumAnalysis?.momentum ===
-    "BEARISH_MOMENTUM";
-
-  const bullishControl =
-    market.marketState === "BULLS_IN_CONTROL";
-
-  const bearishControl =
-    market.marketState === "BEARS_IN_CONTROL";
-
-  const healthyContinuation =
-    market.momentumStage === "HEALTHY_CONTINUATION";
-
-  const acceptableMove =
-    market.moveCondition === "FRESH" ||
-    market.moveCondition === "MATURE";
-
-  if (
-    bullishDirection &&
-    bullishMomentum &&
-    bullishControl &&
-    healthyContinuation &&
-    acceptableMove
-  ) {
-    return "GOOD";
-  }
-
-  if (
-    bearishDirection &&
-    bearishMomentum &&
-    bearishControl &&
-    healthyContinuation &&
-    acceptableMove
-  ) {
-    return "GOOD";
-  }
-
-  return "POOR";
-}
+type AutoTradeSetup =
+  | "SUPPORT_BOUNCE"
+  | "RESISTANCE_BREAKOUT"
+  | "RESISTANCE_REJECTION"
+  | "SUPPORT_BREAKDOWN";
 
 export type GabyAutoTradeDecision = {
   action: GabyAutoTradeAction;
@@ -128,7 +66,6 @@ export type GabyAutoTradeDecision = {
   reason: string;
 };
 
-
 // ============================================================
 // CONFIG
 // ============================================================
@@ -138,23 +75,13 @@ export const GABY_AUTO_TRADE_CONFIG = {
   startingBalance: 10_000,
 
   maxRiskPercent: 1,
-
-  // Trade must offer at least $1.50 of gross reward
-  // for every $1.00 of structural price risk.
-minRiskRewardRatio: 1.5,
-
-// Trade must target at least 1% net return
-// on required margin after estimated fees.
-minNetReturnOnMarginPercent: 1,
-
-// A single position may use at most 20%
-// of benchmark equity as required margin.
-maxMarginPercent: 20,
+  minRiskRewardRatio: 1.5,
+  minNetReturnOnMarginPercent: 1,
+  maxMarginPercent: 20,
 
   maxOpenPositions: 1,
   decisionIntervalMs: 60_000,
 } as const;
-
 
 // ============================================================
 // MARKET INPUT
@@ -166,387 +93,336 @@ export type GabyAutoTradeMarketInput = {
   price: number;
   selectedLeverage: number;
 
-  previousCompletedCandle?: {
-    time: string;
-    open: number;
-    high: number;
-    low: number;
-    close: number;
-  } | null;
+  daily?: AutoTradeTimeframe;
+  weekly?: AutoTradeTimeframe;
+  monthly?: AutoTradeTimeframe;
 
-  latestCompletedCandle?: {
-    time: string;
-    open: number;
-    high: number;
-    low: number;
-    close: number;
-  } | null;
+  // Existing runner compatibility.
+  previousCompletedCandle?: AutoTradeCandle | null;
+  latestCompletedCandle?: AutoTradeCandle | null;
 
-  previousSupportLevels?: {
-    low: number;
-    high: number;
-    strength: number;
-  }[];
+  previousSupportLevels?: AutoTradeZone[];
+  previousResistanceLevels?: AutoTradeZone[];
 
-  previousResistanceLevels?: {
-    low: number;
-    high: number;
-    strength: number;
-  }[];
-
-  marketIntelligence: any;
-  multiTimeframeAnalysis: any;
-  movingAverageAnalysis: any;
-  structureAnalysis: any;
-  priceLocation: any;
-  entryQuality: any;
+  marketIntelligence?: any;
+  multiTimeframeAnalysis?: any;
+  movingAverageAnalysis?: any;
+  structureAnalysis?: any;
+  priceLocation?: any;
+  entryQuality?: any;
 
   higherTimeframeStructures?: Record<
     string,
     {
       support: any;
       resistance: any;
-      supportLevels?: {
-        low: number;
-        high: number;
-        strength: number;
-      }[];
-      resistanceLevels?: {
-        low: number;
-        high: number;
-        strength: number;
-      }[];
+      supportLevels?: AutoTradeZone[];
+      resistanceLevels?: AutoTradeZone[];
     }
   >;
-dailyDirection?: string;
-dailyMAExtension?: string;
-dailyMoveCondition?: string;
 
+  dailyDirection?: string;
+  dailyMAExtension?: string;
+  dailyMoveCondition?: string;
 };
 
-
 // ============================================================
-// DECISION
-// Gaby uses TradeNestX engine outputs only
+// MOVING AVERAGE PROJECTION
 // ============================================================
 
-export function buildGabyAutoTradeDecision(
-  market: GabyAutoTradeMarketInput
-): GabyAutoTradeDecision {
-  const intelligence = market.marketIntelligence;
-  const multiTimeframe = market.multiTimeframeAnalysis;
-
-const direction = intelligence?.direction;
-const alignment = multiTimeframe?.status;
-const entryQuality = market.entryQuality;
-
-const pattern =
-  intelligence?.patternAnalysis?.pattern ?? null;
-
-const retestZone =
-  intelligence?.patternAnalysis?.retestZone ?? null;
-
-const bullishBreakRetest =
-  pattern === "BULLISH_BREAKOUT_RETEST" &&
-  retestZone !== null;
-
-const bearishBreakRetest =
-  pattern === "BEARISH_BREAKOUT_RETEST" &&
-  retestZone !== null;
-
-const dailyDirection = market.dailyDirection ?? null;
-const dailyMAExtension =
-  market.dailyMAExtension ?? null;
-const dailyMoveCondition =
-  market.dailyMoveCondition ?? null;
-
-const dailyOverextendedLong =
-  dailyMAExtension === "EXTREME_UPSIDE";
-
-const dailyOverextendedShort =
-  dailyMAExtension === "EXTREME_DOWNSIDE";
-
-const higherStructures =
-  market.higherTimeframeStructures ?? {};
-
-const previousCompletedCandle =
-  market.previousCompletedCandle ?? null;
-
-const latestCompletedCandle =
-  market.latestCompletedCandle ?? null;
-
-const previousSupportLevels =
-  market.previousSupportLevels ?? [];
-
-const previousResistanceLevels =
-  market.previousResistanceLevels ?? [];
-
-const fourHourSupport =
-  (higherStructures["4H"]?.supportLevels ?? [])
-    .filter(
-      (zone) =>
-        zone.strength >= 2 &&
-        zone.high < market.price
-    )
-    .sort((a, b) => b.high - a.high)[0] ?? null;
-
-const fourHourResistance =
-  (higherStructures["4H"]?.resistanceLevels ?? [])
-    .filter(
-      (zone) =>
-        zone.strength >= 2 &&
-        zone.low > market.price
-    )
-    .sort((a, b) => a.low - b.low)[0] ?? null;
-
-const support =
-  intelligence?.nearestSupport ??
-  higherStructures["1H"]?.support ??
-  higherStructures["4H"]?.support ??
-  higherStructures["1D"]?.support ??
-  null;
-
-const resistance =
-  intelligence?.nearestResistance ??
-  higherStructures["1H"]?.resistance ??
-  higherStructures["4H"]?.resistance ??
-  higherStructures["1D"]?.resistance ??
-  null;
-
-console.log("GABY AUTO TRADE SETUP:", {
-  direction,
-  alignment,
-  entryQuality,
-  hasSupport: Boolean(support),
-  hasResistance: Boolean(resistance),
-  support,
-  resistance,
-});
-
-  const bullishSetup =
-    direction === "BULLISH" &&
-    alignment !== "CONFLICTING" &&
-    (entryQuality === "EXCELLENT" ||
-      entryQuality === "GOOD");
-
-const continuationEntry =
-  entryQuality === "GOOD";
-
-const bearishSetup =
-  direction === "BEARISH" &&
-  alignment !== "CONFLICTING" &&
-  (entryQuality === "EXCELLENT" ||
-    entryQuality === "GOOD");
-
-const ENTRY_ZONE_TOLERANCE = 0.003; // 0.3%
-
-const confirmedBreakdown = (zone: {
-  low: number;
-  high: number;
-} | null): boolean =>
-  Boolean(
-    zone &&
-    previousCompletedCandle &&
-    latestCompletedCandle &&
-    previousCompletedCandle.close >= zone.low &&
-    latestCompletedCandle.close < zone.low
-  );
-
-const confirmedBreakout = (zone: {
-  low: number;
-  high: number;
-} | null): boolean =>
-  Boolean(
-    zone &&
-    previousCompletedCandle &&
-    latestCompletedCandle &&
-    previousCompletedCandle.close <= zone.high &&
-    latestCompletedCandle.close > zone.high
-  );
-
-const strongSupportNearby =
-  previousSupportLevels.some(
-    (zone) =>
-      zone.strength >= 2 &&
-      market.price >= zone.low * (1 - ENTRY_ZONE_TOLERANCE) &&
-      market.price <= zone.high * (1 + ENTRY_ZONE_TOLERANCE) &&
-      !confirmedBreakdown(zone)
-  );
-
-const strongResistanceNearby =
-  previousResistanceLevels.some(
-    (zone) =>
-      zone.strength >= 2 &&
-      market.price >= zone.low * (1 - ENTRY_ZONE_TOLERANCE) &&
-      market.price <= zone.high * (1 + ENTRY_ZONE_TOLERANCE) &&
-      !confirmedBreakout(zone)
-  );
-
-const supportEntryZone =
-  support &&
-  market.price >= support.low &&
-  market.price <=
-    support.high * (1 + ENTRY_ZONE_TOLERANCE);
-
-const resistanceEntryZone =
-  resistance &&
-  market.price <= resistance.high &&
-  market.price >=
-    resistance.low * (1 - ENTRY_ZONE_TOLERANCE);
-
-const dailySupport =
-  higherStructures["1D"]?.support ?? null;
-
-const dailyResistance =
-  higherStructures["1D"]?.resistance ?? null;
-
-const nearDailySupport =
-  dailySupport &&
-  market.price >=
-    dailySupport.low * (1 - ENTRY_ZONE_TOLERANCE) &&
-  market.price <=
-    dailySupport.high * (1 + ENTRY_ZONE_TOLERANCE);
-
-const nearDailyResistance =
-  dailyResistance &&
-  market.price >=
-    dailyResistance.low * (1 - ENTRY_ZONE_TOLERANCE) &&
-  market.price <=
-    dailyResistance.high * (1 + ENTRY_ZONE_TOLERANCE);
-
-let action: GabyAutoTradeAction = "NO_TRADE";
-  let stopLoss: number | null = null;
-  let takeProfit: number | null = null;
-
-if (
-  bullishSetup &&
-  (
-    (support && supportEntryZone) ||
-    bullishBreakRetest ||
-    continuationEntry
-  ) &&
-  !nearDailyResistance &&
-  !strongResistanceNearby &&
-  !dailyOverextendedLong
+function calculateAutoTradeMA(
+  candles: AutoTradeCandle[],
+  period: number,
+  nextClose: number
 ) {
-  action = "LONG";
+  if (candles.length < period) {
+    return null;
+  }
 
- const structuralSupport =
-  fourHourSupport;
+  const recent = candles.slice(-period);
 
-const structuralStopLoss =
-  structuralSupport
-    ? structuralSupport.low * 0.9975
-    : market.price;
+  const current =
+    recent.reduce(
+      (sum, candle) => sum + candle.close,
+      0
+    ) / period;
 
-  stopLoss =
-    structuralStopLoss < market.price
-      ? structuralStopLoss
+  const outgoingClose = recent[0].close;
+
+  const projected =
+    current +
+    (nextClose - outgoingClose) / period;
+
+  const previous =
+    candles.length > period
+      ? candles
+          .slice(-(period + 1), -1)
+          .reduce(
+            (sum, candle) => sum + candle.close,
+            0
+          ) / period
       : null;
-
-  const minimumTakeProfit =
-    market.price +
-    (market.price - structuralStopLoss) *
-      GABY_AUTO_TRADE_CONFIG.minRiskRewardRatio;
-
-  const resistanceCandidates = [
-    intelligence?.nearestResistance,
-    higherStructures["1H"]?.resistance,
-    higherStructures["4H"]?.resistance,
-    higherStructures["1D"]?.resistance,
-  ]
-    .filter(
-      (level) =>
-        level &&
-        level.low > market.price &&
-        level.low >= minimumTakeProfit
-    )
-    .sort(
-      (a, b) => a.low - b.low
-    );
-
-  takeProfit =
-    resistanceCandidates[0]?.low ??
-    minimumTakeProfit;
-}
-
-if (
-  bearishSetup &&
-  (
-    (resistance && resistanceEntryZone) ||
-    bearishBreakRetest ||
-    continuationEntry
-  ) &&
-  !nearDailySupport &&
-  !strongSupportNearby &&
-  !dailyOverextendedShort
-) {
-  action = "SHORT";
-
-const structuralResistance =
-  fourHourResistance;
-
-const structuralStopLoss =
-  structuralResistance
-    ? structuralResistance.high * 1.0025
-    : market.price;
-
-  stopLoss =
-    structuralStopLoss > market.price
-      ? structuralStopLoss
-      : null;
-
-  const minimumTakeProfit =
-    market.price -
-    (structuralStopLoss - market.price) *
-      GABY_AUTO_TRADE_CONFIG.minRiskRewardRatio;
-
-  const supportCandidates = [
-    intelligence?.nearestSupport,
-    higherStructures["1H"]?.support,
-    higherStructures["4H"]?.support,
-    higherStructures["1D"]?.support,
-  ]
-    .filter(
-      (level) =>
-        level &&
-        level.high < market.price &&
-        level.high <= minimumTakeProfit
-    )
-    .sort(
-      (a, b) => b.high - a.high
-    );
-
-  takeProfit =
-    supportCandidates[0]?.high ??
-    minimumTakeProfit;
-}
 
   return {
-    action,
-confidence:
-  action === "NO_TRADE"
-    ? 0
-    : entryQuality === "EXCELLENT"
-    ? 90
-    : entryQuality === "GOOD"
-    ? 75
-    : 0,
+    period,
+    current,
+    projected,
 
-    higherTimeframeTrend: null,
-
-    higherTimeframeAlignment:
-      alignment === "ALIGNED"
-        ? true
-        : alignment === "PARTIALLY_ALIGNED"
-        ? true
-        : alignment === "CONFLICTING"
-        ? false
+    slope:
+      previous !== null
+        ? current - previous
         : null,
 
-    entryPrice: market.price,
-    stopLoss,
-    takeProfit,
+    projectedSlope:
+      projected - current,
+
+    distancePercent:
+      ((nextClose - current) / current) * 100,
+
+    projectedDistancePercent:
+      ((nextClose - projected) / projected) * 100,
+
+    flatClose: outgoingClose,
+  };
+}
+
+function getAutoTradeMAAnalysis(
+  candles: AutoTradeCandle[],
+  price: number
+) {
+  return {
+    ma7: calculateAutoTradeMA(candles, 7, price),
+    ma25: calculateAutoTradeMA(candles, 25, price),
+    ma99: calculateAutoTradeMA(candles, 99, price),
+  };
+}
+
+function getAutoTradeDirection(
+  analysis: ReturnType<typeof getAutoTradeMAAnalysis>
+): AutoTradeDirection {
+  const { ma7, ma25, ma99 } = analysis;
+
+  if (!ma7 || !ma25) {
+    return "NEUTRAL";
+  }
+
+  if (
+    ma7.current > ma25.current &&
+    ma7.projected > ma25.projected &&
+    ma7.projectedSlope > 0 &&
+    (!ma99 || ma25.current >= ma99.current)
+  ) {
+    return "BULLISH";
+  }
+
+  if (
+    ma7.current < ma25.current &&
+    ma7.projected < ma25.projected &&
+    ma7.projectedSlope < 0 &&
+    (!ma99 || ma25.current <= ma99.current)
+  ) {
+    return "BEARISH";
+  }
+
+  return "NEUTRAL";
+}
+
+// ============================================================
+// DAILY VOLATILITY
+// ============================================================
+
+function getAverageDailyRange(
+  candles: AutoTradeCandle[],
+  period = 14
+): number {
+  if (candles.length < period + 1) {
+    return 0;
+  }
+
+  const recent = candles.slice(-(period + 1));
+
+  let totalRange = 0;
+
+  for (let i = 1; i < recent.length; i++) {
+    const candle = recent[i];
+    const previous = recent[i - 1];
+
+    totalRange += Math.max(
+      candle.high - candle.low,
+      Math.abs(candle.high - previous.close),
+      Math.abs(candle.low - previous.close)
+    );
+  }
+
+  return totalRange / period;
+}
+
+// ============================================================
+// SUPPORT AND RESISTANCE REACTIONS
+// ============================================================
+
+function getStructuralReaction(
+  previous: AutoTradeCandle,
+  latest: AutoTradeCandle,
+  supportLevels: AutoTradeZone[],
+  resistanceLevels: AutoTradeZone[],
+  tolerance: number
+): {
+  setup: AutoTradeSetup;
+  zone: AutoTradeZone;
+} | null {
+  const bullishCandle =
+    latest.close > latest.open &&
+    latest.close > previous.close;
+
+  const bearishCandle =
+    latest.close < latest.open &&
+    latest.close < previous.close;
+
+  const breakout = resistanceLevels
+    .filter(
+      (zone) =>
+        previous.close <= zone.high &&
+        latest.close > zone.high &&
+        bullishCandle
+    )
+    .sort((a, b) => b.high - a.high)[0];
+
+  if (breakout) {
+    return {
+      setup: "RESISTANCE_BREAKOUT",
+      zone: breakout,
+    };
+  }
+
+  const breakdown = supportLevels
+    .filter(
+      (zone) =>
+        previous.close >= zone.low &&
+        latest.close < zone.low &&
+        bearishCandle
+    )
+    .sort((a, b) => a.low - b.low)[0];
+
+  if (breakdown) {
+    return {
+      setup: "SUPPORT_BREAKDOWN",
+      zone: breakdown,
+    };
+  }
+
+  const bounce = supportLevels
+    .filter(
+      (zone) =>
+        previous.close >= zone.low &&
+        latest.low <= zone.high + tolerance &&
+        latest.low >= zone.low - tolerance &&
+        latest.close > zone.high &&
+        bullishCandle
+    )
+    .sort((a, b) => b.high - a.high)[0];
+
+  if (bounce) {
+    return {
+      setup: "SUPPORT_BOUNCE",
+      zone: bounce,
+    };
+  }
+
+  const rejection = resistanceLevels
+    .filter(
+      (zone) =>
+        previous.close <= zone.high &&
+        latest.high >= zone.low - tolerance &&
+        latest.high <= zone.high + tolerance &&
+        latest.close < zone.low &&
+        bearishCandle
+    )
+    .sort((a, b) => a.low - b.low)[0];
+
+  if (rejection) {
+    return {
+      setup: "RESISTANCE_REJECTION",
+      zone: rejection,
+    };
+  }
+
+  return null;
+}
+
+// ============================================================
+// HIGHER TIMEFRAME STRUCTURAL CONTEXT
+// ============================================================
+
+function hasHigherTimeframeZone(
+  zone: AutoTradeZone,
+  higherZones: AutoTradeZone[],
+  tolerance: number
+): boolean {
+  return higherZones.some(
+    (level) =>
+      zone.low <= level.high + tolerance &&
+      zone.high >= level.low - tolerance
+  );
+}
+
+// ============================================================
+// SCANNER COMPATIBILITY
+// ============================================================
+
+export function getAutoTradeEntryQuality(
+  market: any,
+  currentPrice: number
+): "EXCELLENT" | "GOOD" | "NEUTRAL" | "POOR" {
+  const support = market?.nearestSupport;
+  const resistance = market?.nearestResistance;
+
+  const tolerance = currentPrice * 0.003;
+
+  const nearSupport =
+    support &&
+    currentPrice >= support.low - tolerance &&
+    currentPrice <= support.high + tolerance;
+
+  const nearResistance =
+    resistance &&
+    currentPrice >= resistance.low - tolerance &&
+    currentPrice <= resistance.high + tolerance;
+
+  if (
+    (market?.direction === "BULLISH" && nearSupport) ||
+    (market?.direction === "BEARISH" && nearResistance)
+  ) {
+    return "EXCELLENT";
+  }
+
+  if (
+    market?.direction === "BULLISH" ||
+    market?.direction === "BEARISH"
+  ) {
+    return "GOOD";
+  }
+
+  return "NEUTRAL";
+}
+
+// ============================================================
+// NO TRADE
+// ============================================================
+
+function buildNoTradeDecision(
+  reason: string
+): GabyAutoTradeDecision {
+  return {
+    action: "NO_TRADE",
+    confidence: 0,
+
+    higherTimeframeTrend: null,
+    higherTimeframeAlignment: null,
+
+    entryPrice: null,
+    stopLoss: null,
+    takeProfit: null,
 
     potentialGrossProfit: null,
     potentialNetProfit: null,
@@ -555,13 +431,362 @@ confidence:
 
     riskPercent: null,
 
-    reason:
-      action === "NO_TRADE"
-        ? "TradeNestX conditions do not currently qualify for an entry."
-        : `${action} setup qualified from TradeNestX direction, timeframe alignment, entry quality, and market structure.`,
+    reason,
   };
 }
 
+// ============================================================
+// AUTOTRADE V2 DECISION
+// ============================================================
+
+export function buildGabyAutoTradeDecision(
+  market: GabyAutoTradeMarketInput
+): GabyAutoTradeDecision {
+  const { daily, weekly, monthly, price } = market;
+
+  if (
+    !daily ||
+    !weekly ||
+    !monthly ||
+    !Number.isFinite(price) ||
+    price <= 0
+  ) {
+    return buildNoTradeDecision(
+      "Daily, weekly and monthly market data required."
+    );
+  }
+
+  if (
+    daily.candles.length < 99 ||
+    weekly.candles.length < 25 ||
+    monthly.candles.length < 25
+  ) {
+    return buildNoTradeDecision(
+      "Insufficient higher timeframe candle history."
+    );
+  }
+
+  const latest =
+    daily.candles[daily.candles.length - 1];
+
+  const previous =
+    daily.candles[daily.candles.length - 2];
+
+  const averageRange =
+    getAverageDailyRange(
+      daily.candles.slice(0, -1)
+    );
+
+  if (averageRange <= 0) {
+    return buildNoTradeDecision(
+      "Unable to calculate daily volatility."
+    );
+  }
+
+  const tolerance = averageRange * 0.15;
+
+  const supportLevels = [
+    ...daily.supportLevels,
+    ...weekly.supportLevels,
+    ...monthly.supportLevels,
+  ];
+
+  const resistanceLevels = [
+    ...daily.resistanceLevels,
+    ...weekly.resistanceLevels,
+    ...monthly.resistanceLevels,
+  ];
+
+  const reaction = getStructuralReaction(
+    previous,
+    latest,
+    supportLevels,
+    resistanceLevels,
+    tolerance
+  );
+
+  if (!reaction) {
+    return buildNoTradeDecision(
+      "No confirmed daily support or resistance reaction."
+    );
+  }
+
+  const dailyMA =
+    getAutoTradeMAAnalysis(daily.candles, price);
+
+  const weeklyMA =
+    getAutoTradeMAAnalysis(weekly.candles, price);
+
+  const monthlyMA =
+    getAutoTradeMAAnalysis(monthly.candles, price);
+
+  const dailyDirection =
+    getAutoTradeDirection(dailyMA);
+
+  const weeklyDirection =
+    getAutoTradeDirection(weeklyMA);
+
+  const monthlyDirection =
+    getAutoTradeDirection(monthlyMA);
+
+  const isLong =
+    reaction.setup === "SUPPORT_BOUNCE" ||
+    reaction.setup === "RESISTANCE_BREAKOUT";
+
+  const action: "LONG" | "SHORT" =
+    isLong ? "LONG" : "SHORT";
+
+  const expectedDirection =
+    isLong ? "BULLISH" : "BEARISH";
+
+  const opposingDirection =
+    isLong ? "BEARISH" : "BULLISH";
+
+  const higherTimeframeAlignment =
+    weeklyDirection === expectedDirection &&
+    monthlyDirection !== opposingDirection ||
+    monthlyDirection === expectedDirection &&
+    weeklyDirection !== opposingDirection;
+
+  const counterTrend =
+    dailyDirection === opposingDirection ||
+    weeklyDirection === opposingDirection ||
+    monthlyDirection === opposingDirection;
+
+  const ma7 = dailyMA.ma7;
+  const ma25 = dailyMA.ma25;
+  const ma99 = dailyMA.ma99;
+
+  if (!ma7 || !ma25 || !ma99) {
+    return buildNoTradeDecision(
+      "Daily moving averages unavailable."
+    );
+  }
+
+  // Prevent chasing price far beyond its moving averages.
+
+  const overextended =
+    isLong
+      ? price - ma7.projected > averageRange * 2 &&
+        price > ma25.projected
+      : ma7.projected - price > averageRange * 2 &&
+        price < ma25.projected;
+
+  if (overextended) {
+    return buildNoTradeDecision(
+      "Price is overextended from projected daily moving averages."
+    );
+  }
+
+  // Countertrend trades require higher timeframe structure
+  // and evidence that price is recovering toward MA7.
+
+  if (counterTrend) {
+    const higherZones = isLong
+      ? [
+          ...weekly.supportLevels,
+          ...monthly.supportLevels,
+        ]
+      : [
+          ...weekly.resistanceLevels,
+          ...monthly.resistanceLevels,
+        ];
+
+    const structuralConfirmation =
+      hasHigherTimeframeZone(
+        reaction.zone,
+        higherZones,
+        tolerance
+      );
+
+    const validCounterTrendReaction =
+      isLong
+        ? reaction.setup === "SUPPORT_BOUNCE"
+        : reaction.setup === "RESISTANCE_REJECTION";
+
+    const previousDistance =
+      Math.abs(previous.close - ma7.current);
+
+    const currentDistance =
+      Math.abs(price - ma7.projected);
+
+    const recoveringTowardMA =
+      currentDistance < previousDistance;
+
+    if (
+      !structuralConfirmation ||
+      !validCounterTrendReaction ||
+      !recoveringTowardMA
+    ) {
+      return buildNoTradeDecision(
+        "Countertrend movement lacks structural or moving average confirmation."
+      );
+    }
+  } else {
+    if (
+      !higherTimeframeAlignment ||
+      dailyDirection !== expectedDirection
+    ) {
+      return buildNoTradeDecision(
+        "Daily movement lacks weekly or monthly confirmation."
+      );
+    }
+  }
+
+  // Ensure price has not invalidated the daily reaction.
+
+  if (
+    (isLong && price <= reaction.zone.high) ||
+    (!isLong && price >= reaction.zone.low)
+  ) {
+    return buildNoTradeDecision(
+      "Price no longer confirms the daily structural reaction."
+    );
+  }
+
+  // Stop loss beyond the structural invalidation level.
+
+  const stopBuffer = averageRange * 0.15;
+
+  const stopLoss = isLong
+    ? Math.min(reaction.zone.low, latest.low) -
+      stopBuffer
+    : Math.max(reaction.zone.high, latest.high) +
+      stopBuffer;
+
+  if (
+    stopLoss <= 0 ||
+    (isLong && stopLoss >= price) ||
+    (!isLong && stopLoss <= price)
+  ) {
+    return buildNoTradeDecision(
+      "Invalid structural stop loss."
+    );
+  }
+
+  // Use the nearest opposing structural level.
+  // Do not skip nearby obstacles to force reward-to-risk.
+
+  const targetCandidates = isLong
+    ? resistanceLevels
+        .filter((zone) => zone.high > price)
+        .map((zone) => Math.max(price, zone.low))
+    : supportLevels
+        .filter((zone) => zone.low < price)
+        .map((zone) => Math.min(price, zone.high));
+
+  // Moving averages can become dynamic resistance
+  // or support, particularly during countertrend trades.
+
+  const movingAverageTargets = [
+    dailyMA.ma7,
+    dailyMA.ma25,
+    dailyMA.ma99,
+    weeklyMA.ma7,
+    weeklyMA.ma25,
+    weeklyMA.ma99,
+    monthlyMA.ma7,
+    monthlyMA.ma25,
+    monthlyMA.ma99,
+  ]
+    .filter((ma) => ma !== null)
+    .map((ma) => ma!.projected)
+    .filter(
+      (level) =>
+        isLong ? level > price : level < price
+    );
+
+  if (counterTrend) {
+    targetCandidates.push(...movingAverageTargets);
+  }
+
+  const takeProfit = isLong
+    ? targetCandidates.sort((a, b) => a - b)[0]
+    : targetCandidates.sort((a, b) => b - a)[0];
+
+  if (
+    takeProfit === undefined ||
+    takeProfit <= 0
+  ) {
+    return buildNoTradeDecision(
+      "No valid structural take profit available."
+    );
+  }
+
+  const risk = Math.abs(price - stopLoss);
+
+  const reward = isLong
+    ? takeProfit - price
+    : price - takeProfit;
+
+  const riskRewardRatio = reward / risk;
+
+  if (
+    reward <= 0 ||
+    riskRewardRatio <
+      GABY_AUTO_TRADE_CONFIG.minRiskRewardRatio
+  ) {
+    return buildNoTradeDecision(
+      "Insufficient reward before the next structural obstacle."
+    );
+  }
+
+  const tradeContext = counterTrend
+    ? isLong
+      ? "BULLISH_RECOVERY"
+      : "BEARISH_CORRECTION"
+    : isLong
+    ? "BULLISH_CONTINUATION"
+    : "BEARISH_CONTINUATION";
+
+  console.log("GABY AUTO TRADE V2:", {
+    symbol: market.symbol,
+    action,
+    setup: reaction.setup,
+    tradeContext,
+
+    dailyDirection,
+    weeklyDirection,
+    monthlyDirection,
+
+    dailyMA,
+    weeklyMA,
+    monthlyMA,
+
+    averageRange,
+    entryPrice: price,
+    stopLoss,
+    takeProfit,
+    riskRewardRatio,
+  });
+
+  return {
+    action,
+
+    confidence:
+      counterTrend ? 75 : 90,
+
+    higherTimeframeTrend:
+      `Weekly: ${weeklyDirection}, Monthly: ${monthlyDirection}`,
+
+    higherTimeframeAlignment,
+
+    entryPrice: price,
+    stopLoss,
+    takeProfit,
+
+    potentialGrossProfit: null,
+    potentialNetProfit: null,
+    potentialLoss: null,
+
+    riskRewardRatio,
+
+    riskPercent: null,
+
+    reason:
+      `${tradeContext}: ${reaction.setup} confirmed on the daily chart with weekly and monthly structural context.`,
+  };
+}
 
 // ============================================================
 // PRE-TRADE ECONOMICS
