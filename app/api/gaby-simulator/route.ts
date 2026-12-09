@@ -3,6 +3,7 @@ import { auth, currentUser } from "@clerk/nextjs/server";
 import { buildTraderDevelopmentReport } from "@/lib/traderDevelopment/report";
 import { GABY_CORE_PROMPT } from "@/lib/gaby/core/gabyCore";
 import { tradenestxKnowledge } from "@/lib/gaby/core/tradenestxKnowledge";
+import { selectGabyContext } from "@/lib/gaby/core/gabyKnowledgeSelector";
 import { tradenestxUpdates } from "@/lib/gaby/core/tradenestxUpdates";
 import {
   reserveGabyQuestion,
@@ -850,7 +851,12 @@ const isMarketAnalysisQuestion =
   normalizedQuestion.includes("analyze btc") ||
   normalizedQuestion.includes("analyze bitcoin");
 
-if (isMarketAnalysisQuestion) {
+if (
+  isMarketAnalysisQuestion &&
+  conversationIntent !== "PERSONALIZED_COACHING" &&
+  conversationIntent !== "TRADE_REVIEW" &&
+  conversationIntent !== "TRADER_DEVELOPMENT"
+) {
 const direction = marketFacts.marketDirection;
 const structure = marketFacts.structure;
 const detectedTrendline = marketFacts.detectedTrendline;
@@ -1062,10 +1068,24 @@ const isTradeReviewFollowUp =
 const sharedMemoryEnabled =
   !!userId && await isPaidUser(userId);
 
+const contextSelection = isTradeReviewMode
+  ? {
+      knowledge: tradenestxKnowledge,
+      includeCurrentMarketContext: true,
+      includePersonalizedReviewContext: true,
+      includeSavedConversationContext: true,
+    }
+  : selectGabyContext(
+      question.split("\nContext:")[0].trim(),
+      conversationIntent
+    );
+
+const selectedKnowledge = contextSelection.knowledge;
+
 const systemPrompt = `
 ${GABY_CORE_PROMPT}
 
-${tradenestxKnowledge}
+${selectedKnowledge}
 
 ${tradenestxUpdates}
 
@@ -1256,7 +1276,37 @@ ANSWER RULES:
 
     // Standard comprehensive fallback layout
 
-const includeCurrentMarketContext = true;
+const {
+  includeCurrentMarketContext,
+  includePersonalizedReviewContext,
+  includeSavedConversationContext,
+} = contextSelection;
+
+console.log("[Gaby Context Size]", {
+  corePrompt: GABY_CORE_PROMPT.length,
+  platformKnowledge: selectedKnowledge.length,
+  platformUpdates: tradenestxUpdates.length,
+  conversationHistory: JSON.stringify(conversationHistory ?? []).length,
+  includeSavedConversationContext,
+  savedConversations: includeSavedConversationContext
+    ? JSON.stringify(savedConversations ?? []).length
+    : 0,
+  longTermMemory: JSON.stringify(sanitizedLongTermMemory).length,
+  includeCurrentMarketContext,
+  marketAnalysisSummary: includeCurrentMarketContext
+    ? JSON.stringify(marketAnalysisSummary ?? "").length
+    : 0,
+  marketFacts: includeCurrentMarketContext
+    ? JSON.stringify(marketFacts).length
+    : 0,
+  includePersonalizedReviewContext,
+  personalizedReviewFacts: includePersonalizedReviewContext
+    ? JSON.stringify(personalizedReviewFacts ?? []).length
+    : 0,
+  traderDevelopmentEngines: JSON.stringify(traderDevelopmentEngines ?? []).length,
+  traderReportFacts: JSON.stringify(traderReportFacts ?? []).length,
+  lastReviewData: JSON.stringify(lastReviewData ?? {}).length,
+});
 
     const userPrompt = `
 User Question:
@@ -1388,13 +1438,11 @@ General Answer Rules:
 - If the user asks a conversational follow-up or summary phrase (e.g., "so in conclusion", "what does this mean", "makes sense"), answer with a brief, natural 2-sentence conversational response. Do NOT re-generate list structures, bullet points, or repeat the entire performance diagnostic.
 
 
-Recent Conversation:
-
-${conversationHistory ? JSON.stringify(conversationHistory, null, 2) : "NONE"}
-
 Saved Conversation History:
 
-${Array.isArray(savedConversations) ? JSON.stringify(savedConversations, null, 2) : "NONE"}
+${includeSavedConversationContext && Array.isArray(savedConversations)
+  ? JSON.stringify(savedConversations, null, 2)
+  : "NONE"}
 
 Saved Conversation Rules:
 - Use saved conversations when the user asks about previous lessons or discussions.
@@ -1531,7 +1579,9 @@ ${
 
 Personalized Reviewed Trade Facts:
 ${
-  Array.isArray(personalizedReviewFacts) && personalizedReviewFacts.length > 0
+  includePersonalizedReviewContext &&
+  Array.isArray(personalizedReviewFacts) &&
+  personalizedReviewFacts.length > 0
     ? JSON.stringify(personalizedReviewFacts, null, 2)
     : "NONE"
 }
