@@ -23,27 +23,8 @@ function isValidCategory(value: unknown): value is MemoryCategory {
   );
 }
 
-export async function filterGabyMemory(
-  userMessage: string,
-  gabyMessage: string,
-  longTermMemory: Record<string, unknown>
-): Promise<MemoryAction> {
-  if (!userMessage) {
-    return noMemory;
-  }
-
-  const completion = await generateGabyResponse({
-    response_format: {
-      type: "json_object",
-    },
-    messages: [
-      {
-        role: "system",
-        content: `
-You are the long-term memory filter for Gaby, the TradeNestX trading coach.
-
-Your job is NOT to answer the user.
-Your only job is to decide whether ONE durable user-specific fact should be added, updated, removed, or ignored.
+export const GABY_MEMORY_RULES = `
+Decide whether ONE durable user-specific fact should be added, updated, removed, or ignored.
 
 Be conservative.
 When uncertain, return NONE.
@@ -189,7 +170,7 @@ If nothing clearly qualifies, return NONE.
 
 OUTPUT:
 
-Return JSON only in exactly this structure:
+The memory action must follow exactly this structure:
 
 {
   "action": "ADD" | "UPDATE" | "REMOVE" | "NONE",
@@ -215,6 +196,32 @@ For REMOVE:
 
 For NONE:
 - category, value, and oldValue must all be null.
+`.trim();
+
+export async function filterGabyMemory(
+  userMessage: string,
+  gabyMessage: string,
+  longTermMemory: Record<string, unknown>
+): Promise<MemoryAction> {
+  if (!userMessage) {
+    return noMemory;
+  }
+
+  const completion = await generateGabyResponse({
+    response_format: {
+      type: "json_object",
+    },
+    messages: [
+      {
+        role: "system",
+        content: `
+You are the long-term memory filter for Gaby, the TradeNestX trading coach.
+
+Your job is NOT to answer the user.
+
+${GABY_MEMORY_RULES}
+
+Return only the memory action as a JSON object.
         `.trim(),
       },
       {
@@ -242,6 +249,13 @@ For NONE:
     return noMemory;
   }
 
+  return validateGabyMemoryAction(parsed, longTermMemory);
+}
+
+export function validateGabyMemoryAction(
+  parsed: any,
+  longTermMemory: Record<string, unknown>
+): MemoryAction {
   const action = parsed?.action;
 
   if (

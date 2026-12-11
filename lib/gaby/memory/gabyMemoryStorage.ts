@@ -86,13 +86,14 @@ export async function applyGabyMemoryAction(
   return result.longTermMemory;
 }
 
-async function commitGabyMemoryAction(
+export async function commitGabyMemoryAction(
   userId: string,
   memoryAction: MemoryAction
 ): Promise<{
   memoryAction: MemoryAction;
   longTermMemory: GabyLongTermMemory;
 }> {
+
   const ref = adminDb
     .collection("gabySimulatorMemory")
     .doc(userId);
@@ -217,6 +218,13 @@ export async function processGabyLongTermMemory(
     gabyMessage,
     existingMemory
   );
+
+  if (memoryAction.action === "NONE") {
+    return {
+      memoryAction: noMemory,
+      longTermMemory: existingMemory,
+    };
+  }
 
   return await commitGabyMemoryAction(
     userId,

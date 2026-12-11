@@ -11,6 +11,15 @@ import {
 } from "@/lib/gabyUsage";
 import { handleWebsiteGaby } from "@/lib/gaby/core/gabyWebsiteHandler";
 import { isPaidUser } from "@/lib/subscription";
+import {
+  GABY_MEMORY_RULES,
+  validateGabyMemoryAction,
+} from "@/lib/gaby/memory/gabyMemoryFilter";
+import {
+  getGabyLongTermMemory,
+  commitGabyMemoryAction,
+} from "@/lib/gaby/memory/gabyMemoryStorage";
+import { noMemory } from "@/lib/gaby/memory/gabyMemoryTypes";
 
 
 
@@ -66,6 +75,8 @@ const userName =
 
 const {
   question,
+  memoryUserMessage,
+  memoryProcessingEnabled,
   simulatorContext,
   lastReviewData,
   conversationHistory,
@@ -155,6 +166,7 @@ const {
   conversationIntent,
   conversationSubject,
   conversationState,
+  isReportCoaching,
   marketAnalysisSummary,
   traderDevelopmentEngines,
   personalizedReviewFacts,
@@ -230,8 +242,7 @@ const tradingExperience =
     item.startsWith("Trading experience:")
   )?.replace("Trading experience:", "").trim() || "UNKNOWN";
 
-const learnedConcepts =
-  sanitizedLongTermMemory.learnedConcepts;
+
 
 const latestTradeNestXUpdateId =
   "gaby-pattern-education-2026-10-04";
@@ -321,6 +332,7 @@ const tradeLimit = tradeLimitMatch
   : undefined;
 
 const isTraderReportQuestion =
+  isReportCoaching === true ||
   normalizedQuestion.includes("trade report") ||
   normalizedQuestion.includes("trades report") ||
   normalizedQuestion.includes("trader report") ||
@@ -337,20 +349,8 @@ const traderDevelopmentReport = userId && isTraderReportQuestion
   : null;
 
 // Handle trader report questions directly
-if (
-  normalizedQuestion.includes("trade report") ||
-  normalizedQuestion.includes("trades report") ||
-  normalizedQuestion.includes("trader report") ||
-  normalizedQuestion.includes("development report") ||
-  normalizedQuestion.includes("progress report") ||
-  /last\s+\d+\s+trades/.test(normalizedQuestion) ||
-  normalizedQuestion.includes("last 10 trades") ||
-  normalizedQuestion.includes("last ten trades") ||
-  normalizedQuestion.includes("last 20 trades") ||
-  normalizedQuestion.includes("last trades") ||
-  normalizedQuestion.includes("recent trades") ||
-  normalizedQuestion.includes("my last trades")
-) {
+if (isTraderReportQuestion) {
+
 // 🚨 Short-circuit immediately if no history exists for reports or reviews
 if (!traderDevelopmentReport) {
   return Response.json({
@@ -358,13 +358,12 @@ if (!traderDevelopmentReport) {
   });
 }
 
-const accessResponse = await requireGabyAccess();
-if (accessResponse) return accessResponse;
-
   const development = traderDevelopmentReport.developmentReport;
-  const profile = traderDevelopmentReport.profileReport;
+
 
 if ((development?.totalTrades ?? 0) < 20) {
+  const accessResponse = await requireGabyAccess();
+  if (accessResponse) return accessResponse;
   const totalTrades = development?.totalTrades ?? 0;
   const remainingTrades = 20 - totalTrades;
 
@@ -386,28 +385,6 @@ Once you've reached 20 reviewed trades, you'll receive:
 
 
 
-  return completeGabyResponse({
-    answer: `**Development Report**
-
-Total Trades: ${development?.totalTrades}
-Wins: ${development?.wins}
-Losses: ${development?.losses}
-Win Rate: ${development?.winRate}%
-
-Main Weaknesses:
-${development?.weaknesses?.map((x: string) => `• ${x}`).join("\n")}
-
-Recommendations:
-${development?.recommendations
-  ?.filter((x: string) => !x.toLowerCase().includes("interval") && !x.toLowerCase().includes("chart"))
-  ?.map((x: string) => `• ${x}`)
-  .join("\n")}
-
-Profile Summary:
-Overall Score: ${profile?.overallScore}
-Strongest Skill: ${profile?.strongestSkill?.name ?? "N/A"}
-Weakest Skill: ${profile?.weakestSkill?.name ?? "N/A"}`,
-  });
 }
 
 // Handle current open position with focused GPT explanation
@@ -461,8 +438,7 @@ const currentSpotFacts =
     });
   }
 
-const accessResponse = await requireGabyAccess();
-if (accessResponse) return accessResponse;
+
 
 const positionFacts = hasFuturesPosition
   ? {
@@ -481,7 +457,7 @@ User Question:
 ${question}
 
 Current Open Position Facts:
-${JSON.stringify(positionFacts, null, 2)}
+${JSON.stringify(positionFacts)}
 
 Current Market Price:
 $${formatPrice(marketFacts.currentPrice)}
@@ -508,7 +484,9 @@ Rules:
           role: "system",
           content: `${GABY_CORE_PROMPT}
 
-${tradenestxKnowledge}`,
+${tradenestxKnowledge}
+
+${tradenestxUpdates}`,
         },
         ...formattedHistory,
         {
@@ -1068,6 +1046,24 @@ const isTradeReviewFollowUp =
 const sharedMemoryEnabled =
   !!userId && await isPaidUser(userId);
 
+const shouldProcessMemory =
+  sharedMemoryEnabled &&
+  memoryProcessingEnabled === true &&
+  typeof memoryUserMessage === "string" &&
+  memoryUserMessage.trim().length > 0;
+
+let memoryForProcessing: Awaited<
+  ReturnType<typeof getGabyLongTermMemory>
+> | null = null;
+
+if (shouldProcessMemory && userId) {
+  try {
+    memoryForProcessing = await getGabyLongTermMemory(userId);
+  } catch (error) {
+    console.error("Failed to retrieve Gaby long-term memory:", error);
+  }
+}
+
 const contextSelection = isTradeReviewMode
   ? {
       knowledge: tradenestxKnowledge,
@@ -1077,7 +1073,8 @@ const contextSelection = isTradeReviewMode
     }
   : selectGabyContext(
       question.split("\nContext:")[0].trim(),
-      conversationIntent
+      conversationIntent,
+      isReportCoaching === true
     );
 
 const selectedKnowledge = contextSelection.knowledge;
@@ -1282,6 +1279,125 @@ const {
   includeSavedConversationContext,
 } = contextSelection;
 
+const compactSavedConversations = Array.isArray(savedConversations)
+  ? savedConversations.map((saved) => {
+      const recentIndex = Array.isArray(conversationHistory)
+        ? conversationHistory.findIndex(
+            (turn) =>
+              typeof turn?.user === "string" &&
+              typeof turn?.gaby === "string" &&
+              turn.user.trim() === saved?.question &&
+              turn.gaby.trim() === saved?.answer
+          )
+        : -1;
+
+      if (recentIndex === -1) {
+        return saved;
+      }
+
+      return {
+        recentConversationNumber: recentIndex + 1,
+        topic: saved.topic,
+        createdAt: saved.createdAt,
+      };
+    })
+  : [];
+
+const compactPersonalizedReviewFacts = (() => {
+  if (
+    !includePersonalizedReviewContext ||
+    !Array.isArray(personalizedReviewFacts) ||
+    personalizedReviewFacts.length === 0
+  ) {
+    return null;
+  }
+
+  const textCounts = new Map<string, number>();
+
+  function countRepeatedText(value: unknown) {
+    if (typeof value === "string" && value.length >= 40) {
+      textCounts.set(value, (textCounts.get(value) ?? 0) + 1);
+    } else if (Array.isArray(value)) {
+      value.forEach(countRepeatedText);
+    } else if (value !== null && typeof value === "object") {
+      Object.values(value).forEach(countRepeatedText);
+    }
+  }
+
+  countRepeatedText(personalizedReviewFacts);
+
+  const sharedText: Record<string, string> = {};
+  const textReferences = new Map<string, string>();
+
+  textCounts.forEach((count, value) => {
+    if (count > 1) {
+      const reference = `T${textReferences.size + 1}`;
+
+      textReferences.set(value, reference);
+      sharedText[reference] = value;
+    }
+  });
+
+  function compactValue(value: unknown): unknown {
+    if (typeof value === "string") {
+      const reference = textReferences.get(value);
+
+      return reference ? { textRef: reference } : value;
+    }
+
+    if (Array.isArray(value)) {
+      return value.map(compactValue);
+    }
+
+    if (value !== null && typeof value === "object") {
+      return Object.fromEntries(
+        Object.entries(value).map(([key, item]) => [
+          key,
+          compactValue(item),
+        ])
+      );
+    }
+
+    return value;
+  }
+
+  const compact = {
+    sharedText,
+    trades: personalizedReviewFacts.map(compactValue),
+  };
+
+  const fields = Object.keys(personalizedReviewFacts[0]);
+
+  const hasConsistentFields = personalizedReviewFacts.every(
+    (trade) =>
+      Object.keys(trade).length === fields.length &&
+      fields.every((field) =>
+        Object.prototype.hasOwnProperty.call(trade, field)
+      )
+  );
+
+  const compactRows = hasConsistentFields
+    ? {
+        sharedText,
+        fields,
+        trades: personalizedReviewFacts.map((trade) =>
+          fields.map((field) => compactValue(trade[field]))
+        ),
+      }
+    : compact;
+
+  return [
+    personalizedReviewFacts,
+    compact,
+    compactRows,
+  ].reduce((smallest, candidate) =>
+    JSON.stringify(candidate).length <
+    JSON.stringify(smallest).length
+      ? candidate
+      : smallest
+  );
+})();
+
 console.log("[Gaby Context Size]", {
   corePrompt: GABY_CORE_PROMPT.length,
   platformKnowledge: selectedKnowledge.length,
@@ -1289,19 +1405,19 @@ console.log("[Gaby Context Size]", {
   conversationHistory: JSON.stringify(conversationHistory ?? []).length,
   includeSavedConversationContext,
   savedConversations: includeSavedConversationContext
-    ? JSON.stringify(savedConversations ?? []).length
+    ? JSON.stringify(compactSavedConversations).length
     : 0,
   longTermMemory: JSON.stringify(sanitizedLongTermMemory).length,
   includeCurrentMarketContext,
   marketAnalysisSummary: includeCurrentMarketContext
     ? JSON.stringify(marketAnalysisSummary ?? "").length
     : 0,
-  marketFacts: includeCurrentMarketContext
+  rawMarketFacts: includeCurrentMarketContext
     ? JSON.stringify(marketFacts).length
     : 0,
   includePersonalizedReviewContext,
-  personalizedReviewFacts: includePersonalizedReviewContext
-    ? JSON.stringify(personalizedReviewFacts ?? []).length
+  personalizedReviewFacts: compactPersonalizedReviewFacts
+    ? JSON.stringify(compactPersonalizedReviewFacts).length
     : 0,
   traderDevelopmentEngines: JSON.stringify(traderDevelopmentEngines ?? []).length,
   traderReportFacts: JSON.stringify(traderReportFacts ?? []).length,
@@ -1315,7 +1431,7 @@ ${question}
 Conversation State:
 Intent: ${conversationIntent || "NONE"}
 Subject: ${conversationSubject || "NONE"}
-State: ${JSON.stringify(conversationState || {}, null, 2)}
+State: ${JSON.stringify(conversationState || {})}
 
 Conversation Instruction:
 - Always answer the newest user question as the highest-priority instruction.
@@ -1441,8 +1557,11 @@ General Answer Rules:
 Saved Conversation History:
 
 ${includeSavedConversationContext && Array.isArray(savedConversations)
-  ? JSON.stringify(savedConversations, null, 2)
+  ? JSON.stringify(compactSavedConversations)
   : "NONE"}
+
+- Entries containing recentConversationNumber refer to the corresponding recent question-and-answer pair in Conversation History, numbered from oldest to newest.
+- Their topic and createdAt belong to that conversation.
 
 Saved Conversation Rules:
 - Use saved conversations when the user asks about previous lessons or discussions.
@@ -1453,7 +1572,9 @@ Saved Conversation Rules:
 
 Long-Term Gaby Memory:
 
-${JSON.stringify(sanitizedLongTermMemory, null, 2)}
+${memoryForProcessing !== null
+  ? "Use the existing stored long-term memory supplied in the LONG-TERM MEMORY PROCESSING section."
+  : JSON.stringify(sanitizedLongTermMemory)}
 
 TRADENESTX UPDATE STATUS:
 Latest update ID: ${latestTradeNestXUpdateId}
@@ -1488,17 +1609,23 @@ PROACTIVE TEACHING RULES:
 - Teach at most ONE proactive concept per response.
 - Keep proactive teaching brief and practical.
 - For NEW traders, prefer foundational concepts before advanced concepts.
-- Before proactively teaching a concept, check Learned Concepts below.
-- Avoid proactively reteaching a concept already present in Learned Concepts unless the user appears confused about it or the concept is essential to the current explanation.
+- Before proactively teaching a concept, check learnedConcepts in Long-Term Gaby Memory.
+- Avoid proactively reteaching a concept already present in learnedConcepts unless the user appears confused about it or the concept is essential to the current explanation.
 - Proactive education must never become a buy, sell, long, short, hold, or exit recommendation.
 - Current market facts must still come only from TradeNestX deterministic facts.
 - General trading education may explain what a concept means, but must not invent current market observations.
 - When the proactive concept has a supported educational visual and the visual would materially improve understanding, open one educational panel using that visual.
 - Never use more than one proactive educational visual per response.
 
-LEARNED CONCEPTS:
-${learnedConcepts.length > 0 ? JSON.stringify(learnedConcepts) : "NONE"}
 
+
+
+Current Simulator Account Facts:
+${JSON.stringify(
+  {
+    balance: marketFacts.balance ?? null,
+  }
+)}
 
 Market Analysis Summary:
 ${includeCurrentMarketContext ? marketAnalysisSummary || "NONE" : "NONE"}
@@ -1557,15 +1684,13 @@ futuresPositionManagement:
   marketFacts.futuresPositionManagement,
 
 marketConviction: marketFacts.marketConviction,
-  },
-  null,
-  2
+  }
 ) : "NONE"}
 
 Latest Reviewed Trade Facts:
 ${
   isTradeReviewMode
-    ? JSON.stringify(condensedTradeFacts, null, 2)
+    ? JSON.stringify(condensedTradeFacts)
     : "NONE"
 }
 
@@ -1573,24 +1698,30 @@ ${
 Trader Development Engine Facts:
 ${
   traderDevelopmentEngines
-    ? JSON.stringify(traderDevelopmentEngines, null, 2)
+    ? JSON.stringify(traderDevelopmentEngines)
     : "NONE"
 }
 
 Personalized Reviewed Trade Facts:
 ${
-  includePersonalizedReviewContext &&
-  Array.isArray(personalizedReviewFacts) &&
-  personalizedReviewFacts.length > 0
-    ? JSON.stringify(personalizedReviewFacts, null, 2)
+  compactPersonalizedReviewFacts
+    ? JSON.stringify(compactPersonalizedReviewFacts)
     : "NONE"
 }
+
+- When these facts contain sharedText and trades, each item in trades represents one individual reviewed trade.
+- When fields is supplied, each trade is an ordered array whose values correspond position by position to the field names in fields.
+- Interpret every trade independently using that exact field order. Preserve null values, booleans, nested arrays, and text references.
+- A value containing textRef refers to the exact original text stored under that reference in sharedText.
+- Interpret referenced text as the original field value for that specific trade.
+- Preserve individual trade associations, field meanings, and trade order.
+- If the facts are supplied as a normal array, interpret them directly.
 
 
 Verified Trader Report Facts:
 ${
   traderReportFacts
-    ? JSON.stringify(traderReportFacts, null, 2)
+    ? JSON.stringify(traderReportFacts)
     : "NONE"
 }
 
@@ -1606,22 +1737,33 @@ IMPORTANT TRADER DEVELOPMENT RULES:
 - Engine = Facts. Gaby = Explains the Facts.
 
 Trader Development Report:
-${traderDevelopmentReport?.developmentReport ? JSON.stringify(traderDevelopmentReport.developmentReport, null, 2) : "NONE"}
+${traderDevelopmentReport?.developmentReport ? JSON.stringify(traderDevelopmentReport.developmentReport) : "NONE"}
 
 Trader Progress Report:
-${traderDevelopmentReport?.progressReport ? JSON.stringify(traderDevelopmentReport.progressReport, null, 2) : "NONE"}
+${traderDevelopmentReport?.progressReport ? JSON.stringify(traderDevelopmentReport.progressReport) : "NONE"}
 
 Trader Profile Report:
-${traderDevelopmentReport?.profileReport ? JSON.stringify(traderDevelopmentReport.profileReport, null, 2) : "NONE"}
+${traderDevelopmentReport?.profileReport ? JSON.stringify(traderDevelopmentReport.profileReport) : "NONE"}
 
 Last Referenced Level:
-${lastReferencedLevel ? JSON.stringify(lastReferencedLevel, null, 2) : "NONE"}
+${lastReferencedLevel ? JSON.stringify(lastReferencedLevel) : "NONE"}
 
 Last Topic:
 ${lastTopic || "NONE"}
 
 
 `;
+
+const actualMarketContext = userPrompt
+  .split("Current Market Facts:\n")[1]
+  ?.split("\n\nLatest Reviewed Trade Facts:")[0];
+
+console.log("[Gaby Actual Market Context Size]", {
+  marketFacts:
+    !isTradeReviewMode && includeCurrentMarketContext
+      ? actualMarketContext?.length ?? 0
+      : 0,
+});
 
   // 5. Gaby + chart command in one response
 const completion = await generateGabyResponse({
@@ -1641,12 +1783,42 @@ const completion = await generateGabyResponse({
       content: `
 Keep Gaby's existing personality, explanation style, rules, and TradeNestX behavior unchanged.
 
+${memoryForProcessing !== null ? `
+LONG-TERM MEMORY PROCESSING:
+
+${GABY_MEMORY_RULES}
+
+Additional rules:
+- Evaluate memory independently from the normal answer.
+- Only save durable information explicitly stated or confirmed in the original user message.
+- Never create memories from conversation history, engine facts, generated answers, or inferred user characteristics.
+- Use the existing stored memory below when deciding whether to ADD, UPDATE, REMOVE, or return NONE.
+- Do not claim that a memory operation has been completed.
+- Include the memory decision in the memoryAction JSON field.
+
+Original user message:
+${JSON.stringify(memoryUserMessage)}
+
+Existing stored long-term memory:
+${JSON.stringify(memoryForProcessing)}
+` : `
+Memory processing is disabled for this request.
+Return NONE in the memoryAction field.
+`}
+
 The frontend can visually control the simulator chart.
 
 Return ONLY valid JSON in this shape:
 
 {
   "answer": "Gaby's normal natural answer",
+
+  "memoryAction": {
+    "action": "ADD | UPDATE | REMOVE | NONE",
+    "category": null,
+    "value": null,
+    "oldValue": null
+  },
 
   "chartCommand": {
     "action": "SHOW | PIN | REMOVE | CLEAR | SCENARIO_ARROW | NONE",
@@ -1705,7 +1877,7 @@ VISUAL TEACHING RULES:
 - Include a supported educational visual only when it directly illustrates the main subject of the user's question.
 - Never choose a visual merely to fill the visual field.
 - If no existing educational visual directly matches the subject, keep visual null and provide the educational explanation and sections normally.
-- The visual supplements Gaby's explanation. It does not replace Gaby's normal answer or educational sections.
+- The visual supplements the educational explanation inside the Info Panel. Do not repeat that explanation in the conversation panel.
 
 SUPPORTED EDUCATIONAL VISUALS:
 - UPTREND: higher highs, higher lows, and bullish market structure.
@@ -1803,7 +1975,11 @@ AUTOMATIC VISUAL EXAMPLES:
 - "What does bullish engulfing mean?" -> ENGULFING_BULLISH
 - "What is a bearish engulfing pattern?" -> ENGULFING_BEARISH
 - "What does bearish engulfing mean?" -> ENGULFING_BEARISH
-- panelCommand does not replace Gaby's normal answer. Gaby should still give a short natural chat response explaining what she opened or highlighting the main concept.
+- When panelCommand action is SHOW, place the complete educational explanation inside the Info Panel.
+- Keep the conversation answer to one brief, natural sentence introducing the educational content.
+- Do not summarize or repeat the educational explanation displayed in the Info Panel.
+- When the panel supplements personalized coaching or current market analysis, preserve the direct answer to the user's question without repeating the panel's educational content.
+- When panelCommand action is NONE, answer normally using Gaby's existing explanation style.
 - If no panel is useful, return action NONE.
 - Do not invent current market facts inside educational panel content.
 - Current prices, support, resistance, indicators, market direction, or other live simulator facts must still come only from supplied TradeNestX engine facts.
@@ -1925,22 +2101,67 @@ if (!answer) {
 }
 
 
+let memoryProcessed = false;
+let memoryAction = noMemory;
+let updatedLongTermMemory = memoryForProcessing;
+
+if (
+  shouldProcessMemory &&
+  userId &&
+  memoryForProcessing !== null &&
+  parsed?.memoryAction
+) {
+  try {
+    const validatedAction = validateGabyMemoryAction(
+      parsed.memoryAction,
+      memoryForProcessing
+    );
+
+    if (validatedAction.action !== "NONE") {
+      const result = await commitGabyMemoryAction(
+        userId,
+        validatedAction
+      );
+
+      memoryAction = result.memoryAction;
+      updatedLongTermMemory = result.longTermMemory;
+    }
+
+    memoryProcessed = true;
+  } catch (error) {
+    console.error("Failed to process integrated Gaby memory:", error);
+  }
+}
 
 return completeGabyResponse({
   answer,
 
+  memoryProcessed,
+  memoryAction,
+  longTermMemory: memoryProcessed
+    ? updatedLongTermMemory
+    : null,
+
   chartCommand:
     parsed.chartCommand || {
+
       action: "NONE",
       target: null,
       count: 1,
     },
 
-  panelCommand:
-    parsed.panelCommand || {
-      action: "NONE",
-      content: null,
-    },
+      panelCommand:
+    isTraderReportQuestion && traderDevelopmentReport
+      ? {
+          action: "SHOW",
+          type: "TRADER_REPORT",
+          title: "Trader Development Report",
+        }
+      : parsed.panelCommand || {
+          action: "NONE",
+          content: null,
+        },
+
 });
 
   } catch (error) {

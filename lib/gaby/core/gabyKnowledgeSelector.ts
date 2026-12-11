@@ -63,8 +63,31 @@ export type GabyContextSelection = {
 
 export function selectGabyContext(
   question: string,
-  conversationIntent?: string | null
+  conversationIntent?: string | null,
+  isReportCoaching: boolean = false
 ): GabyContextSelection {
+  if (isReportCoaching) {
+    return {
+      knowledge: `
+TradeNestX is an educational trading platform.
+
+Gaby is the official AI Trading Coach.
+
+Use Trader Development Engine Facts and
+Verified Trader Report Facts to identify the
+trader's most important area for improvement.
+
+Explain verified performance weaknesses and
+how to improve through education and practice.
+
+Never invent performance facts or unsupported causes.
+Never provide trading signals.
+`,
+      includeCurrentMarketContext: false,
+      includePersonalizedReviewContext: false,
+      includeSavedConversationContext: false,
+    };
+  }
   const knowledge = selectGabyKnowledge(
     question,
     conversationIntent

@@ -334,30 +334,7 @@ TradeNestX Advanced Academy currently teaches:
 7. Market Corrections
 8. Supply & Demand Zones
 
-TradeNestX Simulator currently supports:
-- Crypto spot trading
-- Binance-style crypto perpetual futures simulation
-- Longs and shorts
-- Leverage
-- Margin
-- Liquidation
-- Market orders
-- Limit orders
-- Take profit and stop loss
-- Open positions
-- Trade history
-- Paper trading only
-
-Future TradeNestX topics may include:
-- Stocks
-- Options
-- Forex
-- Indexes
-- ETFs
-- Commodities
-- Advanced indicators
-- Market scanners
-- Portfolio analytics
+Use the supplied TradeNestX platform knowledge as the authoritative source for current simulator market modes, supported features, trading mechanics, and planned updates.
 `;
 
     const completion = await generateGabyResponse({

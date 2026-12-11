@@ -742,7 +742,6 @@ function buildTraderReportFacts() {
     worstMonth: months.length ? months.reduce((a, b) => b.pnl < a.pnl ? b : a) : null,
     bestDay: days.length ? days.reduce((a, b) => b.pnl > a.pnl ? b : a) : null,
     worstDay: days.length ? days.reduce((a, b) => b.pnl < a.pnl ? b : a) : null,
-    engines: traderDevelopmentEngines,
   };
 }
 
@@ -985,17 +984,58 @@ const processLongTermMemory = useCallback(
   const askGaby = useCallback(async (
   customQuestion?: string,
   reviewOverride?: any,
-  options?: { internal?: boolean }
+  options?: { internal?: boolean; panelAlreadyOpened?: boolean }
 ) => {
     if (!isMountedRef.current) return;
 
+    let panelHandled = options?.panelAlreadyOpened ?? false;
+
+    const handleInfoPanelCommand = (command: any) => {
+      if (!command || command.action === "NONE") return;
+
+      panelHandled = true;
+
+      if (command.action === "SHOW" && command.type === "TRADER_REPORT") {
+        onInfoPanelCommand?.({
+          ...command,
+          subtitle: "Spot • Futures • Stocks",
+          description: "Verified performance data from your TradeNestX simulator history and Trader Development engines.",
+          data: {
+            engines: traderDevelopmentEngines,
+            reviews: normalizedTradeReviews,
+            trades,
+            futuresHistory,
+            stockHistory,
+          },
+        });
+        return;
+      }
+
+      onInfoPanelCommand?.(command);
+    };
+
     let finalQuestion = customQuestion || question;
+    const memoryUserMessage = finalQuestion.trim();
     let reviewSnapshot = reviewOverride || null;
 let reviewTradeRecord: any = null;
     if (!finalQuestion.trim()) return;
 
 const normalizedInput =
   finalQuestion.trim().toLowerCase();
+
+const isFullTraderReportRequest =
+  /(?:trade report|trades report|trader report|development report|progress report)/.test(normalizedInput) &&
+  !/\blast\b|\brecent\b/.test(normalizedInput);
+
+const isReportCoaching =
+  isFullTraderReportRequest &&
+  normalizedTradeReviews.length >= 20 &&
+  !options?.internal;
+
+if (isReportCoaching) {
+  finalQuestion =
+    "What area should I improve most based on my trading performance?";
+}
 
 if (
   normalizedInput === "show support" ||
@@ -1150,7 +1190,7 @@ if (
   isInitialTradeReviewRequest &&
   isSnapshotComplete(reviewSnapshot)
 ) {
-  onInfoPanelCommand?.({
+  handleInfoPanelCommand({
     action: "SHOW",
     type: "TRADE_REVIEW",
     title: `Trade Review — ${selectedCoin}`,
@@ -1229,6 +1269,12 @@ console.log("GABY MARKET DEBUG", {
         body: JSON.stringify({
           expectedUserId: user?.id ?? null,
           question: finalQuestion,
+          memoryUserMessage,
+          memoryProcessingEnabled:
+            !!user?.id &&
+            isPaid &&
+            gabyMemoryLoaded &&
+            !options?.internal,
           lastReferencedLevel,
           lastReviewData: reviewSnapshot,
           conversationHistory: conversationHistory.slice(-8),
@@ -1240,6 +1286,7 @@ simulatorContext: {
   conversationIntent,
   conversationSubject,
   conversationState,
+  isReportCoaching,
   lastTopic: currentTopic,
 
 traderDevelopmentEngines,
@@ -1320,10 +1367,20 @@ let gabyAnswer =
   data.answer || "Gaby could not respond right now.";
 
 if (!options?.internal && res.ok && !data.upgradeRequired) {
-  const memoryAction = await processLongTermMemory(
-    finalQuestion,
-    gabyAnswer
-  );
+  let memoryAction;
+
+  if (data.memoryProcessed === true) {
+    memoryAction = data.memoryAction;
+
+    if (data.longTermMemory) {
+      setLongTermMemory(data.longTermMemory);
+    }
+  } else {
+    memoryAction = await processLongTermMemory(
+      memoryUserMessage,
+      gabyAnswer
+    );
+  }
 
   if (!isMountedRef.current) return;
 
@@ -1347,12 +1404,7 @@ if (
   onChartCommand?.(data.chartCommand);
 }
 
-if (
-  data.panelCommand &&
-  data.panelCommand.action !== "NONE"
-) {
-  onInfoPanelCommand?.(data.panelCommand);
-}
+handleInfoPanelCommand(data.panelCommand);
 
 if (reviewSnapshot && !reviewSnapshot.gaby?.generated) {
   const completedSnapshot = completeSnapshot(reviewSnapshot, gabyAnswer);
@@ -1361,7 +1413,7 @@ if (reviewSnapshot && !reviewSnapshot.gaby?.generated) {
   if (!isMountedRef.current) return;
 
   if (conversationIntent === "TRADE_REVIEW") {
-    onInfoPanelCommand?.({
+    handleInfoPanelCommand({
       action: "SHOW",
       type: "TRADE_REVIEW",
       title: `Trade Review — ${selectedCoin}`,
@@ -1373,6 +1425,15 @@ if (reviewSnapshot && !reviewSnapshot.gaby?.generated) {
 },
     });
   }
+}
+
+if (
+  res.ok &&
+  !data.upgradeRequired &&
+  !options?.internal &&
+  !panelHandled
+) {
+  onInfoPanelCommand?.({ action: "CLOSE" });
 }
 
 // ✨ Check for either a new subject OR an existing active conversation thread
@@ -1451,6 +1512,7 @@ movingAverageAnalysis,
   marketAnalysisSummary,
 trades,
 futuresHistory,
+stockHistory,
 normalizedTradeReviews,
 traderDevelopmentEngines,
 positions,
@@ -1459,6 +1521,9 @@ futuresPositions,
 futuresPositionManagement,
   getLatestReviewedTrade,
   processLongTermMemory,
+  user?.id,
+  isPaid,
+  gabyMemoryLoaded,
 
   onChartCommand,
   onInfoPanelCommand,
@@ -1823,30 +1888,7 @@ if (prompt === "Explain Panel") {
           awaitingFollowUp: true,
         });
 
-} else if (prompt === "Show my trades report") {
-  setConversationState({
-    intent: "TRADER_DEVELOPMENT",
-    subject: "TRADER_REPORT",
-    mode: "TRADER_DEVELOPMENT",
-    awaitingFollowUp: true,
-  });
 
-  onInfoPanelCommand?.({
-    action: "SHOW",
-    type: "TRADER_REPORT",
-    title: "Trader Development Report",
-    subtitle: "Spot • Futures • Stocks",
-    description: "Verified performance data from your TradeNestX simulator history and Trader Development engines.",
-data: {
-  engines: traderDevelopmentEngines,
-  reviews: normalizedTradeReviews,
-  trades,
-  futuresHistory,
-  stockHistory,
-},
-  });
-
-  askGaby("What area should I improve most based on my trading performance?");
 
       } else if (prompt.includes("support") || prompt.includes("resistance") || prompt.includes("direction")) {
         setConversationState({
@@ -1858,7 +1900,7 @@ data: {
       }
 
       // 2. Run the request thread with the state safely locked down
-      if (prompt !== "Show my trades report") askGaby(prompt);
+      askGaby(prompt);
     }}
     className={`w-full rounded-lg border border-zinc-700 bg-[#0f172a] px-3 py-2 text-sm font-semibold text-zinc-300 transition hover:border-cyan-400 hover:text-cyan-300 ${
   prompt === "Explain Panel" ? "hidden xl:block" : ""
