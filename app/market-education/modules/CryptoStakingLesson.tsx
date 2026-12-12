@@ -1,9 +1,14 @@
 import Link from "next/link";
 
-export default function CryptoStakingPage() {
+type CryptoStakingLessonProps = {
+  onBack?: () => void;
+};
+
+export default function CryptoStakingLesson({
+  onBack,
+}: CryptoStakingLessonProps) {
   return (
-    <main className="min-h-screen bg-black px-6 py-8 text-white xl:px-10">
-      <div className="mx-auto w-full max-w-[1200px]">
+    <>
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -18,12 +23,23 @@ export default function CryptoStakingPage() {
             </p>
           </div>
 
-          <Link
-            href="/market-education"
-            className="w-fit shrink-0 rounded-xl border border-white/10 bg-[#111827] px-4 py-2 text-sm font-bold text-zinc-300 transition hover:border-cyan-400 hover:text-cyan-300"
-          >
-            ← Market Education
-          </Link>
+          {onBack ? (
+            <button
+              type="button"
+              onClick={onBack}
+              className="w-fit shrink-0 rounded-xl border border-white/10 bg-[#111827] px-4 py-2 text-sm font-bold text-zinc-300 transition hover:border-cyan-400 hover:text-cyan-300 xl:hidden"
+            >
+              ← Market Education
+            </button>
+          ) : (
+            <Link
+              href="/market-education"
+              className="w-fit shrink-0 rounded-xl border border-white/10 bg-[#111827] px-4 py-2 text-sm font-bold text-zinc-300 transition hover:border-cyan-400 hover:text-cyan-300 xl:hidden"
+            >
+              ← Market Education
+            </Link>
+          )}
+
         </div>
 
         {/* Introduction */}
@@ -1027,8 +1043,6 @@ export default function CryptoStakingPage() {
             than relying solely on an advertised reward rate.
           </p>
         </section>
-
-      </div>
-    </main>
+    </>
   );
 }

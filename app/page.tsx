@@ -272,12 +272,6 @@ export default function HomePage() {
     </h2>
 
     <p className="mt-4 max-w-3xl text-sm leading-7 text-zinc-400 md:text-base">
-      Learning to trade can be challenging, especially when you are
-      trying to understand unfamiliar concepts, interpret changing
-      market conditions or recognize mistakes in your own decisions.
-    </p>
-
-    <p className="mt-4 max-w-3xl text-sm leading-7 text-zinc-400 md:text-base">
       Gaby is designed specifically for the TradeNestX learning experience.
       More than a conversational AI, she connects trading education,
       market intelligence and practical experience to support you
@@ -335,11 +329,11 @@ export default function HomePage() {
         </h3>
 
         <p className="mt-3 text-sm leading-7 text-zinc-400 md:text-base">
-          Communicate naturally with Gaby through written questions or
-          voice interaction. Discuss market conditions, request
-          explanations and ask follow-up questions without leaving
-          your trading environment.
+          Interact with Gaby using your voice or keyboard directly
+          within the trading environment, without interrupting
+          your chart analysis or simulator practice.
         </p>
+
       </div>
 
       {/* TRADE ANALYSIS AND FEEDBACK */}
@@ -362,11 +356,11 @@ export default function HomePage() {
         </h3>
 
         <p className="mt-3 text-sm leading-7 text-zinc-400 md:text-base">
-          Examine your trading habits, decision-making patterns,
-          consistency and risk management over time. Recognize your
-          strengths, identify recurring mistakes and discover areas
-          that require further development.
+          Track your development over time through personalized
+          reports that evaluate your trading habits, consistency,
+          discipline and overall progress as a trader.
         </p>
+
       </div>
 
       {/* PLATFORM GUIDANCE */}
@@ -428,30 +422,31 @@ export default function HomePage() {
 
     <div className="mt-10 grid gap-8 md:grid-cols-2">
 
-      {/* INTEGRATED AI COACHING */}
+      {/* PRACTICE WITH PURPOSE */}
       <div>
         <h3 className="text-2xl font-black text-white">
-          Integrated AI Coaching
+          Practice With Purpose
         </h3>
 
         <p className="mt-3 text-sm leading-7 text-zinc-400 md:text-base">
-          Learn while you trade with Gaby directly integrated into
-          your trading environment, bridging the gap between
-          understanding a concept and applying it in practice.
+          Apply what you learn in the Academy directly within the
+          trading environment, test your understanding of market
+          conditions and develop your own trading approach without
+          risking real capital.
         </p>
       </div>
 
-      {/* STRUCTURED TRADER DEVELOPMENT */}
+      {/* LEARN FROM EVERY TRADE */}
       <div>
         <h3 className="text-2xl font-black text-white">
-          Structured Trader Development
+          Learn From Every Trade
         </h3>
 
         <p className="mt-3 text-sm leading-7 text-zinc-400 md:text-base">
-          Turn your trading history into a learning resource through
-          documented trade reviews, performance records and
-          development reports that extend beyond account balances
-          and financial results.
+          With Gaby integrated into the simulator, you can examine
+          the reasoning behind your trading decisions and learn
+          from their outcomes rather than simply measuring
+          profits and losses.
         </p>
       </div>
 
@@ -708,7 +703,13 @@ export default function HomePage() {
         © {new Date().getFullYear()} TradeNestX. All rights reserved.
       </p>
 
-      <p>support@tradenestxacademy.com</p>
+      <a
+        href="mailto:support@tradenestxacademy.com"
+        className="hover:text-cyan-300"
+      >
+        support@tradenestxacademy.com
+      </a>
+
     </div>
 
   </div>

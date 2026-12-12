@@ -1,6 +1,6 @@
 
 import Link from "next/link";
-import Navbar from "../../components/Navbar";
+
 
 const transactionSteps = [
   {
@@ -48,13 +48,15 @@ const applications = [
   },
 ];
 
-export default function BlockchainTechnologyPage() {
+type BlockchainTechnologyLessonProps = {
+  onBack?: () => void;
+};
+
+export default function BlockchainTechnologyLesson({
+  onBack,
+}: BlockchainTechnologyLessonProps) {
   return (
     <>
-      <Navbar />
-
-      <main className="min-h-screen bg-black px-6 py-8 text-white xl:px-10">
-        <div className="mx-auto w-full max-w-[1200px]">
           {/* HEADER */}
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
@@ -68,12 +70,22 @@ export default function BlockchainTechnologyPage() {
               </p>
             </div>
 
-            <Link
-              href="/market-education"
-              className="w-fit shrink-0 rounded-xl border border-white/10 bg-[#111827] px-4 py-2 text-sm font-bold text-zinc-300 transition hover:border-cyan-400 hover:text-cyan-300"
-            >
-              ← Market Education
-            </Link>
+            {onBack ? (
+              <button
+                type="button"
+                onClick={onBack}
+                className="w-fit shrink-0 rounded-xl border border-white/10 bg-[#111827] px-4 py-2 text-sm font-bold text-zinc-300 transition hover:border-cyan-400 hover:text-cyan-300 xl:hidden"
+              >
+                ← Market Education
+              </button>
+            ) : (
+              <Link
+                href="/market-education"
+                className="w-fit shrink-0 rounded-xl border border-white/10 bg-[#111827] px-4 py-2 text-sm font-bold text-zinc-300 transition hover:border-cyan-400 hover:text-cyan-300 xl:hidden"
+              >
+                ← Market Education
+              </Link>
+            )}
           </div>
 
 
@@ -507,8 +519,6 @@ export default function BlockchainTechnologyPage() {
               an investment safe, or its information accurate.
             </p>
           </section>
-        </div>
-      </main>
     </>
   );
 }

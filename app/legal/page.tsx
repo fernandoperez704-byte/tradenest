@@ -16,9 +16,10 @@ export default function LegalPage() {
     <>
       <Navbar />
 
-      <main className="min-h-screen bg-black px-5 py-8 text-white md:px-10">
-        <div className="mx-auto max-w-[1200px]">
+      <main className="page-shell !min-h-0 !pb-0 h-[calc(100dvh/0.9-78px)] overflow-hidden min-[1441px]:h-[calc(100dvh-78px)]">
+        <div className="mx-auto flex h-full min-h-0 w-full max-w-[1200px] flex-col pt-6">
 
+          <div className="shrink-0 bg-black pb-5">
           {/* HEADER */}
           <div className="text-center">
             <h1 className="text-3xl font-black md:text-4xl">
@@ -37,15 +38,19 @@ export default function LegalPage() {
               <a
                 key={section.id}
                 href={`#${section.id}`}
-                className="rounded-lg border border-white/10 bg-[#111827] px-3 py-2 text-xs font-bold text-zinc-300 transition hover:border-cyan-400 hover:text-cyan-300"
+                className="rounded-lg border border-cyan-400/30 bg-black px-3 py-2 text-xs font-bold text-zinc-300 shadow-[0_0_6px_rgba(34,211,238,0.12)] transition hover:border-cyan-400 hover:text-cyan-300 hover:shadow-[0_0_10px_rgba(34,211,238,0.25)]"
               >
                 {section.label}
               </a>
             ))}
           </div>
+          </div>
+
+          {/* SCROLLABLE CONTENT */}
+          <div className="min-h-0 flex-1 overflow-y-auto pb-6 education-scrollbar">
 
           {/* CONTENT */}
-          <div className="mt-8 space-y-4">
+          <div className="space-y-4">
 
             <LegalSection id="terms" title="Terms of Service">
               By accessing or using TradeNestX, you agree to use the platform
@@ -138,7 +143,7 @@ export default function LegalPage() {
           </div>
 
           {/* CONTACT */}
-          <div className="mt-6 rounded-2xl border border-cyan-400/20 bg-cyan-400/5 p-5 text-center">
+          <div className="mt-6 border-t border-white/10 py-6 text-center">
             <p className="font-black text-white">
               Questions about these terms?
             </p>
@@ -160,6 +165,7 @@ export default function LegalPage() {
             </Link>
           </div>
 
+          </div>
         </div>
       </main>
     </>
@@ -178,7 +184,7 @@ function LegalSection({
   return (
     <section
       id={id}
-      className="scroll-mt-20 rounded-2xl border border-white/10 bg-[#0f172a] p-5"
+      className="scroll-mt-20 border-t border-white/10 py-6"
     >
       <h2 className="text-lg font-black text-white">
         {title}

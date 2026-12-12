@@ -5320,7 +5320,7 @@ if (action === "PIN") {
   setPinnedGabyChartHighlights((prev) => {
     const next = [...prev];
 
-    if (target === "SUPPORT") {
+    if (target === "SUPPORT" || target === "BOTH") {
       const zone =
         marketIntelligence?.supportLevels?.[pinIndex];
 
@@ -5339,7 +5339,7 @@ if (action === "PIN") {
       }
     }
 
-    if (target === "RESISTANCE") {
+    if (target === "RESISTANCE" || target === "BOTH") {
       const zone =
         marketIntelligence?.resistanceLevels?.[pinIndex];
 

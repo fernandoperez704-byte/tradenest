@@ -968,8 +968,26 @@ return completeGabyResponse({
     `The overall market direction for **${coin}** on the selected **${timeframe}** timeframe is **${direction}**.`,
 
 chartCommand:
-  detectedTrendline &&
-  detectedTrendline.direction === structure
+  nearestSupport && nearestResistance
+    ? {
+        action: "SHOW",
+        target: "BOTH",
+        count: 1,
+      }
+    : nearestSupport
+    ? {
+        action: "SHOW",
+        target: "SUPPORT",
+        count: 1,
+      }
+    : nearestResistance
+    ? {
+        action: "SHOW",
+        target: "RESISTANCE",
+        count: 1,
+      }
+    : detectedTrendline &&
+      detectedTrendline.direction === structure
     ? {
         action: "SHOW",
         target: "TRENDLINE",
@@ -980,6 +998,7 @@ chartCommand:
         target: null,
         count: 1,
       },
+
 });
 }
 

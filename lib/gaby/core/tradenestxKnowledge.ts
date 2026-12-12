@@ -800,7 +800,7 @@ MARKET EDUCATION
 - The Market Education page is opened by selecting "Market Education" from the main navigation.
 - Market Education landing page: /market-education.
 - All 20 completed Market Education topics are available as cards on the landing page. Selecting a card opens its dedicated lesson:
-  • Blockchain Technology: /market-education/blockchain-technology
+  • Blockchain Technology: /market-education
   • Stablecoins: /market-education/stablecoins
   • Cryptocurrency Wallets: /market-education/cryptocurrency-wallets
   • Tokenomics: /market-education/tokenomics
