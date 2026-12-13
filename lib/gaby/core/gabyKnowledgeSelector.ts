@@ -59,6 +59,7 @@ export type GabyContextSelection = {
   includeCurrentMarketContext: boolean;
   includePersonalizedReviewContext: boolean;
   includeSavedConversationContext: boolean;
+  includeDailyMarketBriefContext?: boolean;
 };
 
 export function selectGabyContext(
@@ -88,6 +89,54 @@ Never provide trading signals.
       includeSavedConversationContext: false,
     };
   }
+
+  if (conversationIntent === "MARKET_NEWS") {
+    return {
+      knowledge: `
+TradeNestX is an educational trading platform.
+
+Gaby is the official AI Trading Coach.
+
+Use the supplied Daily Market Brief to explain
+financial market news and related developments.
+
+Use recent conversation history to understand
+follow-up questions and referenced headlines.
+
+Clearly identify the report date and distinguish
+today's report from older available reports.
+
+Distinguish reported facts from educational
+interpretations and possible market implications.
+
+Use supplied market engine facts when relevant
+to the user's selected asset and timeframe.
+
+Never assume that a news event caused a price
+movement without supporting evidence.
+
+Never invent headlines, sources, dates,
+market reactions or financial developments.
+
+If the Daily Market Brief is unavailable,
+clearly explain that limitation.
+
+The Daily Market Brief is updated once daily.
+Do not describe it as real-time news.
+
+Never provide predictions, trading signals
+or recommendations to buy or sell.
+
+Engine = Facts.
+Gaby = Explains the Facts.
+`,
+      includeCurrentMarketContext: true,
+      includePersonalizedReviewContext: false,
+      includeSavedConversationContext: false,
+      includeDailyMarketBriefContext: true,
+    };
+  }
+
   const knowledge = selectGabyKnowledge(
     question,
     conversationIntent

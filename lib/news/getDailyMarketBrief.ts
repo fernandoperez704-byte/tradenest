@@ -13,6 +13,8 @@ export type DailyMarketHeadline = {
   title: string;
   source: string;
   publishedAt: string;
+  url?: string;
+  summary?: string;
   gabyInsight: string;
 };
 

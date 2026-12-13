@@ -11,7 +11,7 @@ export const revalidate = 0;
 export const metadata = {
   title: "Daily Market Brief | TradeNestX",
   description:
-    "Daily crypto market headlines explained for educational purposes.",
+    "Daily cryptocurrency, stock, ETF and global financial market news explained by Gaby for educational purposes.",
 };
 
 function formatPublishedDate(
@@ -27,12 +27,20 @@ function formatPublishedDate(
     return "Publication time unavailable";
   }
 
+  const isDateOnly =
+    /^\d{4}-\d{2}-\d{2}$/.test(
+      publishedAt
+    );
+
   return date.toLocaleDateString(
     "en-US",
     {
       month: "short",
       day: "numeric",
       year: "numeric",
+      ...(isDateOnly
+        ? { timeZone: "UTC" }
+        : {}),
     }
   );
 }
@@ -54,6 +62,13 @@ export default async function NewsPage() {
 
     error = true;
   }
+
+  const todayDateKey = new Date()
+    .toISOString()
+    .slice(0, 10);
+
+  const isTodayBrief =
+    brief?.date === todayDateKey;
 
   const headlines =
     Array.isArray(brief?.headlines)
@@ -108,24 +123,29 @@ export default async function NewsPage() {
       <div className="pointer-events-none absolute -left-10 -top-8 h-40 w-40 rounded-full bg-cyan-500/10 blur-3xl" />
 
       <div className="relative">
-        <p className="text-xs font-bold uppercase tracking-[0.24em] text-cyan-400">
-          TradeNestX News
+        <p className="text-xs font-bold uppercase tracking-[0.24em] text-white">
+          TradeNest<span className="text-cyan-400">X News</span>
         </p>
 
         <h1 className="mt-3 bg-gradient-to-r from-white via-cyan-100 to-cyan-400 bg-clip-text text-3xl font-black tracking-tight text-transparent sm:text-4xl lg:text-5xl">
           Daily Market Brief
         </h1>
 
+        <p className="mt-2 text-xs text-zinc-400 lg:hidden">
+          Published {brief.displayDate}
+        </p>
+
         <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">
-          Today&apos;s important market headlines with one educational
-          breakdown from Gaby.
+          {isTodayBrief
+            ? "Today's important market headlines with one educational breakdown from Gaby."
+            : "The latest available market headlines with one educational breakdown from Gaby."}
         </p>
 
         <div className="mt-6 h-px w-40 bg-gradient-to-r from-cyan-400 via-cyan-400/40 to-transparent" />
       </div>
     </div>
 
-    <div className="rounded-2xl border border-cyan-500/20 bg-cyan-500/5 px-6 py-4 shadow-[0_0_30px_rgba(34,211,238,0.06)] lg:text-right">
+    <div className="hidden rounded-2xl border border-cyan-500/20 bg-cyan-500/5 px-6 py-4 shadow-[0_0_30px_rgba(34,211,238,0.06)] lg:block lg:text-right">
       <p className="text-xs font-bold uppercase tracking-[0.18em] text-cyan-400">
         Published
       </p>
@@ -153,6 +173,16 @@ export default async function NewsPage() {
                 )}
               </header>
 
+              {!isTodayBrief && (
+                <p className="mt-5 text-sm leading-6 text-zinc-400">
+                  Today&apos;s market brief has not been published yet.
+                  You are viewing the latest available report from{" "}
+                  <span className="font-semibold text-cyan-400">
+                    {brief.displayDate}
+                  </span>.
+                </p>
+              )}
+
               <section className="py-9">
                 <div className="flex items-end justify-between gap-4">
                   <div>
@@ -161,7 +191,9 @@ export default async function NewsPage() {
                     </p>
 
                     <h2 className="mt-2 text-2xl font-black text-white sm:text-3xl">
-                      Today&apos;s Headlines
+                      {isTodayBrief
+                        ? "Today's Headlines"
+                        : "Latest Available Headlines"}
                     </h2>
                   </div>
 
@@ -214,6 +246,12 @@ export default async function NewsPage() {
               )}
             </time>
           </div>
+
+          {headline.summary && (
+            <p className="mt-5 text-base leading-7 text-zinc-300">
+              {headline.summary}
+            </p>
+          )}
 
           <div className="mt-7 border-t border-zinc-800 pt-5">
             <p className="text-sm font-black uppercase tracking-[0.18em] text-cyan-400">
@@ -316,7 +354,7 @@ export default async function NewsPage() {
                     </h2>
 
 <p className="mt-4 text-base leading-8 text-zinc-300">
-  One combined explanation connecting the main themes across today's headlines.
+  One combined explanation connecting the main themes across this report&apos;s headlines.
 </p>
                   </div>
 
@@ -329,7 +367,7 @@ export default async function NewsPage() {
 
                     <div className="mt-8 border-t border-zinc-800 pt-5">
 <p className="text-sm leading-7 text-zinc-300">
-  This breakdown explains current news for educational purposes. It does not predict market direction or provide trading signals.
+  This breakdown explains the reported market developments for educational purposes. It does not predict market direction or provide trading signals.
 </p>
                     </div>
                   </article>
@@ -348,7 +386,7 @@ export default async function NewsPage() {
 
                   <p className="mt-4 max-w-3xl text-lg leading-8 text-zinc-400">
                     Important market ideas
-                    mentioned across today&apos;s
+                    mentioned across this report&apos;s
                     stories, explained in
                     beginner-friendly language.
                   </p>

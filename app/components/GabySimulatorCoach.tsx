@@ -469,6 +469,28 @@ useEffect(() => {
   return "CURRENT_POSITION";
 }
 
+    const isMarketNewsQuestion =
+      /\b(news|headlines?|market brief)\b/.test(text) &&
+      !/\b(predict|prediction|should i buy|should i sell|will bitcoin|will btc|will the market)\b/.test(text);
+
+    const isDailyMarketOverviewQuestion =
+      /^(?:gaby[,\s]+)?(?:what do we have today|what's happening in the markets today|what is happening in the markets today|what happened in the markets today)[?.!]*$/.test(text);
+
+    if (
+      isMarketNewsQuestion ||
+      isDailyMarketOverviewQuestion
+    ) {
+      return "MARKET_NEWS";
+    }
+
+    if (
+      conversationState.awaitingFollowUp &&
+      conversationState.intent === "MARKET_NEWS" &&
+      /^(explain (that|this|more)|how does (that|this|it)\b|what does (that|this|it) mean)/.test(text)
+    ) {
+      return "FOLLOW_UP";
+    }
+
     if (
       text.includes("what is") ||
       text.includes("what does") ||
@@ -590,6 +612,14 @@ const isPersonalizedTradingQuestion =
 if (isPersonalizedTradingQuestion) {
   return "PERSONALIZED_COACHING";
 }
+
+    if (
+      conversationState.awaitingFollowUp &&
+      conversationState.intent === "MARKET_NEWS" &&
+      /^(why|how|tell me more|more details|what happened next)\b/.test(text)
+    ) {
+      return "FOLLOW_UP";
+    }
 
     const followUps = [
       "why",
@@ -1064,6 +1094,12 @@ if (
 
     if (
       !options?.internal &&
+      conversationIntent === "MARKET_NEWS"
+    ) {
+      setLastMarketAnalysisQuestion(null);
+    } else if (
+      !options?.internal &&
+      conversationIntent !== "FOLLOW_UP" &&
       /\b(support|resistance|direction|structure|trend|momentum|market view)\b/.test(originalQuestion)
     ) {
       setLastMarketAnalysisQuestion(finalQuestion);
@@ -1108,9 +1144,11 @@ reviewSnapshot =
     }
     
 let conversationSubject =
-  conversationIntent === "PERSONALIZED_COACHING"
-    ? null
-    : getConversationSubject(finalQuestion);
+  conversationIntent === "MARKET_NEWS"
+    ? "MARKET_NEWS"
+    : conversationIntent === "PERSONALIZED_COACHING"
+      ? null
+      : getConversationSubject(finalQuestion);
 
 
   if (
@@ -1437,11 +1475,19 @@ if (
 }
 
 // ✨ Check for either a new subject OR an existing active conversation thread
-if (conversationSubject || conversationState.awaitingFollowUp) {
+if (
+  !(options?.internal && conversationState.intent === "MARKET_NEWS") &&
+  (conversationSubject || conversationState.awaitingFollowUp)
+) {
   setConversationState({
     intent: conversationIntent,
     // Keep the previous subject if the current follow-up query didn't mention a new one
-    subject: conversationSubject || conversationState.subject,
+    subject:
+      conversationSubject ||
+      (conversationState.subject === "MARKET_NEWS" &&
+      conversationIntent !== "MARKET_NEWS"
+        ? null
+        : conversationState.subject),
     mode:
       conversationIntent === "EDUCATION" ? "TEACHING" :
       conversationIntent === "COACHING" ? "COACHING" :
