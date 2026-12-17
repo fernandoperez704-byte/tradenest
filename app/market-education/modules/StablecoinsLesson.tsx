@@ -13,7 +13,7 @@ export default function StablecoinsLesson({
           {/* HEADER */}
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <h1 className="text-4xl font-black">Stablecoins</h1>
+              <h1 className="text-2xl font-black sm:text-4xl">Stablecoins</h1>
 
               <p className="mt-2 text-sm leading-7 text-zinc-400">
                 Understand how stablecoins work, how they maintain

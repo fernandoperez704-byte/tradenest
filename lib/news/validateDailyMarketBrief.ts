@@ -188,9 +188,9 @@ export function validateDailyMarketBrief(
   if (
     !Array.isArray(brief.headlines) ||
     brief.headlines.length < 1 ||
-    brief.headlines.length > 5
+    brief.headlines.length > 10
   ) {
-    errors.push("Report must contain 1 to 5 headlines");
+    errors.push("Report must contain 1 to 10 headlines");
   } else {
     brief.headlines.forEach((headline, index) => {
       const label = `Headline ${index + 1}`;

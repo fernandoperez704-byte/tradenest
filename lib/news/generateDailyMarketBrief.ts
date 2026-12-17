@@ -35,7 +35,7 @@ export async function generateDailyMarketBrief(
 
     tool_choice: "required",
     ...{ max_tool_calls: 2 },
-    max_output_tokens: 2000,
+    max_output_tokens: 4000,
 
     include: ["web_search_call.action.sources"],
 
@@ -110,8 +110,9 @@ export async function generateDailyMarketBrief(
       from reliable financial news sources.
 
       Prioritize news published within the last 24 hours.
-      If there is insufficient verified news, expand
-      the search to the last 72 hours.
+      If fewer than 5 significant verified news
+      stories are available within the last 24 hours,
+      expand the search to the last 72 hours.
 
       Cover important developments in:
       - Cryptocurrency
@@ -154,8 +155,16 @@ export async function generateDailyMarketBrief(
       traditional financial markets and macroeconomics,
       whenever reliable recent news is available.
 
-      Return up to 5 verified news stories.
-      Return fewer stories if necessary.
+      Return at least 5 verified news stories.
+      Aim for 8 to 10 significant news stories
+      whenever sufficient verified news is available.
+
+      Return fewer than 5 only when reliable news
+      remains insufficient after searching the
+      full 72-hour window.
+
+      Never include insignificant, duplicate or
+      unverified stories to meet the target.
 
       Every source URL must link directly to the
       specific article, not a homepage, news listing,
