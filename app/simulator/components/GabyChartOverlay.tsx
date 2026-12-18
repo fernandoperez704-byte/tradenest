@@ -13,6 +13,15 @@ type Props = {
 type OverlayItem =
   | {
       id: string;
+      type: "AREA";
+      left: number;
+      top: number;
+      width: number;
+      height: number;
+      label?: string;
+    }
+  | {
+      id: string;
       type: "SUPPORT" | "RESISTANCE";
       top: number;
       height: number;
@@ -65,6 +74,49 @@ export default function GabyChartOverlay({
       const next: OverlayItem[] = [];
 
       for (const h of highlights) {
+        if (h.type === "AREA" && chart) {
+          const timeScale = chart.timeScale();
+
+          const hasTimeRange =
+            h.startTime != null && h.endTime != null;
+
+          const x1 = hasTimeRange
+            ? timeScale.timeToCoordinate(
+                Math.floor(h.startTime! / 1000) as any
+              )
+            : 0;
+
+          const x2 = hasTimeRange
+            ? timeScale.timeToCoordinate(
+                Math.floor(h.endTime! / 1000) as any
+              )
+            : timeScale.width();
+
+          const highY = series.priceToCoordinate(h.high);
+          const lowY = series.priceToCoordinate(h.low);
+
+          if (
+            x1 == null ||
+            x2 == null ||
+            highY == null ||
+            lowY == null
+          ) {
+            continue;
+          }
+
+          next.push({
+            id: h.id,
+            type: "AREA",
+            left: Math.min(x1, x2),
+            top: Math.min(highY, lowY),
+            width: Math.max(4, Math.abs(x2 - x1)),
+            height: Math.max(4, Math.abs(lowY - highY)),
+            label: h.label,
+          });
+
+          continue;
+        }
+
         if (h.type === "SCENARIO_ARROW" && chart) {
           const timeScale = chart.timeScale();
 
@@ -252,7 +304,24 @@ export default function GabyChartOverlay({
   return (
     <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
       {items.map((item) =>
-        item.type === "CANDLE" ? (
+        item.type === "AREA" ? (
+          <div
+            key={item.id}
+            className="absolute border border-cyan-400/70 bg-cyan-400/10"
+            style={{
+              left: item.left,
+              top: item.top,
+              width: item.width,
+              height: item.height,
+            }}
+          >
+            {item.label && (
+              <span className="absolute bottom-full left-0 mb-1 whitespace-nowrap text-xs font-semibold text-cyan-400">
+                {item.label}
+              </span>
+            )}
+          </div>
+        ) : item.type === "CANDLE" ? (
           <div
             key={item.id}
             className={`absolute flex items-center justify-center text-2xl font-bold ${

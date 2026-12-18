@@ -1931,7 +1931,11 @@ Return ONLY valid JSON in this shape:
 
   "chartCommand": {
     "action": "SHOW | PIN | REMOVE | CLEAR | SCENARIO_ARROW | NONE",
-    "target": "SUPPORT | RESISTANCE | BOTH | TRENDLINE | null",
+    "target": "SUPPORT | RESISTANCE | BOTH | TRENDLINE | AREA | null",
+    "low": null,
+    "high": null,
+    "startTime": null,
+    "endTime": null,
     "count": 1,
     "index": 0,
     "direction": "UP | DOWN | null",
@@ -2107,6 +2111,14 @@ Chart command meanings:
 - If conversationIntent is PERSONALIZED_COACHING, return chartCommand action NONE unless the user explicitly asks to show, highlight, pin, remove, or clear something on the chart.
 - Do not change the chart merely because a personalized coaching answer discusses direction, structure, support, resistance, entries, exits, or other market concepts.
 - SHOW = display the requested chart item.
+- Use SHOW with target AREA when the user explicitly requests a custom chart region or price area.
+- Custom areas do not need to match engine support or resistance levels.
+- Use the exact price boundaries requested by the user.
+- For a single requested price area, use a narrow zone extending 0.1% above and below that price.
+- For a specific historical region, use actual candle timestamps in milliseconds and verified price boundaries from the supplied chart data.
+- For a price-only area, return null for startTime and endTime.
+- Never invent candle timestamps or market facts.
+- Use a short descriptive label for the highlighted area.
 - PIN = leave the requested chart item displayed.
 - REMOVE = remove the requested chart item.
 - CLEAR = clear Gaby chart annotations.

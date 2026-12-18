@@ -40,4 +40,13 @@ export type GabyChartHighlight =
       endTime: number;
       targetPrice: number;
       label?: string;
+    }
+  | {
+      id: string;
+      type: "AREA";
+      startTime?: number;
+      endTime?: number;
+      low: number;
+      high: number;
+      label?: string;
     };

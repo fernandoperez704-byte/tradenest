@@ -348,8 +348,10 @@ useEffect(() => {
   useState<GabyChartHighlight[]>([]);
   const [pinnedGabyChartHighlights, setPinnedGabyChartHighlights] =
   useState<GabyChartHighlight[]>([]);
-  const [gabyScenarioArrows, setGabyScenarioArrows] =
-  useState<GabyChartHighlight[]>([]);
+   const [gabyScenarioArrows, setGabyScenarioArrows] =
+   useState<GabyChartHighlight[]>([]);
+   const [gabyAreaHighlights, setGabyAreaHighlights] =
+   useState<GabyChartHighlight[]>([]);
 
 
 type GabyAnnotationKey =
@@ -509,6 +511,10 @@ useEffect(() => {
   setGabyScenarioArrows((prev) =>
     prev.length === 0 ? prev : []
   );
+
+  setGabyAreaHighlights((prev) =>
+    prev.length === 0 ? prev : []
+  );
 }, [marketMode, selectedSymbol, selectedTimeframe]);
 
 const [patternRecognitionEnabled, setPatternRecognitionEnabled] =
@@ -567,6 +573,7 @@ useEffect(() => {
   const highlights: GabyChartHighlight[] = [
     ...pinnedGabyChartHighlights,
     ...gabyScenarioArrows,
+    ...gabyAreaHighlights,
   ];
 
   gabyScenarioArrows.forEach((arrow) => {
@@ -675,6 +682,7 @@ const resistances =
   gabyAnnotationIndex,
   pinnedGabyChartHighlights,
   gabyScenarioArrows,
+  gabyAreaHighlights,
   marketIntelligence?.supportLevels,
   marketIntelligence?.resistanceLevels,
   detectedTrendline,
@@ -5162,6 +5170,51 @@ onChartCommand={(command) => {
   const action = command?.action;
   const target = command?.target;
 
+  if (action === "SHOW" && target === "AREA") {
+    const low = command?.low;
+    const high = command?.high;
+
+    if (
+      typeof low !== "number" ||
+      typeof high !== "number" ||
+      !Number.isFinite(low) ||
+      !Number.isFinite(high) ||
+      low <= 0 ||
+      high < low
+    ) {
+      return;
+    }
+
+    const startTime = command?.startTime;
+    const endTime = command?.endTime;
+
+    if (startTime != null || endTime != null) {
+      if (
+        !Number.isFinite(startTime) ||
+        !Number.isFinite(endTime) ||
+        startTime > endTime ||
+        !history.some((c) => Number(c.time) === startTime) ||
+        !history.some((c) => Number(c.time) === endTime)
+      ) {
+        return;
+      }
+    }
+
+    setGabyAreaHighlights([
+      {
+        id: `gaby-area-${Date.now()}`,
+        type: "AREA",
+        low,
+        high,
+        startTime: startTime ?? undefined,
+        endTime: endTime ?? undefined,
+        label: command?.label,
+      },
+    ]);
+
+    return;
+  }
+
   if (action === "SCENARIO_ARROW") {
     const direction = command?.direction;
 
@@ -5271,6 +5324,13 @@ if (action === "CLEAR") {
   setGabyAnnotations([]);
   setPinnedGabyAnnotations([]);
   setPinnedGabyChartHighlights([]);
+  setGabyAreaHighlights([]);
+  setGabyScenarioArrows([]);
+  return;
+}
+
+if (action === "REMOVE" && target === "AREA") {
+  setGabyAreaHighlights([]);
   return;
 }
 
