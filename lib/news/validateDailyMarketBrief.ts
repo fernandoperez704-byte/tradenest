@@ -12,11 +12,18 @@ export type DailyMarketConcept = {
   explanation: string;
 };
 
+export type DailyMarketTopic = {
+  title: string;
+  explanation: string;
+  sourceUrl: string;
+};
+
 export type DailyMarketBrief = {
   headlines: DailyMarketHeadline[];
   breakdown: string;
   concepts: DailyMarketConcept[];
   categories: string[];
+  dailyTopic?: DailyMarketTopic;
 };
 
 export type NewsValidationResult = {
@@ -254,6 +261,31 @@ export function validateDailyMarketBrief(
 
   if (!isNonEmptyString(brief.breakdown)) {
     errors.push("Missing market breakdown");
+  }
+
+  if (brief.dailyTopic !== undefined) {
+    const topic = brief.dailyTopic;
+
+    if (
+      !isRecord(topic) ||
+      !isNonEmptyString(topic.title) ||
+      !isNonEmptyString(topic.explanation) ||
+      !isNonEmptyString(topic.sourceUrl)
+    ) {
+      errors.push("Missing or invalid daily topic");
+    } else {
+      const matchesHeadline =
+        Array.isArray(brief.headlines) &&
+        brief.headlines.some(
+          (headline) =>
+            isRecord(headline) &&
+            headline.url === topic.sourceUrl
+        );
+
+      if (!matchesHeadline || !sourceUrls.has(topic.sourceUrl)) {
+        errors.push("Daily topic source does not match a verified headline");
+      }
+    }
   }
 
   if (

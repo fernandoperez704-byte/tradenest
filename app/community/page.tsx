@@ -3,6 +3,9 @@ import Navbar from "@/app/components/Navbar";
 import CommunityChat from "./components/CommunityChat";
 import Link from "next/link";
 import { isCommunityFounder } from "@/lib/community/communityIdentity";
+import { getDailyMarketBrief } from "@/lib/news/getDailyMarketBrief";
+import GabyDailyTopicSlider from "./components/GabyDailyTopicSlider";
+import CommunityHeaderSlider from "./components/CommunityHeaderSlider";
 
 export default async function CommunityPage() {
   const { userId, redirectToSignIn } = await auth();
@@ -11,12 +14,40 @@ export default async function CommunityPage() {
     return redirectToSignIn();
   }
 
+  const brief = await getDailyMarketBrief().catch((error) => {
+    console.error("Community daily topic retrieval failed:", error);
+    return null;
+  });
+
+  const dailyTopic = brief?.dailyTopic;
+
+  const dailyTopicHeadline = dailyTopic
+    ? brief?.headlines.find(
+        (headline) => headline.url === dailyTopic.sourceUrl
+      )
+    : undefined;
+
   return (
     <main className="min-h-screen bg-black text-white">
       <Navbar />
 
-      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+      <div className="relative mx-auto max-w-5xl px-4 py-8 sm:px-6">
+        {dailyTopic && brief && (
+          <aside className="absolute bottom-8 right-full top-6 -mr-3 hidden w-[296px] overflow-hidden rounded-xl border border-zinc-800 p-4 2xl:block">
+            <GabyDailyTopicSlider
+              topic={dailyTopic}
+              headline={dailyTopicHeadline}
+              displayDate={brief.displayDate}
+            />
+          </aside>
+        )}
+
         <header className="border-b border-zinc-800 pb-6">
+          <CommunityHeaderSlider
+            topic={dailyTopic}
+            headline={dailyTopicHeadline}
+            displayDate={brief?.displayDate}
+          >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs font-bold uppercase tracking-[0.24em] text-white sm:text-xl">
               TradeNest<span className="text-cyan-400">X Community</span>
@@ -48,6 +79,7 @@ export default async function CommunityPage() {
             Connect with other traders, share knowledge,
             and learn together.
           </p>
+          </CommunityHeaderSlider>
         </header>
 
         <CommunityChat />

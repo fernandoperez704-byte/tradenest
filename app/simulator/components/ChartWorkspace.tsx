@@ -1012,7 +1012,7 @@ return (
 
   <div
     ref={chartRef}
-    className="h-[420px] w-full xl:h-[470px]"
+    className="h-[clamp(180px,calc(100dvh-310px),650px)] w-full xl:h-[470px]"
   />
 
   <HorizontalLineLabelsOverlay

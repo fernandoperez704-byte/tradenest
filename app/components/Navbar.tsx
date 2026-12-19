@@ -365,7 +365,7 @@ openSignIn({
       </div>
 
       {/* Account section */}
-      <div className="border-t border-white/10 p-4">
+      <div className="px-4 pt-4 pb-8">
         {!isLoaded ? (
           <div className="h-12 w-full animate-pulse rounded-xl bg-white/5" />
         ) : isSignedIn ? (
@@ -398,7 +398,22 @@ openSignIn({
           </div>
         ) : (
           <SignInButton mode="modal">
-            <button className="h-12 w-full rounded-xl border border-cyan-400/30 bg-cyan-500/90 text-base font-black text-black shadow-[0_0_20px_rgba(6,182,212,0.18)] transition-all duration-200 hover:bg-cyan-400 active:scale-[0.98]">
+            <button className="mx-auto flex h-12 min-w-[135px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-cyan-400 bg-black/40 px-5 text-sm font-black text-cyan-300 backdrop-blur-md transition-colors duration-300 hover:bg-cyan-400 hover:text-black">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="19"
+                height="19"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="7" r="4" />
+                <path d="M4 22v-2a8 8 0 0 1 16 0v2z" />
+              </svg>
               Sign In
             </button>
           </SignInButton>

@@ -184,6 +184,12 @@ export async function GET(
     const generatedBrief =
       await generateDailyMarketBrief(now);
 
+    if (!generatedBrief.dailyTopic) {
+      throw new Error(
+        "Generated market brief is missing Gaby's daily topic."
+      );
+    }
+
     const lookBack =
       await getDailyLookBack(now);
 
@@ -196,6 +202,9 @@ export async function GET(
 
       breakdown:
         generatedBrief.breakdown,
+
+      dailyTopic:
+        generatedBrief.dailyTopic,
 
       concepts:
         generatedBrief.concepts,

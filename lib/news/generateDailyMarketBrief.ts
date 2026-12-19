@@ -74,6 +74,20 @@ export async function generateDailyMarketBrief(
             breakdown: {
               type: "string",
             },
+            dailyTopic: {
+              type: "object",
+              additionalProperties: false,
+              properties: {
+                title: { type: "string" },
+                explanation: { type: "string" },
+                sourceUrl: { type: "string" },
+              },
+              required: [
+                "title",
+                "explanation",
+                "sourceUrl",
+              ],
+            },
             concepts: {
               type: "array",
               items: {
@@ -94,6 +108,7 @@ export async function generateDailyMarketBrief(
           required: [
             "headlines",
             "breakdown",
+            "dailyTopic",
             "concepts",
             "categories",
           ],
@@ -200,6 +215,31 @@ export async function generateDailyMarketBrief(
 
       Write breakdown as a combined educational
       overview of the reported market developments.
+
+      Select one significant market development
+      from the verified headlines as Gaby's dailyTopic.
+
+      Write a clear, concise educational title.
+
+      Write an explanation of approximately 150 to 200
+      words covering what happened, why it matters,
+      how it relates to financial markets, and what
+      traders can learn from it.
+
+      Explain the underlying market mechanics in
+      beginner-friendly language.
+
+      Provide additional educational value rather than
+      repeating the headline summary or gabyInsight.
+
+      The dailyTopic sourceUrl must exactly match
+      the URL of one of the returned verified headlines.
+
+      Do not include discussion questions, calls to
+      action, predictions or trading recommendations.
+
+      If no verified headlines are available, return
+      empty strings for the dailyTopic fields.
 
       Include 3 to 5 relevant educational concepts
       with short beginner-friendly explanations.

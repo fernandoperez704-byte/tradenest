@@ -1563,7 +1563,7 @@ export default function CommunityChat() {
                       onClick={() => {
                         handleToggleConversation(item);
                       }}
-                      className="mt-1 block w-full whitespace-pre-wrap break-words text-left text-sm text-zinc-300 transition-colors hover:text-white"
+                      className="mt-1 block w-full whitespace-pre-wrap break-words text-left text-base leading-7 text-zinc-300 transition-colors hover:text-white"
                     >
                       {item.text}
                     </button>
@@ -1603,7 +1603,7 @@ export default function CommunityChat() {
                     </button>
                   </>
                 ) : (
-                  <p className="mt-1 whitespace-pre-wrap break-words text-sm text-zinc-300">
+                  <p className="mt-1 whitespace-pre-wrap break-words text-base leading-7 text-zinc-300">
                     {item.text}
                   </p>
                 )}

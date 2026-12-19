@@ -3,6 +3,7 @@ import "server-only";
 import { adminDb } from "@/lib/firebaseAdmin";
 
 import type { DailyLookBack } from "./types";
+import type { DailyMarketTopic } from "./validateDailyMarketBrief";
 
 export type DailyMarketConcept = {
   title: string;
@@ -23,6 +24,7 @@ export type DailyMarketBrief = {
   displayDate: string;
   headlines: DailyMarketHeadline[];
   breakdown: string;
+  dailyTopic?: DailyMarketTopic;
   concepts: DailyMarketConcept[];
   categories: string[];
 
