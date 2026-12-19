@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useAuth } from "@clerk/nextjs";
+import { useAuth, useUser, useClerk } from "@clerk/nextjs";
 import type { QueryDocumentSnapshot } from "firebase/firestore";
 import {
   authenticateCommunity,
@@ -46,6 +46,11 @@ type CommunityConversationState = {
 
 export default function CommunityChat() {
   const { isLoaded, userId, sessionId } = useAuth();
+  const { user, isLoaded: isUserLoaded } = useUser();
+  const { openUserProfile } = useClerk();
+
+  const needsUsername =
+    isUserLoaded && Boolean(user) && !user?.username?.trim();
   const [authStatus, setAuthStatus] = useState("Connecting...");
   const [communityEnvironment, setCommunityEnvironment] =
     useState<CommunityEnvironment | null>(null);
@@ -167,6 +172,8 @@ export default function CommunityChat() {
 
   const canSend =
     messagingEnabled &&
+    isUserLoaded &&
+    !needsUsername &&
     authStatus === "Connected" &&
     communityEnvironment !== null &&
     Boolean(userId && sessionId) &&
@@ -1742,6 +1749,22 @@ export default function CommunityChat() {
           </p>
         )}
 
+        {needsUsername && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-zinc-400">
+              Set a username in your account settings to join the conversation.
+            </p>
+
+            <button
+              type="button"
+              onClick={() => openUserProfile()}
+              className="rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-4 py-2 text-xs font-semibold text-cyan-400 transition-colors hover:border-cyan-400/60"
+            >
+              Set Username
+            </button>
+          </div>
+        )}
+
         <form
           className="flex items-center gap-2"
           onSubmit={(event) => {
@@ -1751,7 +1774,11 @@ export default function CommunityChat() {
         >
           <input
             type="text"
-            placeholder="Write a message..."
+            placeholder={
+              needsUsername
+                ? "Set your username to post..."
+                : "Write a message..."
+            }
             value={message}
             onChange={(event) => {
               setMessage(event.target.value);
@@ -1760,6 +1787,8 @@ export default function CommunityChat() {
             maxLength={COMMUNITY_MAX_MESSAGE_LENGTH}
             disabled={
               !messagingEnabled ||
+              !isUserLoaded ||
+              needsUsername ||
               authStatus !== "Connected" ||
               !communityEnvironment ||
               sending
