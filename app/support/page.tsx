@@ -35,7 +35,7 @@ const sections = [
     items: [
       [
         "What is included with Pro?",
-        "TradeNestX Pro includes unlimited Gaby access, saved simulator data, saved trade history and reviews, and Community access.",
+        "TradeNestX Pro includes unlimited Gaby access, saved simulator data, saved trade history and reviews.",
       ],
       [
         "How much is TradeNestX Pro?",
@@ -119,19 +119,23 @@ const sections = [
   {
     title: "Community",
     description:
-      "Help with TradeNestX Community access, Discord availability, Pro requirements, and what happens when your subscription ends.",
+      "Learn how to access the TradeNestX Community, participate in discussions, and interact with other members.",
     items: [
       [
         "How do I access the TradeNestX Community?",
-        "Community access is included with TradeNestX Pro. Once Pro is active, use the Community button in the navigation bar.",
+        "Sign in to your TradeNestX account and select Community in the navigation bar.",
       ],
       [
-        "Is Community access included with Free?",
-        "No. TradeNestX Community access is a Pro feature.",
+        "Is Community access free?",
+        "Yes. Community access is free for all registered TradeNestX users. No Pro subscription is required.",
       ],
       [
-        "What happens to Community access if I cancel?",
-        "You keep Community access through the remainder of your paid billing period. It ends when your Pro access expires.",
+        "Why can't I send a message?",
+        "You must set a username in your account settings before participating in Community discussions.",
+      ],
+      [
+        "How do I report an inappropriate message?",
+        "Use the report button on the message and select the reason. Gaby assists with report reviews, and the TradeNestX founder makes the final moderation decision.",
       ],
     ],
   },

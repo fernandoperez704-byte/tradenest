@@ -235,39 +235,7 @@ function LearnPageContent() {
     });
   }, [activeLesson, mobileLearnView]);
 
-  // Queue Discord educational reinforcement.
-  async function queueDiscordLessonMessage(lessonId: string) {
-    if (!user) return;
 
-    const lesson = lessons.find(
-      (item) => item.id === lessonId
-    );
-
-    if (!lesson) return;
-
-    try {
-      const response = await fetch("/api/lesson-progress", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          action: "QUEUE_DISCORD_LESSON",
-          expectedUserId: user.id,
-          lessonId,
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to queue Discord lesson");
-      }
-    } catch (error) {
-      console.error(
-        "Failed to queue Discord lesson:",
-        error
-      );
-    }
-  }
 
   // Handle native browser back and forward navigation.
   useEffect(() => {
@@ -321,8 +289,6 @@ function LearnPageContent() {
       ...prev,
       [activeLesson]: today,
     }));
-
-    queueDiscordLessonMessage(activeLesson);
   }
 
   // Record successful checkpoint completion.

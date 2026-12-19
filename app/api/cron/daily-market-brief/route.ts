@@ -212,8 +212,6 @@ export async function GET(
 
       createdAt:
         FieldValue.serverTimestamp(),
-
-      discordPostedAt: null,
     });
 
     return NextResponse.json({

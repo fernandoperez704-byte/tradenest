@@ -7,7 +7,6 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "gaby": "tsx discord/gaby-bot.ts",
     "seed:crypto-history": "tsx --env-file=.env.local scripts/seedCryptoHistory.ts"
   },
   "dependencies": {
@@ -17,7 +16,6 @@
     "@vercel/analytics": "^2.0.1",
     "apexcharts": "^5.11.0",
     "axios": "^1.16.0",
-    "discord.js": "^14.26.4",
     "dotenv": "^17.4.2",
     "firebase": "^12.13.0",
     "firebase-admin": "^14.5.0",

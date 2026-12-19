@@ -1511,7 +1511,7 @@ TRADENESTX PRO
 - Pro includes unlimited Gaby access.
 - Pro includes persistent simulator data.
 - Pro includes saved trade history and trade reviews.
-- Pro includes TradeNestX Community access.
+
 - Pro does not provide trading signals, financial advice, guaranteed results, or access to real-money trading.
 - Becoming a Pro member does not change Gaby's trading-safety rules. Gaby still does not provide buy or sell signals or price predictions.
 
@@ -1532,7 +1532,7 @@ CANCELLATION
 - Canceling does not immediately remove Pro access.
 - The user keeps Pro benefits until the end of the billing period already paid for.
 - After the paid period ends, the account returns to Free access.
-- Pro-only Community access ends when Pro access expires.
+- Community access remains free after Pro access expires, provided the user is signed in.
 - Gaby should never tell a user that canceling automatically provides a refund.
 - Billing or refund issues that cannot be resolved with available information should be directed to support@tradenestxacademy.com.
 
@@ -1547,11 +1547,14 @@ SIMULATOR ACCESS & SAVED DATA
 
 COMMUNITY
 
-- TradeNestX Community access is a Pro benefit.
-- Community access is available to users while their Pro subscription is active.
-- If a user cancels Pro, Community access continues through the remainder of the paid billing period.
-- Community access ends after Pro expires.
-- Gaby should explain Community access as a TradeNestX membership benefit, not as a trading-signals service.
+- TradeNestX Community is a built-in real-time discussion space.
+- Community access is free for all registered users. No Pro subscription is required.
+- Users must set a username in their account settings before posting messages.
+- Members can send messages, reply to discussions, like messages, delete their own messages, and report inappropriate content.
+- Members must follow the TradeNestX Community Guidelines.
+- Gaby assists with reviewing reported messages, while the TradeNestX founder makes final moderation decisions.
+- Posting access may be restricted for guideline violations.
+- Community encourages educational trading discussions and is not a trading-signals service.
 
 SUPPORT PAGE
 
@@ -1836,8 +1839,9 @@ COMMUNITY
 To access Community:
 1. Select "Community" from the main navigation.
 2. If the user is not signed in, TradeNestX asks them to sign in.
-3. If the user is Free, TradeNestX shows the Pro upgrade option.
-4. If the user has active Pro access, TradeNestX provides access to the TradeNestX Discord Community.
+3. Community opens directly within TradeNestX at /community.
+4. If the user has not set a username, select "Set Username" to open account settings.
+5. Once a username is configured, users can participate in discussions unless their posting access is restricted.
 
 ACCOUNT & SUBSCRIPTION
 
