@@ -99,8 +99,7 @@ const {
 
 const normalizedQuestion = question?.trim().toLowerCase() || "";
 
-const independentDevelopmentMode =
-  process.env.GABY_INDEPENDENT_KNOWLEDGE === "true";
+
 
 const chartHistory = Array.isArray(simulatorContext?.history)
   ? simulatorContext.history
@@ -397,53 +396,6 @@ Once you've reached 20 reviewed trades, you'll receive:
 
 }
 
-// Handle simple next-support questions only
-const isNextSupportQuestion =
-  (
-    normalizedQuestion.includes("next support") ||
-    normalizedQuestion.includes("second support")
-  ) &&
-  !/\b(if|break|breaks|breaking|breakdown|below|above|scenario|happen|could|would|possible|potential|illustrate|draw)\b/.test(
-    normalizedQuestion
-  );
-
-if (
-  !independentDevelopmentMode &&
-  conversationIntent !== "MARKET_NEWS" &&
-  isNextSupportQuestion &&
-  marketFacts.nextSupport
-) {
-  const accessResponse = await requireGabyAccess();
-  if (accessResponse) return accessResponse;
-
-  const support = marketFacts.nextSupport;
-
-  return completeGabyResponse({
-    answer:
-      support.low === support.high
-        ? `The next support area is around $${formatPrice(support.low)}.`
-        : `The next support zone is $${formatPrice(support.low)}–$${formatPrice(support.high)}.`,
-
-    chartCommand: {
-      action: "SHOW",
-      target: "SUPPORT",
-      count: 1,
-      index: marketFacts.supportLevels?.findIndex(
-        (zone: any) =>
-          zone.low === support.low &&
-          zone.high === support.high
-      ) ?? 0,
-    },
-  });
-}
-
-// Handle nearest support with focused GPT explanation
-const isNearestSupportQuestion =
-  normalizedQuestion.includes("nearest support") ||
-  normalizedQuestion === "show support" ||
-  normalizedQuestion === "show me support" ||
-  normalizedQuestion === "show the support" ||
-  normalizedQuestion === "show me the support";
 
 async function handleNearestSupport() {
   const support = marketFacts.nearestSupport;
@@ -554,59 +506,10 @@ return completeGabyResponse({
 });
 }
 
-if (
-  marketAction === "NEAREST_SUPPORT" ||
-  (
-    !independentDevelopmentMode &&
-    conversationIntent !== "MARKET_NEWS" &&
-    isNearestSupportQuestion
-  )
-) {
+if (marketAction === "NEAREST_SUPPORT") {
   return await handleNearestSupport();
 }
 
-// Handle next resistance
-const isNextResistanceQuestion =
-  normalizedQuestion.includes("next resistance") ||
-  normalizedQuestion.includes("second resistance");
-
-if (
-  !independentDevelopmentMode &&
-  conversationIntent !== "MARKET_NEWS" &&
-  isNextResistanceQuestion &&
-  marketFacts.nextResistance
-) {
-  const accessResponse = await requireGabyAccess();
-  if (accessResponse) return accessResponse;
-
-  const resistance = marketFacts.nextResistance;
-
-  return completeGabyResponse({
-    answer:
-      resistance.low === resistance.high
-        ? `The next resistance area is around $${formatPrice(resistance.low)}.`
-        : `The next resistance zone is $${formatPrice(resistance.low)}–$${formatPrice(resistance.high)}.`,
-
-    chartCommand: {
-      action: "SHOW",
-      target: "RESISTANCE",
-      count: 1,
-      index: marketFacts.resistanceLevels?.findIndex(
-        (zone: any) =>
-          zone.low === resistance.low &&
-          zone.high === resistance.high
-      ) ?? 0,
-    },
-  });
-}
-
-// Handle nearest resistance with focused GPT explanation
-const isNearestResistanceQuestion =
-  normalizedQuestion.includes("nearest resistance") ||
-  normalizedQuestion === "show resistance" ||
-  normalizedQuestion === "show me resistance" ||
-  normalizedQuestion === "show the resistance" ||
-  normalizedQuestion === "show me the resistance";
 
 async function handleNearestResistance() {
   const resistance = marketFacts.nearestResistance;
@@ -722,30 +625,10 @@ return completeGabyResponse({
 });
 }
 
-if (
-  marketAction === "NEAREST_RESISTANCE" ||
-  (
-    !independentDevelopmentMode &&
-    conversationIntent !== "MARKET_NEWS" &&
-    isNearestResistanceQuestion
-  )
-) {
+if (marketAction === "NEAREST_RESISTANCE") {
   return await handleNearestResistance();
 }
 
-// Handle overall market direction with focused GPT explanation
-const isMarketAnalysisQuestion =
-  
-  normalizedQuestion.includes("overall market direction") ||
-  normalizedQuestion.includes("market direction") ||
-  normalizedQuestion.includes("overall direction") ||
-  normalizedQuestion.includes("market condition") ||
-  normalizedQuestion.includes("market outlook") ||
-  normalizedQuestion.includes("current market") ||
-  normalizedQuestion.includes("current trend") ||
-  normalizedQuestion.includes("what is the market doing") ||
-  normalizedQuestion.includes("analyze btc") ||
-  normalizedQuestion.includes("analyze bitcoin");
 
 async function handleMarketDirection() {
 const direction = marketFacts.marketDirection;
@@ -915,17 +798,7 @@ chartCommand:
 });
 }
 
-if (
-  marketAction === "MARKET_DIRECTION" ||
-  (
-    !independentDevelopmentMode &&
-    isMarketAnalysisQuestion &&
-    conversationIntent !== "MARKET_NEWS" &&
-    conversationIntent !== "PERSONALIZED_COACHING" &&
-    conversationIntent !== "TRADE_REVIEW" &&
-    conversationIntent !== "TRADER_DEVELOPMENT"
-  )
-) {
+if (marketAction === "MARKET_DIRECTION") {
   return await handleMarketDirection();
 }
 
@@ -1018,14 +891,13 @@ const contextSelection = isTradeReviewMode
       includeSavedConversationContext: true,
       includeDailyMarketBriefContext: false,
     }
+
   : selectGabyContext(
-      question.split("\nContext:")[0].trim(),
       conversationIntent,
       isReportCoaching === true
-    );
+    );   
 
 const useIndependentKnowledge =
-  independentDevelopmentMode &&
   !isTradeReviewMode &&
   !isTraderReportQuestion &&
   contextSelection.knowledge === tradenestxKnowledge;
