@@ -1,15 +1,21 @@
 "use client";
 
 import { useEffect, useState, useRef, type ReactNode } from "react";
-import type { DailyMarketTopic } from "@/lib/news/validateDailyMarketBrief";
+import type {
+  DailyMarketTopic,
+  BitcoinDailyAnalysis,
+} from "@/lib/news/validateDailyMarketBrief";
 import type { DailyMarketHeadline } from "@/lib/news/getDailyMarketBrief";
 import GabyDailyTopic from "./GabyDailyTopic";
+import BitcoinMarketOverview from "./BitcoinMarketOverview";
+import { useSharedBitcoinMarketData } from "./BitcoinMarketProvider";
 
 type CommunityHeaderSliderProps = {
   children: ReactNode;
   topic?: DailyMarketTopic;
   headline?: DailyMarketHeadline;
   displayDate?: string;
+  bitcoinAnalysis?: BitcoinDailyAnalysis;
 };
 
 export default function CommunityHeaderSlider({
@@ -17,16 +23,29 @@ export default function CommunityHeaderSlider({
   topic,
   headline,
   displayDate,
+  bitcoinAnalysis,
 }: CommunityHeaderSliderProps) {
   const [activeSlide, setActiveSlide] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const touchStart = useRef<number | null>(null);
 
-  const slideCount = headline ? 3 : 2;
-  const insightSlide = headline ? 2 : 1;
+  const {
+    price,
+    change24h,
+    intelligence,
+  } = useSharedBitcoinMarketData();
+
+  const hasInsight = Boolean(topic && displayDate);
+  const hasHeadline = Boolean(headline);
+
+  const slideCount =
+    2 + Number(hasHeadline) + Number(hasInsight);
+
+  const insightSlide = hasHeadline ? 2 : 1;
+  const bitcoinSlide = slideCount - 1;
 
   useEffect(() => {
-    if (!topic || expanded) return;
+    if (expanded) return;
 
     const timer = window.setTimeout(() => {
       setActiveSlide((current) => (current + 1) % slideCount);
@@ -34,10 +53,6 @@ export default function CommunityHeaderSlider({
 
     return () => window.clearTimeout(timer);
   }, [topic, expanded, activeSlide, slideCount]);
-
-  if (!topic || !displayDate) {
-    return <>{children}</>;
-  }
 
   return (
     <>
@@ -99,7 +114,7 @@ export default function CommunityHeaderSlider({
                   Market News
                 </p>
 
-                <h2 className="mt-2 line-clamp-2 text-sm font-bold leading-snug text-white">
+                <h2 className="mt-2 line-clamp-3 text-sm font-bold leading-snug text-white">
                   {headline.title}
                 </h2>
 
@@ -113,30 +128,95 @@ export default function CommunityHeaderSlider({
               </div>
             )}
 
+            {topic && displayDate && (
+              <div
+                className="w-full shrink-0"
+                inert={activeSlide !== insightSlide}
+              >
+                <p className="text-xs font-bold uppercase tracking-[0.24em] text-cyan-400">
+                  Gaby&apos;s Insight
+                </p>
+
+                <h2 className="mt-2 line-clamp-3 text-sm font-bold leading-snug text-white">
+                  {topic.title}
+                </h2>
+
+                <button
+                  type="button"
+                  onClick={() => setExpanded(true)}
+                  className="mt-2 text-xs font-semibold text-cyan-400 transition-colors hover:text-white"
+                >
+                  Read full insight &rarr;
+                </button>
+              </div>
+            )}
+
             <div
               className="w-full shrink-0"
-              inert={activeSlide !== insightSlide}
+              inert={activeSlide !== bitcoinSlide}
             >
               <p className="text-xs font-bold uppercase tracking-[0.24em] text-cyan-400">
-                Gaby&apos;s Insight
+                Bitcoin Market Overview
               </p>
 
-              <h2 className="mt-2 line-clamp-2 text-sm font-bold leading-snug text-white">
-                {topic.title}
-              </h2>
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <p className="text-xl font-bold tabular-nums text-white">
+                  {price !== null
+                    ? price.toLocaleString("en-US", {
+                        style: "currency",
+                        currency: "USD",
+                      })
+                    : "—"}
+                </p>
 
-              <button
-                type="button"
-                onClick={() => setExpanded(true)}
-                className="mt-2 text-xs font-semibold text-cyan-400 transition-colors hover:text-white"
-              >
-                Read full insight &rarr;
-              </button>
+                {change24h !== null && (
+                  <p
+                    className={`text-sm font-semibold tabular-nums ${
+                      change24h > 0
+                        ? "text-emerald-400"
+                        : change24h < 0
+                          ? "text-red-400"
+                          : "text-white"
+                    }`}
+                  >
+                    {change24h > 0 ? "+" : ""}
+                    {change24h.toFixed(2)}%
+                    <span className="ml-1 font-normal text-zinc-500">
+                      24h
+                    </span>
+                  </p>
+                )}
+              </div>
+
+              <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-zinc-400">
+                  Daily Direction:{" "}
+                  <span
+                    className={`font-semibold ${
+                      intelligence?.direction === "BULLISH"
+                        ? "text-emerald-400"
+                        : intelligence?.direction === "BEARISH"
+                          ? "text-red-400"
+                          : "text-white"
+                    }`}
+                  >
+                    {intelligence?.direction ?? "—"}
+                  </span>
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => setExpanded(true)}
+                  className="text-xs font-semibold text-cyan-400 transition-colors hover:text-white"
+                >
+                  View full analysis &rarr;
+                </button>
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="mt-3 flex justify-center gap-2">
+        <div className="mt-6 flex justify-center gap-1">
           {Array.from(
             { length: slideCount },
             (_, slide) => slide
@@ -147,9 +227,11 @@ export default function CommunityHeaderSlider({
               aria-label={
                 slide === 0
                   ? "Show Community"
-                  : slide === insightSlide
-                    ? "Show Gaby's Insight"
-                    : "Show Market News"
+                  : slide === bitcoinSlide
+                    ? "Show Bitcoin Market Overview"
+                    : slide === insightSlide
+                      ? "Show Gaby's Insight"
+                      : "Show Market News"
               }
               aria-pressed={activeSlide === slide}
               onClick={() => {
@@ -172,7 +254,11 @@ export default function CommunityHeaderSlider({
         {expanded && activeSlide !== 0 && (
           <div className="mt-4 border-t border-zinc-800 pt-4">
             <div className="max-h-[35dvh] overflow-y-auto overscroll-contain pr-2 education-scrollbar">
-              {headline && activeSlide === 1 ? (
+              {activeSlide === bitcoinSlide ? (
+                <BitcoinMarketOverview
+                  analysis={bitcoinAnalysis}
+                />
+              ) : headline && activeSlide === 1 ? (
                 <>
                   <p className="text-xs font-bold uppercase tracking-[0.24em] text-cyan-400">
                     Market News
@@ -190,12 +276,12 @@ export default function CommunityHeaderSlider({
                     {headline.summary}
                   </p>
                 </>
-              ) : (
+              ) : topic && displayDate ? (
                 <GabyDailyTopic
                   topic={topic}
                   displayDate={displayDate}
                 />
-              )}
+              ) : null}
             </div>
 
             <button

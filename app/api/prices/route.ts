@@ -30,10 +30,17 @@ const productMap = [
   { symbol: "ARBUSDT", productId: "ARB-USD" },
 ];
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    const { searchParams } = new URL(request.url);
+    const symbol = searchParams.get("symbol");
+
+    const selectedProducts = symbol
+      ? productMap.filter((item) => item.symbol === symbol)
+      : productMap;
+
     const prices = await Promise.all(
-      productMap.map(async (item) => {
+      selectedProducts.map(async (item) => {
 const response = await fetch(
   `https://api.exchange.coinbase.com/products/${item.productId}/ticker`,
   {

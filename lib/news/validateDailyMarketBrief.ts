@@ -18,12 +18,33 @@ export type DailyMarketTopic = {
   sourceUrl: string;
 };
 
+export type BitcoinMarketZone = {
+  low: number;
+  high: number;
+};
+
+export type BitcoinMarketSnapshot = {
+  capturedAt: string;
+  price: number;
+  direction: string;
+  structure: string;
+  nearestSupport: BitcoinMarketZone | null;
+  nearestResistance: BitcoinMarketZone | null;
+};
+
+export type BitcoinDailyAnalysis = {
+  explanation: string;
+  generatedAt: string;
+  snapshot: BitcoinMarketSnapshot;
+};
+
 export type DailyMarketBrief = {
   headlines: DailyMarketHeadline[];
   breakdown: string;
   concepts: DailyMarketConcept[];
   categories: string[];
   dailyTopic?: DailyMarketTopic;
+  bitcoinAnalysis?: BitcoinDailyAnalysis;
 };
 
 export type NewsValidationResult = {

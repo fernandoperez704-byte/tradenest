@@ -206,6 +206,13 @@ export async function GET(
       dailyTopic:
         generatedBrief.dailyTopic,
 
+      ...(generatedBrief.bitcoinAnalysis
+        ? {
+            bitcoinAnalysis:
+              generatedBrief.bitcoinAnalysis,
+          }
+        : {}),
+
       concepts:
         generatedBrief.concepts,
 

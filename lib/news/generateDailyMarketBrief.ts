@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { getBitcoinMarketSnapshot } from "./getBitcoinMarketSnapshot";
 
 import {
   validateDailyMarketBrief,
@@ -18,6 +19,9 @@ export async function generateDailyMarketBrief(
     apiKey,
     maxRetries: 0,
   });
+
+  const bitcoinSnapshot =
+    await getBitcoinMarketSnapshot();
 
   const response = await openai.responses.create({
     model: "gpt-6-luna",
@@ -74,6 +78,9 @@ export async function generateDailyMarketBrief(
             breakdown: {
               type: "string",
             },
+            bitcoinExplanation: {
+              type: "string",
+            },
             dailyTopic: {
               type: "object",
               additionalProperties: false,
@@ -108,6 +115,7 @@ export async function generateDailyMarketBrief(
           required: [
             "headlines",
             "breakdown",
+            "bitcoinExplanation",
             "dailyTopic",
             "concepts",
             "categories",
@@ -120,6 +128,41 @@ export async function generateDailyMarketBrief(
       You are Gaby, the TradeNestX educational trading coach.
 
       Current UTC date and time: ${now.toISOString()}.
+
+      Bitcoin daily technical market snapshot:
+      ${JSON.stringify(bitcoinSnapshot)}
+
+      Write bitcoinExplanation as an educational
+      analysis of approximately 100 to 150 words.
+
+      Use only the supplied Bitcoin market snapshot
+      for technical facts, direction, structure,
+      support and resistance.
+
+      Explain how the current market direction
+      relates to market structure.
+
+      Explain the significance of the supplied
+      support and resistance zones when available.
+
+      Explain what holding or breaking these zones
+      could mean for the existing market structure.
+
+      Do not invent technical levels, indicators,
+      patterns or confirmed breakouts.
+
+      Do not discuss moving averages.
+
+      Treat the snapshot as a point-in-time analysis
+      of the daily timeframe, not a confirmed
+      daily candle close.
+
+      Do not provide predictions, trading signals,
+      entries, exits or price targets.
+
+      If the Bitcoin snapshot is null, return an
+      empty string for bitcoinExplanation and
+      continue generating the daily news normally.
 
       Find the latest significant financial market news
       from reliable financial news sources.
@@ -327,5 +370,24 @@ export async function generateDailyMarketBrief(
     }
   );
 
-  return brief as DailyMarketBrief;
+  const {
+    bitcoinExplanation,
+    ...marketBrief
+  } = brief as DailyMarketBrief & {
+    bitcoinExplanation?: string;
+  };
+
+  if (
+    bitcoinSnapshot &&
+    typeof bitcoinExplanation === "string" &&
+    bitcoinExplanation.trim().length > 0
+  ) {
+    marketBrief.bitcoinAnalysis = {
+      explanation: bitcoinExplanation.trim(),
+      generatedAt: new Date().toISOString(),
+      snapshot: bitcoinSnapshot,
+    };
+  }
+
+  return marketBrief;
 }
