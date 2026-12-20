@@ -35,6 +35,11 @@ import { createCoinbaseFuturesOrderBook } from "./data/coinbaseFuturesOrderBook"
 import { useCoinbaseFuturesTopOfBook } from "./hooks/useCoinbaseFuturesTopOfBook";
 import { STOCK_WATCHLIST, type StockSymbol } from "./data/stockWatchlist";
 import { useStockMarket } from "./hooks/useStockMarket";
+import {
+  createCoinbaseWebSocket,
+  subscribeCoinbaseWebSocket,
+  closeCoinbaseWebSocket,
+} from "@/lib/market/coinbaseWebSocket";
 import { useStockTrading } from "./hooks/useStockTrading";
 import { useTraderDevelopment } from "./hooks/useTraderDevelopment";
 import {
@@ -2354,27 +2359,15 @@ const handlePageShow = (event: PageTransitionEvent) => {
 window.addEventListener("pagehide", handlePageHide);
 window.addEventListener("pageshow", handlePageShow);
 
-  const socket = new WebSocket(
-    "wss://advanced-trade-ws.coinbase.com"
-  );
+  const socket = createCoinbaseWebSocket();
 
   socket.onopen = () => {
-    socket.send(
-      JSON.stringify({
-        type: "subscribe",
-        product_ids: [productId],
-        channel:
-  marketMode === "COINBASE_FUTURES"
-    ? "level2"
-    : "market_trades",
-      })
-    );
-
-    socket.send(
-      JSON.stringify({
-        type: "subscribe",
-        channel: "heartbeats",
-      })
+    subscribeCoinbaseWebSocket(
+      socket,
+      productId,
+      marketMode === "COINBASE_FUTURES"
+        ? "level2"
+        : "market_trades"
     );
   };
 
@@ -2588,22 +2581,7 @@ return () => {
   window.removeEventListener("pagehide", handlePageHide);
   window.removeEventListener("pageshow", handlePageShow);
 
-  socket.onopen = null;
-  socket.onmessage = null;
-  socket.onerror = null;
-  socket.onclose = null;
-
-  if (
-    socket.readyState === WebSocket.OPEN ||
-    socket.readyState === WebSocket.CONNECTING
-  ) {
-    socket.close(
-      1000,
-      pageCached
-        ? "Page entered BFCache"
-        : "Component cleanup"
-    );
-  }
+  closeCoinbaseWebSocket(socket, pageCached);
 };
 
 }, [
