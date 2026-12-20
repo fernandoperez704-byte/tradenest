@@ -36,9 +36,7 @@ import { useCoinbaseFuturesTopOfBook } from "./hooks/useCoinbaseFuturesTopOfBook
 import { STOCK_WATCHLIST, type StockSymbol } from "./data/stockWatchlist";
 import { useStockMarket } from "./hooks/useStockMarket";
 import {
-  createCoinbaseWebSocket,
-  subscribeCoinbaseWebSocket,
-  closeCoinbaseWebSocket,
+  subscribeToCoinbaseMarket,
 } from "@/lib/market/coinbaseWebSocket";
 import { useStockTrading } from "./hooks/useStockTrading";
 import { useTraderDevelopment } from "./hooks/useTraderDevelopment";
@@ -2359,32 +2357,30 @@ const handlePageShow = (event: PageTransitionEvent) => {
 window.addEventListener("pagehide", handlePageHide);
 window.addEventListener("pageshow", handlePageShow);
 
-  const socket = createCoinbaseWebSocket();
+let futuresOrderBook = createCoinbaseFuturesOrderBook();
 
-  socket.onopen = () => {
-    subscribeCoinbaseWebSocket(
-      socket,
-      productId,
-      marketMode === "COINBASE_FUTURES"
-        ? "level2"
-        : "market_trades"
-    );
-  };
-
-const futuresOrderBook = createCoinbaseFuturesOrderBook();
-
-  socket.onmessage = (event) => {
+  const unsubscribe = subscribeToCoinbaseMarket(
+    productId,
+    marketMode === "COINBASE_FUTURES"
+      ? "level2"
+      : "market_trades",
+    (message) => {
     try {
-      const message = JSON.parse(event.data);
 
 if (
   marketMode === "COINBASE_FUTURES" &&
   message.channel === "l2_data"
 ) {
-  const updates =
-    message.events?.flatMap(
-      (event: any) => event.updates ?? []
-    ) ?? [];
+  let updates: any[] = [];
+
+  for (const event of message.events ?? []) {
+    if (event.type === "snapshot") {
+      futuresOrderBook = createCoinbaseFuturesOrderBook();
+      updates = [];
+    }
+
+    updates.push(...(event.updates ?? []));
+  }
 
 const book = futuresOrderBook.applyUpdates(updates);
 setTopOfBook(book);
@@ -2561,27 +2557,14 @@ if (
         error
       );
     }
-  };
-
-socket.onerror = () => {
-  console.warn(
-    `Coinbase WebSocket connection error for ${productId}. Ready state: ${socket.readyState}`
+    }
   );
-};
-
-socket.onclose = (event) => {
-  console.warn(`Coinbase WebSocket closed for ${productId}`, {
-    code: event.code,
-    reason: event.reason || "No reason provided",
-    wasClean: event.wasClean,
-  });
-};
 
 return () => {
   window.removeEventListener("pagehide", handlePageHide);
   window.removeEventListener("pageshow", handlePageShow);
 
-  closeCoinbaseWebSocket(socket, pageCached);
+  unsubscribe(pageCached);
 };
 
 }, [
