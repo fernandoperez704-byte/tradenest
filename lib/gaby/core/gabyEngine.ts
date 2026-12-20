@@ -1,5 +1,16 @@
 import OpenAI from "openai";
 
+import {
+  gabyKnowledgeTool,
+  executeGabyKnowledgeTool,
+} from "./gabyKnowledgeTool";
+
+import {
+  gabyContextTool,
+  executeGabyContextTool,
+  type GabyAvailableContext,
+} from "./gabyContextTool";
+
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
@@ -24,4 +35,145 @@ export async function generateGabyResponse(
   });
 
   return completion;
+}
+
+export async function generateGabyIndependentResponse(
+  options: Omit<OpenAI.ChatCompletionCreateParamsNonStreaming, "model">,
+  availableContext?: GabyAvailableContext
+) {
+  const input: OpenAI.Responses.ResponseInput = options.messages.map(
+    (message) => {
+      if (
+        typeof message.content !== "string" ||
+        !(
+          message.role === "system" ||
+          message.role === "user" ||
+          message.role === "assistant" ||
+          message.role === "developer"
+        )
+      ) {
+        throw new Error("Unsupported Gaby message format.");
+      }
+
+      return {
+        role: message.role,
+        content: message.content,
+      };
+    }
+  );
+
+  const availableTools = availableContext
+    ? [gabyKnowledgeTool, gabyContextTool]
+    : [gabyKnowledgeTool];
+
+  const tools: OpenAI.Responses.FunctionTool[] =
+    availableTools.map((tool) => ({
+      type: "function",
+      name: tool.function.name,
+      description: tool.function.description,
+      parameters: tool.function.parameters ?? {},
+      strict: true,
+    }));
+
+  function logUsage(response: OpenAI.Responses.Response) {
+    console.log("[Gaby AI Usage]", {
+      model: response.model,
+      inputTokens: response.usage?.input_tokens,
+      cachedTokens:
+        response.usage?.input_tokens_details?.cached_tokens,
+      outputTokens: response.usage?.output_tokens,
+      reasoningTokens:
+        response.usage?.output_tokens_details?.reasoning_tokens,
+      totalTokens: response.usage?.total_tokens,
+    });
+  }
+
+  const request: OpenAI.Responses.ResponseCreateParamsNonStreaming = {
+    model: "gpt-5.6-luna",
+    input,
+    store: false,
+    tools,
+    tool_choice: "auto",
+    parallel_tool_calls: !!availableContext,
+    text: {
+      format: {
+        type: "json_object",
+      },
+    },
+    include: ["reasoning.encrypted_content"],
+  };
+
+  console.log("[Gaby Independent Request Size]", {
+    messages: input.map((message) => ({
+      role: "role" in message ? message.role : "unknown",
+      characters: JSON.stringify(message).length,
+    })),
+    totalInputCharacters: JSON.stringify(input).length,
+    toolCharacters: JSON.stringify(tools).length,
+    totalRequestCharacters: JSON.stringify(request).length,
+  });
+
+  const firstResponse = await openai.responses.create(request);
+
+  logUsage(firstResponse);
+
+  const toolCalls = firstResponse.output.filter(
+    (item) => item.type === "function_call"
+  );
+
+  let finalResponse = firstResponse;
+
+  if (toolCalls.length > 0) {
+    const toolOutputs: OpenAI.Responses.ResponseInput =
+      toolCalls.map((call) => ({
+        type: "function_call_output",
+        call_id: call.call_id,
+        output:
+          call.name === "get_platform_knowledge"
+            ? executeGabyKnowledgeTool(call.arguments)
+            : call.name === "get_relevant_context" &&
+                availableContext
+              ? executeGabyContextTool(
+                  call.arguments,
+                  availableContext
+                )
+              : JSON.stringify({
+                  error: "Unsupported tool request.",
+                }),
+      }));
+
+    finalResponse = await openai.responses.create({
+      ...request,
+      input: [
+        ...input,
+        ...firstResponse.output.filter(
+          (item) =>
+            item.type === "reasoning" ||
+            item.type === "function_call" ||
+            item.type === "message"
+        ),
+        ...toolOutputs,
+      ],
+      tool_choice: "none",
+    });
+
+    logUsage(finalResponse);
+  }
+
+  if (
+    finalResponse.status !== "completed" ||
+    !finalResponse.output_text.trim()
+  ) {
+    throw new Error("Gaby independent response was incomplete.");
+  }
+
+  return {
+    choices: [
+      {
+        message: {
+          content: finalResponse.output_text,
+        },
+      },
+    ],
+  };
 }

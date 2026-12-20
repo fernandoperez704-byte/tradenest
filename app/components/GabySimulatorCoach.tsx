@@ -442,32 +442,6 @@ useEffect(() => {
       return "CONVERSATION_FAREWELL";
     }
 
-    if (
-  text.includes("open position") ||
-  text.includes("current position") ||
-  text.includes("my position") ||
-  text.includes("this position") ||
-  text.includes("active position") ||
-  text.includes("position am i in") ||
-  text.includes("position do i have") ||
-  text.includes("open trade") ||
-  text.includes("current trade") ||
-  text.includes("how is my position") ||
-  text.includes("how's my position") ||
-  text.includes("break-even") ||
-  text.includes("break even") ||
-  text.includes("break even price") ||
-  text.includes("breakeven") ||
-  (
-    text.includes("profitable") &&
-    (
-      text.includes("position") ||
-      text.includes("trade")
-    )
-  )
-) {
-  return "CURRENT_POSITION";
-}
 
     const isMarketNewsQuestion =
       /\b(news|headlines?|market brief)\b/.test(text) &&
@@ -491,32 +465,7 @@ useEffect(() => {
       return "FOLLOW_UP";
     }
 
-    if (
-      text.includes("what is") ||
-      text.includes("what does") ||
-      text.includes("how does") ||
-      text.includes("explain")
-    ) {
-      return "EDUCATION";
-    }
 
-    if (
-      text.includes("i think") ||
-      text.includes("looks bullish") ||
-      text.includes("looks bearish") ||
-      text.includes("i believe")
-    ) {
-      return "COACHING";
-    }
-
-    if (
-      text.includes("liquidation") ||
-      text.includes("leverage") ||
-      text.includes("margin") ||
-      text.includes("position size")
-    ) {
-      return "SIMULATOR_HELP";
-    }
 
 if (
   text.includes("trade report") ||
@@ -602,15 +551,6 @@ if (
   text.includes("good short")
 ) {
   return "SIGNAL_REQUEST";
-}
-
-const isPersonalizedTradingQuestion =
-  /\b(my|i|i'm|im)\b/.test(text) &&
-  /\b(entries|entry|exits|exit|trades|results|risk|management|execution)\b/.test(text) &&
-  /\b(why|failing|fail|failed|working|work|weak|weakness|problem|problems|improve|improving|pay attention|doing wrong|going wrong|keep entering|keep exiting)\b/.test(text);
-
-if (isPersonalizedTradingQuestion) {
-  return "PERSONALIZED_COACHING";
 }
 
     if (
@@ -1014,7 +954,11 @@ const processLongTermMemory = useCallback(
   const askGaby = useCallback(async (
   customQuestion?: string,
   reviewOverride?: any,
-  options?: { internal?: boolean; panelAlreadyOpened?: boolean }
+  options?: {
+    internal?: boolean;
+    panelAlreadyOpened?: boolean;
+    marketAction?: "NEAREST_SUPPORT" | "NEAREST_RESISTANCE" | "MARKET_DIRECTION";
+  }
 ) => {
     if (!isMountedRef.current) return;
 
@@ -1067,28 +1011,7 @@ if (isReportCoaching) {
     "What area should I improve most based on my trading performance?";
 }
 
-if (
-  normalizedInput === "show support" ||
-  normalizedInput === "show me support" ||
-  normalizedInput === "show the support" ||
-  normalizedInput === "show me the support" ||
-  normalizedInput === "where is support" ||
-  normalizedInput === "where is the support"
-) {
-  finalQuestion = "Where is the nearest support?";
-}
-
-if (
-  normalizedInput === "show resistance" ||
-  normalizedInput === "show me resistance" ||
-  normalizedInput === "show the resistance" ||
-  normalizedInput === "show me the resistance" ||
-  normalizedInput === "where is resistance" ||
-  normalizedInput === "where is the resistance"
-) {
-  finalQuestion = "Where is the nearest resistance?";
-}  
-
+  
     const originalQuestion = finalQuestion.trim().toLowerCase();
     let conversationIntent = getConversationIntent(finalQuestion);
 
@@ -1150,29 +1073,6 @@ let conversationSubject =
       ? null
       : getConversationSubject(finalQuestion);
 
-
-  if (
-  conversationIntent !== "PERSONALIZED_COACHING" &&
-  conversationState.awaitingFollowUp &&
-  conversationState.subject &&
-  (
-    conversationIntent === "FOLLOW_UP" ||
-    conversationIntent === conversationState.intent
-  )
-) {
-  conversationSubject = conversationState.subject;
-} 
-
-// Give GPT explicit context only for a real conversation follow-up.
-if (
-  conversationSubject &&
-  conversationState.awaitingFollowUp &&
-  conversationState.subject
-) {
-  finalQuestion = `${finalQuestion}
-
-Context: Continue discussing ${conversationSubject}.`;
-}
 
 let currentTopic = lastTopic;
 
@@ -1307,6 +1207,7 @@ console.log("GABY MARKET DEBUG", {
         body: JSON.stringify({
           expectedUserId: user?.id ?? null,
           question: finalQuestion,
+          marketAction: options?.marketAction ?? null,
           memoryUserMessage,
           memoryProcessingEnabled:
             !!user?.id &&
@@ -1435,7 +1336,8 @@ setAnswer(gabyAnswer);
 setUpgradeRequired(Boolean(data.upgradeRequired));
 
 if (
-  conversationIntent !== "PERSONALIZED_COACHING" &&
+  res.ok &&
+  !data.upgradeRequired &&
   data.chartCommand &&
   data.chartCommand.action !== "NONE"
 ) {
@@ -1946,7 +1848,16 @@ if (prompt === "Explain Panel") {
       }
 
       // 2. Run the request thread with the state safely locked down
-      askGaby(prompt);
+      askGaby(prompt, undefined, {
+        marketAction:
+          prompt === "Where is the nearest support?"
+            ? "NEAREST_SUPPORT"
+            : prompt === "Where is the nearest resistance?"
+              ? "NEAREST_RESISTANCE"
+              : prompt === "What is the overall market direction?"
+                ? "MARKET_DIRECTION"
+                : undefined,
+      });
     }}
     className={`w-full rounded-lg border border-zinc-700 bg-[#0f172a] px-3 py-2 text-sm font-semibold text-zinc-300 transition hover:border-cyan-400 hover:text-cyan-300 ${
   prompt === "Explain Panel" ? "hidden xl:block" : ""

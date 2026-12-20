@@ -1,5 +1,21 @@
 import { tradenestxKnowledge } from "./tradenestxKnowledge";
-function getKnowledgeSections(
+
+export function getGabyKnowledgeDirectory(): string[] {
+  const sections = tradenestxKnowledge.split(
+    /\r?\n(?=[A-Z][A-Z0-9 &/(),’'\-]*\r?\n)/
+  );
+
+  return Array.from(
+    new Set(
+      sections
+        .map((section) => section.split(/\r?\n/)[0].trim())
+        .filter((heading) =>
+          /^[A-Z][A-Z0-9 &/(),’'\-]*$/.test(heading)
+        )
+    )
+  );
+}
+export function getKnowledgeSections(
   headings: string[]
 ): string {
   const requestedHeadings = new Set(headings);
@@ -137,11 +153,19 @@ Gaby = Explains the Facts.
     };
   }
 
+  if (process.env.GABY_INDEPENDENT_KNOWLEDGE === "true") {
+    return {
+      knowledge: tradenestxKnowledge,
+      includeCurrentMarketContext: true,
+      includePersonalizedReviewContext: true,
+      includeSavedConversationContext: true,
+    };
+  }
+
   const knowledge = selectGabyKnowledge(
     question,
     conversationIntent
   );
-
 
 
   const text = question
