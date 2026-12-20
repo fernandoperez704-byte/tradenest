@@ -388,129 +388,6 @@ Once you've reached 20 reviewed trades, you'll receive:
 
 }
 
-// Handle current open position with focused GPT explanation
-if (
-  conversationIntent === "CURRENT_POSITION" ||
-  (
-    conversationIntent === "FOLLOW_UP" &&
-    conversationSubject === "CURRENT_POSITION"
-  )
-) {
-
-
-  const futuresPositions = Array.isArray(marketFacts.futuresPositions)
-    ? marketFacts.futuresPositions
-    : [];
-
-const spotPositions = marketFacts.positions || {};
-
-const spotPositionFacts =
-  marketFacts.spotPositionFacts || {};
-
-const selectedCoin = marketFacts.selectedCoin;
-
-  const currentFuturesPosition =
-    futuresPositions.find(
-      (position: any) =>
-        !selectedCoin ||
-        position.coin === selectedCoin
-    ) ?? futuresPositions[0];
-
-  const currentSpotAmount =
-    selectedCoin && spotPositions
-      ? Number(spotPositions[selectedCoin] || 0)
-      : 0;
-
-const currentSpotFacts =
-  selectedCoin && spotPositionFacts
-    ? spotPositionFacts[selectedCoin] || null
-    : null;
-
-  const hasFuturesPosition =
-    !!currentFuturesPosition;
-
-  const hasSpotPosition =
-    currentSpotAmount > 0;
-
-  if (!hasFuturesPosition && !hasSpotPosition) {
-    return Response.json({
-      answer:
-        "You don't currently have an open position in the selected market.",
-    });
-  }
-
-
-
-const positionFacts = hasFuturesPosition
-  ? {
-      mode: "FUTURES",
-      ...currentFuturesPosition,
-    }
-  : {
-      mode: "SPOT",
-      coin: selectedCoin,
-      quantity: currentSpotAmount,
-      ...(currentSpotFacts || {}),
-    };
-
-  const positionPrompt = `
-User Question:
-${question}
-
-Current Open Position Facts:
-${JSON.stringify(positionFacts)}
-
-Current Market Price:
-$${formatPrice(marketFacts.currentPrice)}
-
-Rules:
-- Answer the user's question about their current open position.
-- Use ONLY the supplied TradeNestX position facts.
-- Do not invent missing position values.
-- If break-even facts are supplied, use those exact values.
-- Explain position facts educationally when appropriate.
-- Distinguish entry price from break-even price.
-- Distinguish break-even price from liquidation price for Futures.
-- Distinguish gross P&L from net P&L when those facts are supplied.
-- Do not calculate or estimate missing break-even, fees, P&L, or liquidation values yourself.
-- Do not give buy, sell, long, short, hold, or exit advice.
-- Keep the answer concise.
-`;
-
-  const completion =
-    await generateGabyResponse({
-      
-      messages: [
-        {
-          role: "system",
-          content: `${GABY_CORE_PROMPT}
-
-${tradenestxKnowledge}
-
-${tradenestxUpdates}`,
-        },
-        ...formattedHistory,
-        {
-          role: "user",
-          content: positionPrompt,
-        },
-      ],
-    });
-
-const answer = completion.choices[0].message.content;
-
-if (!answer) {
-  return Response.json({
-    answer: "I couldn't explain the current position right now.",
-  });
-}
-
-
-
-return completeGabyResponse({
-  answer,
-});
-}
 
 // Handle simple next-support questions only
 const isNextSupportQuestion =
@@ -1558,6 +1435,23 @@ General Answer Rules:
 - Answer the user's exact question directly and only use the minimum information needed to answer it.
 - Use the TradeNestX facts provided below as the primary source of truth for current market questions.
 - Use the Current Market Facts when the user asks about the current market.
+
+Current Position Reasoning:
+- Determine from the user's meaning and relevant conversation history whether the question concerns an actual open position or general trading education.
+- Treat conversation intent and subject labels as contextual hints, not authoritative interpretations of the user's question.
+- Do not assume that mentioning a trade, profitability, break-even, or a position means the user is asking about an active position.
+- For general educational questions, explain the concept without requiring an open position.
+- For actual position questions, use only the supplied TradeNestX position facts.
+- Identify the relevant asset and trading mode before explaining position values.
+- Never substitute an unrelated position for the requested position.
+- Distinguish entry price from break-even price.
+- Distinguish break-even price from liquidation price for futures.
+- Distinguish gross P&L from net P&L when supplied.
+- Use exact supplied position values.
+- Never calculate or estimate missing break-even, fees, P&L, or liquidation values.
+- If required position information is unavailable, explain that limitation.
+- If the referenced position is ambiguous, ask a brief clarifying question.
+- Do not provide buy, sell, long, short, hold, or exit recommendations.
 - When the user asks what just happened to a coin, prioritize verified recentPriceMovements.
 - Explain the price change and percentage over the available 5, 15, or 30-minute periods.
 - If a period is unavailable, do not estimate its price movement.

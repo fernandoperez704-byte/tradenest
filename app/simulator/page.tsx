@@ -4319,28 +4319,6 @@ if (user && isPaid) {
 
     setMessage(`Bought $${executionAmount} of ${executionCoin}`);
 
-setShowSimulatorGaby(true);
-
-setAutoGabyQuestion(
-  `Give me a quick educational summary of my newly opened ${selectedCoin} spot position.
-
-Use only the actual TradeNestX position facts.
-
-Keep the entire response under 60 words.
-
-Explain clearly:
-- my average entry price
-- my estimated total round-trip fees
-- that break-even means my position's gross gain must first cover those fees
-- because I only own a fraction of ${selectedCoin}, the market price itself must move enough for that quantity to generate the fee amount
-- mention the required percentage move to break-even
-- mention the break-even price
-
-Do not say the required market-price move is profit.
-Do not imply I need to earn that full dollar amount as profit.
-Do not use headings, bullet points, or markdown.
-Do not give trading advice or predict future price movement.`
-);
 
     if (orderType === "LIMIT") {
   setLimitPrice("");
@@ -4649,27 +4627,7 @@ tradeContext,
   `${side} ${selectedCoin} opened with ${effectiveLeverage}x leverage`
 );
 
-setShowSimulatorGaby(true);
 
-setAutoGabyQuestion(
-  `Give me a quick educational summary of my newly opened ${side} ${selectedCoin} futures position.
-
-Use only the actual TradeNestX position facts.
-
-Keep the entire response under 70 words.
-
-Prioritize:
-- entry and break-even
-- required move to break-even
-- fees
-- leverage and liquidation risk
-
-Do not explain every field separately.
-Combine related facts naturally.
-Do not use headings, bullet points, or markdown.
-Do not repeat definitions unless they are important to understanding this specific position.
-Do not give trading advice or predict future price movement.`
-);
 }
 
 function sellCoin() {
