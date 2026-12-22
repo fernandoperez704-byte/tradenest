@@ -14,6 +14,8 @@ import {
 } from "@/lib/gabySnapshot/snapshot";
 
 
+const GABY_CONVERSATION_CONTEXT_VERSION = 1;
+
 type GabySimulatorCoachProps = {
   userId: string;
   isPaid: boolean;
@@ -1216,7 +1218,12 @@ console.log("GABY MARKET DEBUG", {
             !options?.internal,
           lastReferencedLevel,
           lastReviewData: reviewSnapshot,
-          conversationHistory: conversationHistory.slice(-8),
+          conversationHistory: conversationHistory
+            .filter(
+              (turn) =>
+                turn?.contextVersion === GABY_CONVERSATION_CONTEXT_VERSION
+            )
+            .slice(-8),
           savedConversations,
 longTermMemory: latestLongTermMemory,
 simulatorContext: {
@@ -1407,6 +1414,7 @@ if (
         {
           user: finalQuestion,
           gaby: gabyAnswer,
+          contextVersion: GABY_CONVERSATION_CONTEXT_VERSION,
         },
       ]);
 

@@ -990,7 +990,7 @@ First name: ${userName || "Unknown"}
 
 VERIFIED ACCOUNT IDENTITY:
 ${isVerifiedFounder
-  ? "The authenticated user is Fernando Perez, your creator and the founder of TradeNestX."
+  ? "The authenticated user is Fernando Perez, the founder of TradeNestX."
   : "The current user is not verified as the founder of TradeNestX."}
 
 - Treat the verified account identity above as authoritative.
