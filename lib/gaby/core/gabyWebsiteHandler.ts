@@ -14,7 +14,6 @@ import {
 } from "@/lib/gaby/memory/gabyMemoryStorage";
 
 
-
 type ConversationMessage = {
   role: "user" | "assistant";
   content: string;
@@ -403,13 +402,16 @@ if (sharedMemoryEnabled) {
       response
     );
 
-    if (memoryAction.action === "ADD") {
-      response += `\n\nSaved to your learning memory: ${memoryAction.value}`;
-    } else if (memoryAction.action === "UPDATE") {
-      response += `\n\nUpdated your learning memory: ${memoryAction.value}`;
-    } else if (memoryAction.action === "REMOVE") {
-      response += `\n\nRemoved from your learning memory: ${memoryAction.oldValue}`;
+    if (memoryAction.explicitRequest === true) {
+      if (memoryAction.action === "ADD") {
+        response += `\n\nI'll remember that.`;
+      } else if (memoryAction.action === "UPDATE") {
+        response += `\n\nI've updated what I remember.`;
+      } else if (memoryAction.action === "REMOVE") {
+        response += `\n\nI've removed that from my memory.`;
+      }
     }
+
   } catch (error) {
     console.error("Failed to process Academy memory:", error);
   }

@@ -1345,13 +1345,16 @@ if (!options?.internal && res.ok && !data.upgradeRequired) {
 
   if (!isMountedRef.current) return;
 
-  if (memoryAction?.action === "ADD") {
-    gabyAnswer += `\n\nSaved to your learning memory: ${memoryAction.value}`;
-  } else if (memoryAction?.action === "UPDATE") {
-    gabyAnswer += `\n\nUpdated your learning memory: ${memoryAction.value}`;
-  } else if (memoryAction?.action === "REMOVE") {
-    gabyAnswer += `\n\nRemoved from your learning memory: ${memoryAction.oldValue}`;
+  if (memoryAction?.explicitRequest === true) {
+    if (memoryAction.action === "ADD") {
+      gabyAnswer += `\n\nI'll remember that.`;
+    } else if (memoryAction.action === "UPDATE") {
+      gabyAnswer += `\n\nI've updated what I remember.`;
+    } else if (memoryAction.action === "REMOVE") {
+      gabyAnswer += `\n\nI've removed that from my memory.`;
+    }
   }
+
 }
 
 setAnswer(gabyAnswer);

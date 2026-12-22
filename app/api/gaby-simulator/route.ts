@@ -1924,7 +1924,8 @@ Additional rules:
 - Only save durable information explicitly stated or confirmed in the original user message.
 - Never create memories from conversation history, engine facts, generated answers, or inferred user characteristics.
 - Use the existing stored memory below when deciding whether to ADD, UPDATE, REMOVE, or return NONE.
-- Do not claim that a memory operation has been completed.
+- For explicit memory requests, leave the memory operation confirmation to the backend. Do not promise or announce the operation in the normal answer.
+- Continue the conversation naturally when there is something useful to add.
 - Include the memory decision in the memoryAction JSON field.
 
 Original user message:
@@ -1948,7 +1949,8 @@ Return ONLY valid JSON in this shape:
     "action": "ADD | UPDATE | REMOVE | NONE",
     "category": null,
     "value": null,
-    "oldValue": null
+    "oldValue": null,
+    "explicitRequest": false
   },
 
   "chartCommand": {
@@ -2267,6 +2269,8 @@ if (
       memoryForProcessing
     );
 
+
+
     if (validatedAction.action !== "NONE") {
       const result = await commitGabyMemoryAction(
         userId,
@@ -2275,6 +2279,8 @@ if (
 
       memoryAction = result.memoryAction;
       updatedLongTermMemory = result.longTermMemory;
+
+
     }
 
     memoryProcessed = true;

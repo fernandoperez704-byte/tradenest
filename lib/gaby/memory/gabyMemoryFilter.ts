@@ -168,6 +168,13 @@ Return at most ONE memory action for each conversation turn.
 Choose the single most useful durable fact.
 If nothing clearly qualifies, return NONE.
 
+USER-FACING CONFIRMATION:
+
+Set explicitRequest to true only when the user's intent is to deliberately request a memory operation.
+Automatic learning and memory maintenance must remain internal.
+Understand the user's intent naturally rather than relying on specific words.
+When uncertain, set explicitRequest to false.
+
 OUTPUT:
 
 The memory action must follow exactly this structure:
@@ -176,7 +183,8 @@ The memory action must follow exactly this structure:
   "action": "ADD" | "UPDATE" | "REMOVE" | "NONE",
   "category": "goals" | "strategies" | "recurringIssues" | "learnedConcepts" | "preferences" | "importantContext" | null,
   "value": string | null,
-  "oldValue": string | null
+  "oldValue": string | null,
+  "explicitRequest": boolean
 }
 
 For ADD:
@@ -196,6 +204,7 @@ For REMOVE:
 
 For NONE:
 - category, value, and oldValue must all be null.
+- explicitRequest must be false.
 `.trim();
 
 export async function filterGabyMemory(
@@ -273,6 +282,7 @@ export function validateGabyMemoryAction(
   const category = parsed.category;
   const value = cleanString(parsed?.value);
   const oldValue = cleanString(parsed?.oldValue);
+  const explicitRequest = parsed?.explicitRequest === true;
 
   if (action === "ADD") {
     if (!value) {
@@ -284,6 +294,7 @@ export function validateGabyMemoryAction(
       category,
       value,
       oldValue: null,
+      explicitRequest,
     };
   }
 
@@ -307,6 +318,7 @@ export function validateGabyMemoryAction(
       category,
       value,
       oldValue,
+      explicitRequest,
     };
   }
 
@@ -315,5 +327,6 @@ export function validateGabyMemoryAction(
     category,
     value: null,
     oldValue,
+    explicitRequest,
   };
 }

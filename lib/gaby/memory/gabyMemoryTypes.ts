@@ -14,6 +14,7 @@ export type MemoryAction = {
   category: MemoryCategory | null;
   value: string | null;
   oldValue: string | null;
+  explicitRequest?: boolean;
 };
 
 export const noMemory: MemoryAction = {
