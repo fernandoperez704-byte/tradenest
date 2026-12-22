@@ -911,10 +911,8 @@ const selectedKnowledge = useIndependentKnowledge
 TradeNestX Platform Knowledge:
 
 - Use your own knowledge for general trading education.
-- Independently determine whether TradeNestX-specific information is necessary.
-- Use get_platform_knowledge to retrieve relevant platform information.
-- Request only the knowledge sections necessary to answer the question.
-- Request all relevant sections together in one tool call.
+- When an answer depends on what TradeNestX currently offers, retrieve the relevant platform knowledge using get_platform_knowledge before forming a conclusion.
+- Request only the necessary sections together in one tool call.
 - Use get_relevant_context with SAVED_CONVERSATIONS when previous saved discussions are necessary to answer the user's question.
 - Use recent conversation history first when it provides sufficient context.
 - Do not retrieve saved conversations for unrelated questions.

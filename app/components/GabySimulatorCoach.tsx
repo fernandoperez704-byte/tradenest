@@ -1147,49 +1147,64 @@ if (
 
     try {
 
-      let savedConversations: Awaited<ReturnType<typeof getGabyConversations>> = [];
-
-      if (user?.id && isPaid) {
-        try {
-          savedConversations = await getGabyConversations(
-  user?.id ?? "",
-            new Date(0),
-            new Date()
-          );
-        } catch (error) {
-          console.error("Gaby conversation retrieval failed:", error);
-        }
-      }
+let savedConversations: Awaited<
+  ReturnType<typeof getGabyConversations>
+> = [];
 
 let latestLongTermMemory = longTermMemory;
 
 if (user?.id && isPaid) {
-  try {
-    const memoryResponse = await fetch("/api/gaby-memory", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        action: "GET_MEMORY",
-        expectedUserId: user.id,
+  const [conversationsResult, memoryResult] =
+    await Promise.allSettled([
+      getGabyConversations(
+        user.id,
+        new Date(0),
+        new Date()
+      ),
+
+      fetch("/api/gaby-memory", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          action: "GET_MEMORY",
+          expectedUserId: user.id,
+        }),
+      }).then(async (response) => {
+        if (!response.ok) {
+          throw new Error(
+            "Failed to synchronize Gaby memory"
+          );
+        }
+
+        return response.json();
       }),
-    });
+    ]);
 
-    if (!memoryResponse.ok) {
-      throw new Error("Failed to synchronize Gaby memory");
-    }
+  if (!isMountedRef.current) return;
 
-    const { memory } = await memoryResponse.json();
+  if (conversationsResult.status === "fulfilled") {
+    savedConversations = conversationsResult.value;
+  } else {
+    console.error(
+      "Gaby conversation retrieval failed:",
+      conversationsResult.reason
+    );
+  }
 
-    if (!isMountedRef.current) return;
+  if (memoryResult.status === "fulfilled") {
+    const { memory } = memoryResult.value;
 
     if (memory?.longTermMemory) {
       latestLongTermMemory = memory.longTermMemory;
       setLongTermMemory(latestLongTermMemory);
     }
-  } catch (error) {
-    console.error("Gaby memory synchronization failed:", error);
+  } else {
+    console.error(
+      "Gaby memory synchronization failed:",
+      memoryResult.reason
+    );
   }
 }
 
