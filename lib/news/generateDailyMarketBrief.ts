@@ -140,21 +140,26 @@ export async function generateDailyMarketBrief(
       Bitcoin daily technical market snapshot:
       ${JSON.stringify(bitcoinSnapshot)}
 
-      Write bitcoinExplanation as an educational
-      analysis of approximately 100 to 150 words.
+      Write bitcoinExplanation as a concise educational
+      analysis using independent critical reasoning.
 
-      Use only the supplied Bitcoin market snapshot
-      for technical facts, direction, structure,
-      support and resistance.
+      Use the supplied Bitcoin market snapshot as
+      the sole source of technical facts.
 
-      Explain how the current market direction
-      relates to market structure.
+      The market overview already displays price,
+      direction, structure, support and resistance.
 
-      Explain the significance of the supplied
-      support and resistance zones when available.
+      Rather than repeating these facts, connect them
+      to explain the current market conditions, their
+      structural significance and what matters most.
 
-      Explain what holding or breaking these zones
-      could mean for the existing market structure.
+      Identify meaningful relationships, uncertainties
+      and relevant conditional scenarios supported
+      by the available market data.
+
+      Prioritize educational insight over description.
+      Use only the detail necessary to explain
+      the current market conditions.
 
       Do not invent technical levels, indicators,
       patterns or confirmed breakouts.
