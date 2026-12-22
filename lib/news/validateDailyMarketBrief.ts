@@ -189,10 +189,91 @@ function normalizeHeadline(title: string): string {
     .trim();
 }
 
+export function filterVerifiedHeadlines(
+  headlines: unknown,
+  sourceUrls: ReadonlySet<string>,
+  now = new Date()
+): DailyMarketHeadline[] {
+  if (
+    !Array.isArray(headlines) ||
+    Number.isNaN(now.getTime())
+  ) {
+    return [];
+  }
+
+  const verified: DailyMarketHeadline[] = [];
+  const seenUrls = new Set<string>();
+  const seenTitles = new Set<string>();
+
+  for (const headline of headlines) {
+    if (
+      !isRecord(headline) ||
+      !isNonEmptyString(headline.title) ||
+      !isNonEmptyString(headline.source) ||
+      !isNonEmptyString(headline.publishedAt) ||
+      !isNonEmptyString(headline.url) ||
+      !isNonEmptyString(headline.summary) ||
+      !isNonEmptyString(headline.gabyInsight)
+    ) {
+      continue;
+    }
+
+    if (
+      !validatePublicationDate(
+        headline.publishedAt,
+        now
+      ).valid ||
+      !validatePublisherUrl(
+        headline.url,
+        headline.source
+      ) ||
+      !sourceUrls.has(headline.url)
+    ) {
+      continue;
+    }
+
+    const normalizedUrl = normalizeArticleUrl(
+      headline.url
+    );
+
+    const normalizedTitle = normalizeHeadline(
+      headline.title
+    );
+
+    if (
+      seenUrls.has(normalizedUrl) ||
+      seenTitles.has(normalizedTitle)
+    ) {
+      continue;
+    }
+
+    seenUrls.add(normalizedUrl);
+    seenTitles.add(normalizedTitle);
+
+    verified.push({
+      title: headline.title,
+      source: headline.source,
+      publishedAt: headline.publishedAt,
+      url: headline.url,
+      summary: headline.summary,
+      gabyInsight: headline.gabyInsight,
+    });
+
+    if (verified.length === 10) {
+      break;
+    }
+  }
+
+  return verified;
+}
+
 export function validateDailyMarketBrief(
   brief: unknown,
   sourceUrls: ReadonlySet<string>,
-  now = new Date()
+  now = new Date(),
+  options: {
+    allowPartialReport?: boolean;
+  } = {}
 ): NewsValidationResult {
   const errors: string[] = [];
 
@@ -311,8 +392,13 @@ export function validateDailyMarketBrief(
 
   if (
     !Array.isArray(brief.concepts) ||
-    brief.concepts.length < 3 ||
-    brief.concepts.length > 5
+    (
+      !(options.allowPartialReport && brief.concepts.length === 0) &&
+      (
+        brief.concepts.length < 3 ||
+        brief.concepts.length > 5
+      )
+    )
   ) {
     errors.push("Report must contain 3 to 5 concepts");
   } else {
@@ -329,7 +415,10 @@ export function validateDailyMarketBrief(
 
   if (
     !Array.isArray(brief.categories) ||
-    brief.categories.length === 0 ||
+    (
+      !options.allowPartialReport &&
+      brief.categories.length === 0
+    ) ||
     !brief.categories.every(isNonEmptyString)
   ) {
     errors.push("Missing or invalid market categories");

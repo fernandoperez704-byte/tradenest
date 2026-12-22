@@ -181,14 +181,53 @@ export async function GET(
       });
     }
 
-    const generatedBrief =
-      await generateDailyMarketBrief(now);
+    const {
+      marketBrief: generatedBrief,
+      bitcoinAnalysis,
+      newsValidationErrors,
+    } = await generateDailyMarketBrief(now).catch(
+      async (error) => {
+        await requestRef.update({
+          status: "failed",
+          failedAt: FieldValue.serverTimestamp(),
+        });
 
-    if (!generatedBrief.dailyTopic) {
+        throw error;
+      }
+    );
+
+    const latestSnapshot = await db
+      .collection("dailyMarketBriefs")
+      .orderBy("date", "desc")
+      .limit(1)
+      .get();
+
+    const previousBrief =
+      latestSnapshot.docs[0];
+
+    if (!generatedBrief?.dailyTopic) {
+      if (bitcoinAnalysis && previousBrief) {
+        await previousBrief.ref.update({
+          bitcoinAnalysis,
+        });
+
+        return NextResponse.json({
+          success: true,
+          created: false,
+          bitcoinAnalysisUpdated: true,
+          newsValidationErrors,
+          date: dateKey,
+        });
+      }
+
       throw new Error(
-        "Generated market brief is missing Gaby's daily topic."
+        `Daily market brief unavailable: ${newsValidationErrors.join("; ")}`
       );
     }
+
+    const availableBitcoinAnalysis =
+      bitcoinAnalysis ??
+      previousBrief?.data()?.bitcoinAnalysis;
 
     const lookBack =
       await getDailyLookBack(now);
@@ -206,10 +245,10 @@ export async function GET(
       dailyTopic:
         generatedBrief.dailyTopic,
 
-      ...(generatedBrief.bitcoinAnalysis
+      ...(availableBitcoinAnalysis
         ? {
             bitcoinAnalysis:
-              generatedBrief.bitcoinAnalysis,
+              availableBitcoinAnalysis,
           }
         : {}),
 

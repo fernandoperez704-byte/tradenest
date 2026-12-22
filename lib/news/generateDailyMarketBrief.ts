@@ -2,13 +2,21 @@ import OpenAI from "openai";
 import { getBitcoinMarketSnapshot } from "./getBitcoinMarketSnapshot";
 
 import {
+  filterVerifiedHeadlines,
   validateDailyMarketBrief,
   type DailyMarketBrief,
+  type BitcoinDailyAnalysis,
 } from "./validateDailyMarketBrief";
+
+export type DailyMarketGenerationResult = {
+  marketBrief: DailyMarketBrief | null;
+  bitcoinAnalysis: BitcoinDailyAnalysis | null;
+  newsValidationErrors: string[];
+};
 
 export async function generateDailyMarketBrief(
   now = new Date()
-): Promise<DailyMarketBrief> {
+): Promise<DailyMarketGenerationResult> {
   const apiKey = process.env.OPENAI_API_KEY;
 
   if (!apiKey) {
@@ -325,10 +333,36 @@ export async function generateDailyMarketBrief(
   }
 
   const brief: unknown = JSON.parse(
-    response.output_text
+    response.output_text,
+    (key, value) => {
+      if (
+        typeof value === "string" &&
+        [
+          "summary",
+          "gabyInsight",
+          "breakdown",
+          "explanation",
+          "bitcoinExplanation",
+        ].includes(key)
+      ) {
+        return value
+          .replace(
+            /\(\s*\[[^\]]+\]\(https?:\/\/[^\s)]+\)\s*\)/g,
+            ""
+          )
+          .replace(
+            /\[([^\]]+)\]\(https?:\/\/[^\s)]+\)/g,
+            "$1"
+          )
+          .trim();
+      }
+
+      return value;
+    }
   );
 
   const sourceUrls = new Set<string>();
+  let allowPartialReport = false;
 
   for (const item of response.output) {
     if (
@@ -349,45 +383,144 @@ export async function generateDailyMarketBrief(
     }
   }
 
+  if (
+    typeof brief === "object" &&
+    brief !== null &&
+    "headlines" in brief
+  ) {
+    const originalHeadlines = brief.headlines;
+
+    const verifiedHeadlines = filterVerifiedHeadlines(
+      originalHeadlines,
+      sourceUrls,
+      now
+    );
+
+    console.log("[Daily Market Brief] Headline verification", {
+      received: Array.isArray(originalHeadlines)
+        ? originalHeadlines.length
+        : 0,
+      verified: verifiedHeadlines.length,
+      rejected: Array.isArray(originalHeadlines)
+        ? originalHeadlines.length - verifiedHeadlines.length
+        : 0,
+    });
+
+    brief.headlines = verifiedHeadlines;
+
+    if (
+      Array.isArray(originalHeadlines) &&
+      verifiedHeadlines.length < originalHeadlines.length &&
+      verifiedHeadlines.length > 0 &&
+      "breakdown" in brief
+    ) {
+
+       allowPartialReport = true;
+
+      brief.breakdown = verifiedHeadlines
+        .map((headline) => headline.summary)
+        .join("\n\n");
+
+      if ("concepts" in brief) {
+        brief.concepts = [];
+      }
+
+      if ("categories" in brief) {
+        brief.categories = [];
+      }     
+
+      console.log(
+        "[Daily Market Brief] Breakdown rebuilt from verified headlines"
+      );
+    }
+
+    if (
+      "dailyTopic" in brief &&
+      verifiedHeadlines.length > 0
+    ) {
+      const topic = brief.dailyTopic;
+
+      const hasVerifiedTopic =
+        typeof topic === "object" &&
+        topic !== null &&
+        "sourceUrl" in topic &&
+        verifiedHeadlines.some(
+          (headline) =>
+            headline.url === topic.sourceUrl
+        );
+
+      if (!hasVerifiedTopic) {
+        const fallbackHeadline = verifiedHeadlines[0];
+
+        brief.dailyTopic = {
+          title: fallbackHeadline.title,
+          explanation: fallbackHeadline.gabyInsight,
+          sourceUrl: fallbackHeadline.url,
+        };
+
+        console.log(
+          "[Daily Market Brief] Daily topic recovered from verified headline"
+        );
+      }
+    }
+  }
+
   const validation = validateDailyMarketBrief(
     brief,
     sourceUrls,
-    now
-  );
-
-  if (!validation.valid) {
-    throw new Error(
-      `Daily market brief validation failed: ${validation.errors.join("; ")}`
-    );
-  }
-
-  console.log(
-    "[Daily Market Brief] Validated successfully",
+    now,
     {
-      model: response.model,
-      sourceCount: sourceUrls.size,
-      usage: response.usage,
+      allowPartialReport,
     }
   );
 
-  const {
-    bitcoinExplanation,
-    ...marketBrief
-  } = brief as DailyMarketBrief & {
-    bitcoinExplanation?: string;
-  };
+  const parsedBrief =
+    typeof brief === "object" &&
+    brief !== null &&
+    !Array.isArray(brief)
+      ? (brief as DailyMarketBrief & {
+          bitcoinExplanation?: string;
+        })
+      : null;
 
-  if (
+  const bitcoinExplanation =
+    parsedBrief?.bitcoinExplanation;
+
+  const bitcoinAnalysis: BitcoinDailyAnalysis | null =
     bitcoinSnapshot &&
     typeof bitcoinExplanation === "string" &&
     bitcoinExplanation.trim().length > 0
-  ) {
-    marketBrief.bitcoinAnalysis = {
-      explanation: bitcoinExplanation.trim(),
-      generatedAt: new Date().toISOString(),
-      snapshot: bitcoinSnapshot,
+      ? {
+          explanation: bitcoinExplanation.trim(),
+          generatedAt: new Date().toISOString(),
+          snapshot: bitcoinSnapshot,
+        }
+      : null;
+
+  let marketBrief: DailyMarketBrief | null = null;
+
+  if (validation.valid && parsedBrief) {
+    marketBrief = {
+      headlines: parsedBrief.headlines,
+      breakdown: parsedBrief.breakdown,
+      dailyTopic: parsedBrief.dailyTopic,
+      concepts: parsedBrief.concepts,
+      categories: parsedBrief.categories,
     };
   }
 
-  return marketBrief;
+  console.log("[Daily Market Brief] Generation result", {
+    model: response.model,
+    sourceCount: sourceUrls.size,
+    newsValid: validation.valid,
+    newsValidationErrors: validation.errors,
+    bitcoinAnalysisAvailable: bitcoinAnalysis !== null,
+    usage: response.usage,
+  });
+
+  return {
+    marketBrief,
+    bitcoinAnalysis,
+    newsValidationErrors: validation.errors,
+  };
 }
