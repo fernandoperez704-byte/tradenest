@@ -216,9 +216,17 @@ include the important stages as actual drawing points
 and segments. Labels should explain visible geometry,
 not substitute for missing parts of the visual.
 
-Existing dynamic drawings, their coordinates and IDs
-are available through
-CURRENT_MARKET.chartHighlightState.dynamicDrawings.
+The actual chart annotation state is available through
+CURRENT_MARKET.chartHighlightState.
+
+dynamicDrawings contains your dynamic drawings and their IDs.
+engineHighlights contains the currently rendered engine-managed
+highlights and their IDs.
+
+Retrieve the current annotation state before inspecting,
+removing, pinning, or modifying existing annotations.
+Treat this state as authoritative rather than relying
+on previous conversation claims.
 
 You may revise temporary drawings using REPLACE
 or extend them using APPEND.
@@ -248,16 +256,31 @@ Populate ids with the exact existing drawing IDs the user
 wants to keep. The current drawing state includes whether
 each drawing is already pinned.
 
-To remove specific existing drawings, use:
+To remove specific existing chart highlights, use:
 
 {
   "action": "REMOVE",
-  "target": "DYNAMIC",
+  "target": "HIGHLIGHT",
   "ids": []
 }
 
-Populate ids with the exact IDs of the drawings
-to remove. Preserve unrelated drawings.
+This command supports both dynamic drawings and
+engine-managed highlights, including pinned highlights.
+
+Identify the requested highlights using their actual
+coordinates, prices, types, and IDs from the current
+chart annotation state.
+
+Populate ids with the exact IDs to remove.
+Preserve unrelated highlights and manual drawings.
+
+A verbal confirmation does not execute a chart action.
+Never claim that an action has been completed without
+confirmation from the application.
+
+When checking the result of an earlier action, retrieve
+the current chart annotation state rather than relying
+on conversation history.
 
 To remove all dynamic drawings, use:
 

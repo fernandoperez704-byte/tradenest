@@ -521,6 +521,50 @@ function validateChartCommand(value: unknown, market: any) {
     };
   }
 
+  if (action === "REMOVE" && target === "HIGHLIGHT") {
+    if (
+      !Array.isArray(command.ids) ||
+      command.ids.length === 0 ||
+      command.ids.length > 30 ||
+      !command.ids.every(
+        (id: unknown) => typeof id === "string"
+      )
+    ) {
+      return null;
+    }
+
+    const state = market.chartHighlightState;
+
+    const existingHighlights = [
+      ...(Array.isArray(state?.dynamicDrawings)
+        ? state.dynamicDrawings
+        : []),
+      ...(Array.isArray(state?.engineHighlights)
+        ? state.engineHighlights
+        : []),
+    ];
+
+    const availableIds = new Set(
+      existingHighlights.map(
+        (highlight: any) => highlight?.id
+      )
+    );
+
+    const ids = Array.from(
+      new Set<string>(command.ids)
+    );
+
+    if (!ids.every((id) => availableIds.has(id))) {
+      return null;
+    }
+
+    return {
+      action: "REMOVE",
+      target: "HIGHLIGHT",
+      ids,
+    };
+  }
+
   if (
     (action === "REMOVE" || action === "PIN") &&
     target === "DYNAMIC"

@@ -366,6 +366,15 @@ useEffect(() => {
    const [gabyAreaHighlights, setGabyAreaHighlights] =
    useState<GabyChartHighlight[]>([]);
 
+const [removedGabyHighlightState, setRemovedGabyHighlightState] =
+  useState<{
+    chartKey: string;
+    ids: string[];
+  }>({
+    chartKey: "",
+    ids: [],
+  });
+
 const [gabyDynamicDrawingState, setGabyDynamicDrawingState] =
   useState<{
     chartKey: string;
@@ -619,6 +628,12 @@ const activePinnedGabyChartHighlights = useMemo(
 );
 
 useEffect(() => {
+  const removedIds = new Set(
+    removedGabyHighlightState.chartKey === dynamicChartKey
+      ? removedGabyHighlightState.ids
+      : []
+  );
+
   const highlights: GabyChartHighlight[] = [
     ...activePinnedGabyChartHighlights,
     ...gabyScenarioArrows,
@@ -668,8 +683,12 @@ const resistances =
 
   if (gabyAnnotations.includes("SUPPORT")) {
     supports.forEach((zone: any, index: number) => {
+      const id = `support-${selectedSymbol}-${selectedTimeframe}-${index}`;
+
+      if (removedIds.has(id)) return;
+
       highlights.push({
-        id: `support-${selectedSymbol}-${selectedTimeframe}-${index}`,
+        id,
         type: "SUPPORT",
         low: zone.low,
         high: zone.high,
@@ -694,8 +713,12 @@ const resistances =
 
   if (gabyAnnotations.includes("RESISTANCE")) {
     resistances.forEach((zone: any, index: number) => {
+      const id = `resistance-${selectedSymbol}-${selectedTimeframe}-${index}`;
+
+      if (removedIds.has(id)) return;
+
       highlights.push({
-        id: `resistance-${selectedSymbol}-${selectedTimeframe}-${index}`,
+        id,
         type: "RESISTANCE",
         low: zone.low,
         high: zone.high,
@@ -719,14 +742,20 @@ const resistances =
   }
 
 
+  const visibleHighlights = highlights.filter(
+    (highlight) => !removedIds.has(highlight.id)
+  );
+
   setGabyChartHighlights((prev) => {
-    if (JSON.stringify(prev) === JSON.stringify(highlights)) {
+    if (JSON.stringify(prev) === JSON.stringify(visibleHighlights)) {
       return prev;
     }
 
-    return highlights;
+    return visibleHighlights;
   });
 }, [
+  removedGabyHighlightState,
+  dynamicChartKey,
   gabyAnnotations,
   gabyAnnotationCount,
   gabyAnnotationIndex,
@@ -4969,11 +4998,17 @@ const clearTemporaryGabyHighlights = () => {
 
 const chartHighlightState = {
   visible:
-    gabyAnnotations.length > 0 ||
-    pinnedGabyChartHighlights.length > 0 ||
-    gabyAreaHighlights.length > 0 ||
-    gabyScenarioArrows.length > 0 ||
-    gabyDynamicHighlights.length > 0,
+    gabyChartHighlights.length > 0 ||
+    gabyAnnotations.includes("TRENDLINE"),
+
+  engineHighlights: gabyChartHighlights
+    .filter((highlight) => highlight.type !== "DYNAMIC")
+    .map((highlight) => ({
+      ...highlight,
+      pinned: activePinnedGabyChartHighlights.some(
+        (pinned) => pinned.id === highlight.id
+      ),
+    })),
 
   dynamicDrawings: [
     ...gabyDynamicHighlights.map((highlight) => ({
@@ -5474,6 +5509,67 @@ onChartCommand={(command) => {
     return;
   }
 
+  if (action === "REMOVE" && target === "HIGHLIGHT") {
+    const ids = new Set<string>(
+      Array.isArray(command.ids) ? command.ids : []
+    );
+
+    if (
+      ids.size === 0 ||
+      [...ids].some(
+        (id) =>
+          !gabyChartHighlights.some(
+            (highlight) => highlight.id === id
+          )
+      )
+    ) {
+      return;
+    }
+
+    setGabyDynamicDrawingState((prev) =>
+      prev.chartKey !== dynamicChartKey
+        ? prev
+        : {
+            ...prev,
+            highlights: prev.highlights.filter(
+              (highlight) => !ids.has(highlight.id)
+            ),
+          }
+    );
+
+    setPinnedGabyChartHighlights((prev) =>
+      prev.filter(
+        (highlight) =>
+          !ids.has(highlight.id) ||
+          !activePinnedGabyChartHighlights.some(
+            (active) => active.id === highlight.id
+          )
+      )
+    );
+
+    setGabyAreaHighlights((prev) =>
+      prev.filter((highlight) => !ids.has(highlight.id))
+    );
+
+    setGabyScenarioArrows((prev) =>
+      prev.filter((highlight) => !ids.has(highlight.id))
+    );
+
+    setRemovedGabyHighlightState((prev) => ({
+      chartKey: dynamicChartKey,
+      ids: Array.from(
+        new Set([
+          ...(prev.chartKey === dynamicChartKey
+            ? prev.ids
+            : []),
+          ...ids,
+        ])
+      ),
+    }));
+
+    return;
+  }
+
   if (action === "REMOVE" && target === "DYNAMIC") {
     const ids = Array.isArray(command.ids)
       ? new Set<string>(command.ids)
@@ -5663,6 +5759,11 @@ const targets: GabyAnnotationKey[] =
     : [];
 
 if (action === "CLEAR") {
+  setRemovedGabyHighlightState({
+    chartKey: dynamicChartKey,
+    ids: [],
+  });
+
   setGabyAnnotations([]);
   setPinnedGabyAnnotations([]);
 
@@ -5780,6 +5881,11 @@ if (action === "PIN") {
 }
 
 if (action === "SHOW") {
+  setRemovedGabyHighlightState({
+    chartKey: dynamicChartKey,
+    ids: [],
+  });
+
   setGabyScenarioArrows([]);
 
   const availableCount =
