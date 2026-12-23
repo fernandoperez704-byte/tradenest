@@ -78,6 +78,7 @@ function AdvancedLessonContent({
         },
         body: JSON.stringify({
           expectedUserId: user?.id ?? null,
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           message: finalQuestion,
           lesson: `advanced-${title}`,
           conversationHistory: previousHistory,

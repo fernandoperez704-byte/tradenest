@@ -1,4 +1,8 @@
 import { generateGabyResponse } from "@/lib/gaby/core/gabyEngine";
+import { converseWithWebsiteGaby } from "@/lib/gaby/core/gabyIntelligence";
+import { isCommunityFounder } from "@/lib/community/communityIdentity";
+import { validateGabyMemoryAction } from "@/lib/gaby/memory/gabyMemoryFilter";
+import { commitGabyMemoryAction } from "@/lib/gaby/memory/gabyMemoryStorage";
 import { auth } from "@clerk/nextjs/server";
 import { GABY_CORE_PROMPT } from "@/lib/gaby/core/gabyCore";
 import { tradenestxKnowledge } from "@/lib/gaby/core/tradenestxKnowledge";
@@ -209,10 +213,14 @@ if (!userId) {
 
 
 
+    const useV2 =
+      process.env.NODE_ENV === "development" &&
+      isCommunityFounder(userId);
+
     const sharedMemoryEnabled =
       context === "LEARN" && await isPaidUser(userId);
 
-    const sharedMemory = sharedMemoryEnabled
+    const sharedMemory = sharedMemoryEnabled && !useV2
       ? await getGabyLongTermMemory(userId)
       : null;
 
@@ -241,6 +249,113 @@ if (!userId) {
       if (!usage.isPaid) {
         reservedFreeQuestionUserId = userId;
       }
+    }
+
+    if (useV2) {
+      const personalMemory = sharedMemoryEnabled
+        ? await getGabyLongTermMemory(userId).catch((error) => {
+            console.error("Website Gaby memory retrieval failed:", error);
+            return null;
+          })
+        : null;
+
+      const memoryEnabled =
+        sharedMemoryEnabled && personalMemory !== null;
+
+      let timeZone: string | null = null;
+      let localDateTime: string | null = null;
+
+      if (
+        typeof body.timeZone === "string" &&
+        body.timeZone.length <= 100
+      ) {
+        try {
+          localDateTime = now.toLocaleString("en-US", {
+            timeZone: body.timeZone,
+            dateStyle: "full",
+            timeStyle: "long",
+          });
+
+          timeZone = body.timeZone;
+        } catch {
+          // Local time zone unavailable.
+        }
+      }
+
+      console.log("[Gaby V2 Website]", {
+        page: context,
+        memoryEnabled,
+      });
+
+      const result = await converseWithWebsiteGaby(
+        [
+          ...conversationHistory,
+          {
+            role: "user",
+            content: message,
+          },
+        ],
+        {
+          page: context,
+          lesson,
+          memoryEnabled,
+        },
+        personalMemory
+          ? {
+              LONG_TERM_MEMORY: personalMemory,
+            }
+          : undefined,
+        {
+          utcDateTime: now.toISOString(),
+          timeZone,
+          localDateTime,
+        },
+        {
+          displayName: "Fernando Perez",
+          verifiedFounder: true,
+          hasProAccess: context === "LEARN"
+            ? sharedMemoryEnabled
+            : await isPaidUser(userId),
+        }
+      );
+
+      let response = result.answer;
+
+      reservedFreeQuestionUserId = null;
+
+      if (memoryEnabled && personalMemory) {
+        try {
+          const validatedAction = validateGabyMemoryAction(
+            result.memoryAction,
+            personalMemory
+          );
+
+          if (validatedAction.action !== "NONE") {
+            const committed = await commitGabyMemoryAction(
+              userId,
+              validatedAction
+            );
+
+            const memoryAction = committed.memoryAction;
+
+            if (memoryAction.explicitRequest === true) {
+              if (memoryAction.action === "ADD") {
+                response += "\n\nI'll remember that.";
+              } else if (memoryAction.action === "UPDATE") {
+                response += "\n\nI've updated what I remember.";
+              } else if (memoryAction.action === "REMOVE") {
+                response += "\n\nI've removed that from my memory.";
+              }
+            }
+          }
+        } catch (error) {
+          console.error("Website Gaby memory processing failed:", error);
+        }
+      }
+
+      return Response.json({
+        answer: response,
+      });
     }
 
 const websitePrompt = `

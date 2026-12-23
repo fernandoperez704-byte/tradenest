@@ -1,5 +1,69 @@
+export type GabyDrawingColor =
+  | "cyan"
+  | "green"
+  | "red"
+  | "amber"
+  | "white"
+  | "muted"
+  | "violet"
+  | "blue";
+
+export type GabyChartPoint = {
+  time: number;
+  price: number;
+  futureBars?: number;
+};
+
+export type GabyChartDrawing =
+  | {
+      kind: "PATH";
+      points: GabyChartPoint[];
+      color: GabyDrawingColor;
+      dashed?: boolean;
+      arrow?: boolean;
+      label?: string;
+    }
+  | {
+      kind: "ZONE";
+      start: GabyChartPoint;
+      end: GabyChartPoint;
+      color: GabyDrawingColor;
+      label?: string;
+    }
+  | {
+      kind: "PRICE_ZONE";
+      low: number;
+      high: number;
+      color: GabyDrawingColor;
+      label?: string;
+    }
+  | {
+      kind: "LEVEL";
+      price: number;
+      color: GabyDrawingColor;
+      dashed?: boolean;
+      label?: string;
+    }
+  | {
+      kind: "LABEL";
+      point: GabyChartPoint;
+      color: GabyDrawingColor;
+      text: string;
+    }
+  | {
+      kind: "MARKER";
+      point: GabyChartPoint;
+      color: GabyDrawingColor;
+      label?: string;
+    };
 
 export type GabyChartHighlight =
+  | {
+      id: string;
+      type: "DYNAMIC";
+      drawing: GabyChartDrawing;
+      chartKey?: string;
+    }
   | {
       id: string;
       type: "SUPPORT" | "RESISTANCE";

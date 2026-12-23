@@ -285,6 +285,7 @@ useEffect(() => {
         headers: { "Content-Type": "application/json" },
 body: JSON.stringify({
   expectedUserId: user?.id ?? null,
+  timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   message: finalQuestion,
   lesson: "TradeNestX Support",
   context: "SUPPORT",

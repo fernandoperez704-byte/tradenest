@@ -39,7 +39,9 @@ export async function generateGabyResponse(
 
 export async function generateGabyIndependentResponse(
   options: Omit<OpenAI.ChatCompletionCreateParamsNonStreaming, "model">,
-  availableContext?: GabyAvailableContext
+  availableContext?: GabyAvailableContext,
+  responseFormat: "json_object" | "text" = "json_object",
+  maxToolRounds: 1 | 2 = 1
 ) {
   const input: OpenAI.Responses.ResponseInput = options.messages.map(
     (message) => {
@@ -97,7 +99,7 @@ export async function generateGabyIndependentResponse(
     parallel_tool_calls: !!availableContext,
     text: {
       format: {
-        type: "json_object",
+        type: responseFormat,
       },
     },
     include: ["reasoning.encrypted_content"],
@@ -117,44 +119,57 @@ export async function generateGabyIndependentResponse(
 
   logUsage(firstResponse);
 
-  const toolCalls = firstResponse.output.filter(
-    (item) => item.type === "function_call"
-  );
-
   let finalResponse = firstResponse;
 
-  if (toolCalls.length > 0) {
+  let conversationInput: OpenAI.Responses.ResponseInput = [
+    ...input,
+  ];
+
+  for (let round = 0; round < maxToolRounds; round++) {
+    const toolCalls = finalResponse.output.filter(
+      (item) => item.type === "function_call"
+    );
+
+    if (toolCalls.length === 0) {
+      break;
+    }
+
     const toolOutputs: OpenAI.Responses.ResponseInput =
-      toolCalls.map((call) => ({
-        type: "function_call_output",
-        call_id: call.call_id,
-        output:
-          call.name === "get_platform_knowledge"
-            ? executeGabyKnowledgeTool(call.arguments)
-            : call.name === "get_relevant_context" &&
-                availableContext
-              ? executeGabyContextTool(
-                  call.arguments,
+      await Promise.all(
+        toolCalls.map(async (call) => ({
+          type: "function_call_output" as const,
+          call_id: call.call_id,
+          output:
+            call.name === "get_platform_knowledge"
+              ? executeGabyKnowledgeTool(call.arguments)
+              : call.name === "get_relevant_context" &&
                   availableContext
-                )
-              : JSON.stringify({
-                  error: "Unsupported tool request.",
-                }),
-      }));
+                ? await executeGabyContextTool(
+                    call.arguments,
+                    availableContext
+                  )
+                : JSON.stringify({
+                    error: "Unsupported tool request.",
+                  }),
+        }))
+      );
+
+    conversationInput = [
+      ...conversationInput,
+      ...finalResponse.output.filter(
+        (item) =>
+          item.type === "reasoning" ||
+          item.type === "function_call" ||
+          item.type === "message"
+      ),
+      ...toolOutputs,
+    ];
 
     finalResponse = await openai.responses.create({
       ...request,
-      input: [
-        ...input,
-        ...firstResponse.output.filter(
-          (item) =>
-            item.type === "reasoning" ||
-            item.type === "function_call" ||
-            item.type === "message"
-        ),
-        ...toolOutputs,
-      ],
-      tool_choice: "none",
+      input: conversationInput,
+      tool_choice:
+        round + 1 < maxToolRounds ? "auto" : "none",
     });
 
     logUsage(finalResponse);

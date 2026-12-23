@@ -37,15 +37,29 @@ function getCreatedTime(
     : 0;
 }
 
+export async function loadTraderReviewSnapshot(userId: string) {
+  return adminDb
+    .collection("tradeReviews")
+    .where("userId", "==", userId)
+    .get();
+}
+
 export async function buildTraderDevelopmentReport(
   userId: string,
   limit?: number
 ) {
-  const snapshot = await adminDb
-    .collection("tradeReviews")
-    .where("userId", "==", userId)
-    .get();
+  const snapshot = await loadTraderReviewSnapshot(userId);
 
+  return buildTraderDevelopmentReportFromSnapshot(
+    snapshot,
+    limit
+  );
+}
+
+export function buildTraderDevelopmentReportFromSnapshot(
+  snapshot: Awaited<ReturnType<typeof loadTraderReviewSnapshot>>,
+  limit?: number
+) {
   // 1. Data normalization
   let reviews: TradeReview[] =
     snapshot.docs

@@ -20,6 +20,18 @@ type GabySimulatorCoachProps = {
   userId: string;
   isPaid: boolean;
   onClose?: () => void;
+  onConversationEnd?: () => void;
+
+  experimentMessages: {
+    role: "user" | "assistant";
+    content: string;
+  }[];
+  setExperimentMessages: (
+    messages: {
+      role: "user" | "assistant";
+      content: string;
+    }[]
+  ) => void;
 
   traderDevelopmentEngines?: {
     trendBias: any;
@@ -43,6 +55,16 @@ positions: any;
 spotPositionFacts: any;
 futuresPositions: any[];
 futuresPositionManagement: any;
+experimentFuturesHistory: any[];
+experimentPortfolioContext: {
+  positions: any;
+  spotPositionFacts: any;
+  futuresPositions: any[];
+  futuresPositionManagement: any;
+  stockPositions: Record<string, number>;
+  stockAveragePrices: Record<string, number>;
+  stockPrices: Partial<Record<string, number>>;
+};
   balance: number;
   marginUsed: number;
   marketIntelligence?: any;
@@ -106,6 +128,9 @@ export default function GabySimulatorCoach({
   userId,
   isPaid,
   onClose,
+  onConversationEnd,
+  experimentMessages,
+  setExperimentMessages,
 traderDevelopmentEngines,
 normalizedTradeReviews,
 autoQuestion,
@@ -121,6 +146,8 @@ setFuturesHistory,
   spotPositionFacts,
   futuresPositions,
   futuresPositionManagement,
+  experimentFuturesHistory,
+  experimentPortfolioContext,
   balance,
   marginUsed,
   marketIntelligence,
@@ -183,6 +210,24 @@ Stop losses
 How the simulator works   `);
 const [loading, setLoading] = useState(false);
 const isMountedRef = useRef(false);
+
+const [experimentOpen, setExperimentOpen] = useState(false);
+
+const experimentPendingRef = useRef(false);
+
+const experimentChartRef = useRef({
+  mode,
+  selectedCoin,
+  selectedTimeframe,
+});
+
+useEffect(() => {
+  experimentChartRef.current = {
+    mode,
+    selectedCoin,
+    selectedTimeframe,
+  };
+}, [mode, selectedCoin, selectedTimeframe]);
 
 useEffect(() => {
   isMountedRef.current = true;
@@ -953,6 +998,279 @@ const processLongTermMemory = useCallback(
 );
 
 
+  async function askExperimentalGaby(customQuestion: string) {
+    if (
+      process.env.NODE_ENV !== "development" ||
+      !user?.id ||
+      !isMountedRef.current ||
+      experimentPendingRef.current
+    ) {
+      return;
+    }
+
+    const text = customQuestion.trim();
+
+    if (!text) return;
+
+    if (
+      !selectedCoin ||
+      !selectedTimeframe ||
+      typeof currentPrice !== "number" ||
+      !Number.isFinite(currentPrice) ||
+      currentPrice <= 0
+    ) {
+      setAnswer("Market information is not ready yet.");
+      return;
+    }
+
+    const messages = [
+      ...experimentMessages.slice(-28),
+      {
+        role: "user" as const,
+        content: text,
+      },
+    ];
+
+    experimentPendingRef.current = true;
+    setLoading(true);
+    setUpgradeRequired(false);
+
+    try {
+      const response = await fetch("/api/gaby-experiment", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          messages,
+          expectedUserId: user.id,
+          memoryProcessingEnabled: isPaid && gabyMemoryLoaded,
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          marketContext: {
+            marketMode: mode,
+            selectedCoin,
+            selectedTimeframe,
+            currentPrice,
+            priceChange24h,
+            priceHigh24h,
+            priceLow24h,
+            priceLocation,
+            detectedTrendline,
+            marketDirection: movingAverageAnalysis?.direction,
+            structure: marketIntelligence?.structure,
+            ma7: movingAverageAnalysis?.ma7,
+            ma25: movingAverageAnalysis?.ma25,
+            ma99: movingAverageAnalysis?.ma99,
+            nearestSupport: marketIntelligence?.nearestSupport,
+            nextSupport: marketIntelligence?.nextSupport,
+            nearestResistance: marketIntelligence?.nearestResistance,
+            nextResistance: marketIntelligence?.nextResistance,
+            supportLevels: marketIntelligence?.supportLevels,
+            resistanceLevels: marketIntelligence?.resistanceLevels,
+            rsiAnalysis: marketIntelligence?.rsiAnalysis,
+            momentumAnalysis: marketIntelligence?.momentumAnalysis,
+            volumeAnalysis: marketIntelligence?.volumeAnalysis,
+            marketAnalysisSummary,
+            history: history?.slice(-200) ?? [],
+            rejectionEducation:
+              selectedTimeframe && history?.length
+                ? getRejectionEducation(history, selectedTimeframe)
+                : null,
+            strongestPattern,
+            marketState: marketIntelligence?.marketState,
+            controlStrength: marketIntelligence?.controlStrength,
+            moveCondition: marketIntelligence?.moveCondition,
+            maStructureExtension: marketIntelligence?.maStructureExtension,
+            fallForce: marketIntelligence?.fallForce,
+            bouncePressure: marketIntelligence?.bouncePressure,
+            momentumStage: marketIntelligence?.momentumStage,
+            marketConviction: marketIntelligence?.marketConviction,
+            patternAnalysis: marketIntelligence?.patternAnalysis,
+
+            manualHorizontalLines: manualHorizontalLines ?? [],
+            manualTrendLines: manualTrendLines ?? [],
+            manualFibonacciDrawings: manualFibonacciDrawings ?? [],
+            manualPriceRangeMeasurements:
+              manualPriceRangeMeasurements ?? [],
+
+            chartHighlightState: chartHighlightState ?? {
+              visible: false,
+              pinned: false,
+              type: null,
+              price: null,
+            },
+          },
+
+          positionContext: {
+            ...experimentPortfolioContext,
+            balance,
+            marginUsed,
+          },
+
+          traderDevelopmentContext: {
+            traderDevelopmentEngines,
+            traderReportFacts: buildTraderReportFacts(),
+            personalizedReviewFacts: buildPersonalizedReviewFacts(),
+          },
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Experimental request failed.");
+      }
+
+      if (typeof data.answer !== "string" || !data.answer.trim()) {
+        throw new Error("Gaby returned an empty response.");
+      }
+
+      if (!isMountedRef.current) return;
+
+      if (data.upgradeRequired === true) {
+        setAnswer(data.answer);
+        setUpgradeRequired(true);
+        return;
+      }
+
+      let gabyAnswer = data.answer;
+
+      if (data.memoryProcessed === true) {
+        if (data.longTermMemory) {
+          setLongTermMemory(data.longTermMemory);
+        }
+
+        const memoryAction = data.memoryAction;
+
+        if (memoryAction?.explicitRequest === true) {
+          if (memoryAction.action === "ADD") {
+            gabyAnswer += "\n\nI'll remember that.";
+          } else if (memoryAction.action === "UPDATE") {
+            gabyAnswer += "\n\nI've updated what I remember.";
+          } else if (memoryAction.action === "REMOVE") {
+            gabyAnswer += "\n\nI've removed that from my memory.";
+          }
+        }
+      }
+
+      const activeChart = experimentChartRef.current;
+
+      if (
+        data.chartCommand &&
+        data.chartCommand.action !== "NONE"
+      ) {
+        if (
+          activeChart.mode === mode &&
+          activeChart.selectedCoin === selectedCoin &&
+          activeChart.selectedTimeframe === selectedTimeframe
+        ) {
+          onChartCommand?.(data.chartCommand);
+        } else {
+          gabyAnswer +=
+            "\n\nThe chart changed while I was responding, so I didn't apply the chart annotation.";
+        }
+      }
+
+      const panelCommand = data.panelCommand;
+
+      if (panelCommand?.action === "SHOW") {
+        if (panelCommand.type === "TRADER_REPORT") {
+          if (normalizedTradeReviews.length >= 20) {
+            onInfoPanelCommand?.({
+              ...panelCommand,
+              subtitle: "Spot • Futures • Stocks",
+              description:
+                "Verified performance data from your TradeNestX simulator history and Trader Development engines.",
+              data: {
+                engines: traderDevelopmentEngines,
+                reviews: normalizedTradeReviews,
+                trades,
+                futuresHistory: experimentFuturesHistory,
+                stockHistory,
+              },
+            });
+          }
+        } else if (panelCommand.type === "TRADE_REVIEW") {
+          const snapshotId = panelCommand.snapshotId;
+
+          const trade = snapshotId
+            ? [
+                ...trades,
+                ...experimentFuturesHistory,
+                ...stockHistory,
+              ].find((item) =>
+                [
+                  item.snapshotId,
+                  item.review?.snapshotId,
+                  item.automaticReview?.snapshotId,
+                ].includes(snapshotId)
+              )
+            : null;
+
+          const review =
+            trade?.review ?? trade?.automaticReview;
+
+          if (trade && review) {
+            onInfoPanelCommand?.({
+              action: "SHOW",
+              type: "TRADE_REVIEW",
+              title: `Trade Review — ${trade.coin || trade.symbol}`,
+              description:
+                "Verified review facts from the TradeNestX Trade Review Engine.",
+              data: {
+                review,
+                trade,
+              },
+            });
+          } else {
+            gabyAnswer +=
+              "\n\nThe corresponding trade review panel is not available in the loaded simulator history.";
+          }
+        } else {
+          onInfoPanelCommand?.(panelCommand);
+        }
+      } else if (panelCommand?.action === "CLOSE") {
+        onInfoPanelCommand?.(panelCommand);
+      }
+
+      setExperimentMessages([
+        ...messages,
+        {
+          role: "assistant",
+          content: gabyAnswer,
+        },
+      ]);
+
+      if (isPaid && user?.id) {
+        void saveGabyConversation({
+          userId: user.id,
+          question: text,
+          answer: gabyAnswer,
+          topic: null,
+        }).catch((error) => {
+          console.error("Failed to save Gaby V2 conversation:", error);
+        });
+      }
+
+      setAnswer(gabyAnswer);
+      setQuestion("");
+    } catch (error) {
+      if (!isMountedRef.current) return;
+
+      setAnswer(
+        error instanceof Error
+          ? error.message
+          : "Gaby could not respond right now."
+      );
+    } finally {
+      experimentPendingRef.current = false;
+
+      if (isMountedRef.current) {
+        setLoading(false);
+      }
+    }
+  }
+
   const askGaby = useCallback(async (
   customQuestion?: string,
   reviewOverride?: any,
@@ -963,6 +1281,13 @@ const processLongTermMemory = useCallback(
   }
 ) => {
     if (!isMountedRef.current) return;
+
+    if (experimentOpen) {
+      if (options?.internal) return;
+
+      await askExperimentalGaby(customQuestion ?? question);
+      return;
+    }
 
     let panelHandled = options?.panelAlreadyOpened ?? false;
 
@@ -1457,6 +1782,8 @@ if (
       setLoading(false);
     }
   }, [
+  experimentOpen,
+  askExperimentalGaby,
   question,
   lastReferencedLevel,
   conversationHistory,
@@ -1548,7 +1875,7 @@ useEffect(() => {
 ]);
 
 usePendingBeginnerCoaching({
-  isPaid,
+  isPaid: isPaid && !experimentOpen,
   gabyMemoryLoaded,
   loading,
   askGaby,
@@ -1559,6 +1886,12 @@ usePendingBeginnerCoaching({
     );
   },
 });
+
+const askGabyRef = useRef(askGaby);
+
+useEffect(() => {
+  askGabyRef.current = askGaby;
+}, [askGaby]);
 
 function toggleVoiceMode() {
   if (!requireSignIn()) return;
@@ -1635,7 +1968,7 @@ recognition.onresult = (event: any) => {
 
     if (voiceResult.type === "COMMAND") {
       setQuestion(voiceResult.command);
-      void askGaby(voiceResult.command);
+      void askGabyRef.current(voiceResult.command);
       break;
     }
   }
@@ -1795,6 +2128,41 @@ return (
       Close
     </button>
 
+    {process.env.NODE_ENV === "development" && user?.id && (
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          disabled={loading}
+          onClick={() => {
+            onConversationEnd?.();
+            setExperimentOpen(!experimentOpen);
+            setQuestion("");
+            setAnswer("Not sure what to ask?");
+            setUpgradeRequired(false);
+          }}
+          className="rounded-lg border border-cyan-500/40 px-3 py-2 text-xs font-semibold text-cyan-300 disabled:opacity-50"
+        >
+          {experimentOpen ? "Gaby V2 Active" : "Test Gaby V2"}
+        </button>
+
+        {experimentOpen && (
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => {
+              onConversationEnd?.();
+              setExperimentMessages([]);
+              setQuestion("");
+              setAnswer("Not sure what to ask?");
+            }}
+            className="text-xs text-zinc-400 hover:text-white disabled:opacity-50"
+          >
+            New conversation
+          </button>
+        )}
+      </div>
+    )}
+
     <div className="rounded-2xl border border-zinc-800 bg-[#020617] p-5 pr-24 text-base leading-6 text-zinc-200 max-h-[460px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
         {loading ? (
           "Gaby is reviewing..."
@@ -1853,6 +2221,11 @@ if (prompt === "Explain Panel") {
   return;
 }
 
+if (experimentOpen) {
+  void askGaby(prompt);
+  return;
+}
+
       // 1. Force the conversation state immediately based on the button action
       if (prompt === "Review my last trade") {
         setConversationState({
@@ -1896,7 +2269,17 @@ if (prompt === "Explain Panel") {
           </>
 ) : (
   <>
-    <div className="whitespace-pre-line">{answer}</div>
+    <div className="whitespace-pre-line">
+  {answer.split(/(\*\*[\s\S]+?\*\*)/g).map((part, index) =>
+    part.startsWith("**") && part.endsWith("**") ? (
+      <strong key={index} className="font-semibold text-white">
+        {part.slice(2, -2)}
+      </strong>
+    ) : (
+      <span key={index}>{part}</span>
+    )
+  )}
+</div>
 
     {upgradeRequired && (
       <button

@@ -97,7 +97,10 @@ import type {
   FuturesCloseReason,
 } from "./types/simulator";
 
-import type { GabyChartHighlight } from "./types/gabyChartHighlight";
+import type {
+  GabyChartHighlight,
+  GabyChartDrawing,
+} from "./types/gabyChartHighlight";
 
 type SimulatorSymbol = AssetSymbol | StockSymbol;
 
@@ -282,6 +285,13 @@ useEffect(() => {
   useState<"SPOT" | "FUTURES" | "COINBASE_FUTURES" | "STOCKS">("SPOT");
   const [showSimulatorGaby, setShowSimulatorGaby] = useState(false);
 
+  const [experimentMessages, setExperimentMessages] = useState<
+    {
+      role: "user" | "assistant";
+      content: string;
+    }[]
+  >([]);
+
 useEffect(() => {
   const openGabyForBeginnerCoaching = () => {
     setShowSimulatorGaby(true);
@@ -355,6 +365,18 @@ useEffect(() => {
    useState<GabyChartHighlight[]>([]);
    const [gabyAreaHighlights, setGabyAreaHighlights] =
    useState<GabyChartHighlight[]>([]);
+
+const [gabyDynamicDrawingState, setGabyDynamicDrawingState] =
+  useState<{
+    chartKey: string;
+    highlights: Extract<
+      GabyChartHighlight,
+      { type: "DYNAMIC" }
+    >[];
+  }>({
+    chartKey: "",
+    highlights: [],
+  });
 
 
 type GabyAnnotationKey =
@@ -572,11 +594,36 @@ const marketIntelligence = useMemo(
   [history]
 );
 
+const dynamicChartKey = JSON.stringify([
+  marketMode,
+  selectedSymbol,
+  selectedTimeframe,
+]);
+
+const gabyDynamicHighlights = useMemo(
+  () =>
+    gabyDynamicDrawingState.chartKey === dynamicChartKey
+      ? gabyDynamicDrawingState.highlights
+      : [],
+  [gabyDynamicDrawingState, dynamicChartKey]
+);
+
+const activePinnedGabyChartHighlights = useMemo(
+  () =>
+    pinnedGabyChartHighlights.filter(
+      (highlight) =>
+        highlight.type !== "DYNAMIC" ||
+        highlight.chartKey === dynamicChartKey
+    ),
+  [pinnedGabyChartHighlights, dynamicChartKey]
+);
+
 useEffect(() => {
   const highlights: GabyChartHighlight[] = [
-    ...pinnedGabyChartHighlights,
+    ...activePinnedGabyChartHighlights,
     ...gabyScenarioArrows,
     ...gabyAreaHighlights,
+    ...gabyDynamicHighlights,
   ];
 
   gabyScenarioArrows.forEach((arrow) => {
@@ -683,9 +730,10 @@ const resistances =
   gabyAnnotations,
   gabyAnnotationCount,
   gabyAnnotationIndex,
-  pinnedGabyChartHighlights,
+  activePinnedGabyChartHighlights,
   gabyScenarioArrows,
   gabyAreaHighlights,
+  gabyDynamicHighlights,
   marketIntelligence?.supportLevels,
   marketIntelligence?.resistanceLevels,
   detectedTrendline,
@@ -3312,10 +3360,84 @@ const scenarioPrices = gabyScenarioArrows.flatMap((arrow) =>
     : []
 );
 
+const dynamicDrawings = gabyChartHighlights.flatMap(
+  (highlight) =>
+    highlight.type === "DYNAMIC"
+      ? [highlight.drawing]
+      : []
+);
+
+const dynamicGeometryPrices = dynamicDrawings.flatMap(
+  (drawing) => {
+    switch (drawing.kind) {
+      case "PATH":
+        return drawing.points.map(
+          (point) => point.price
+        );
+
+      case "ZONE":
+        return [
+          drawing.start.price,
+          drawing.end.price,
+        ];
+
+      case "LABEL":
+      case "MARKER":
+        return [drawing.point.price];
+
+      default:
+        return [];
+    }
+  }
+);
+
+const focusMin = Math.min(
+  info.priceRange.minValue,
+  ...dynamicGeometryPrices
+);
+
+const focusMax = Math.max(
+  info.priceRange.maxValue,
+  ...dynamicGeometryPrices
+);
+
+const dynamicReferencePrices = dynamicDrawings.flatMap(
+  (drawing) => {
+    switch (drawing.kind) {
+      case "PRICE_ZONE":
+        return (
+          dynamicGeometryPrices.length === 0 ||
+          (
+            drawing.low <= focusMax &&
+            drawing.high >= focusMin
+          )
+        )
+          ? [drawing.low, drawing.high]
+          : [];
+
+      case "LEVEL":
+        return (
+          dynamicGeometryPrices.length === 0 ||
+          (
+            drawing.price >= focusMin &&
+            drawing.price <= focusMax
+          )
+        )
+          ? [drawing.price]
+          : [];
+
+      default:
+        return [];
+    }
+  }
+);
+
 const allPrices = [
   ...zones.flatMap((zone) => [zone.low, zone.high]),
   ...scenarioPrices,
-];
+  ...dynamicGeometryPrices,
+  ...dynamicReferencePrices,
+].filter((price) => Number.isFinite(price) && price > 0);
 
 if (allPrices.length === 0) return info;
 
@@ -4834,12 +4956,42 @@ const watchlist = marketMode === "STOCKS"
       )
       .map((coin) => ({ ...coin, price: prices[coin.symbol] }));
 
+const clearTemporaryGabyHighlights = () => {
+  setGabyAnnotations(pinnedGabyAnnotations);
+  setGabyScenarioArrows([]);
+  setGabyAreaHighlights([]);
+
+  setGabyDynamicDrawingState({
+    chartKey: dynamicChartKey,
+    highlights: [],
+  });
+};
+
 const chartHighlightState = {
   visible:
     gabyAnnotations.length > 0 ||
-    pinnedGabyChartHighlights.length > 0,
+    pinnedGabyChartHighlights.length > 0 ||
+    gabyAreaHighlights.length > 0 ||
+    gabyScenarioArrows.length > 0 ||
+    gabyDynamicHighlights.length > 0,
 
-  pinned: pinnedGabyChartHighlights.length > 0,
+  dynamicDrawings: [
+    ...gabyDynamicHighlights.map((highlight) => ({
+      ...highlight,
+      pinned: false,
+    })),
+
+    ...activePinnedGabyChartHighlights
+      .filter(
+        (highlight) => highlight.type === "DYNAMIC"
+      )
+      .map((highlight) => ({
+        ...highlight,
+        pinned: true,
+      })),
+  ],
+
+  pinned: activePinnedGabyChartHighlights.length > 0,
 
   type:
     gabyAnnotations.length === 1
@@ -4972,10 +5124,12 @@ onSetHorizontalLineLabelPosition={handleSetHorizontalLineLabelPosition}
   key={user?.id || "guest"}
   userId={user?.id || ""}
   isPaid={isPaid}
+  experimentMessages={experimentMessages}
+  setExperimentMessages={setExperimentMessages}
+  onConversationEnd={clearTemporaryGabyHighlights}
   onClose={() => {
+    clearTemporaryGabyHighlights();
     setShowSimulatorGaby(false);
-    setGabyAnnotations(pinnedGabyAnnotations);
-    setGabyScenarioArrows([]);
   }}
   traderDevelopmentEngines={traderDevelopmentEngines}
   normalizedTradeReviews={normalizedTradeReviews}
@@ -5000,6 +5154,16 @@ setTrades={setTrades}
   return positionMarketMode === marketMode;
 })}
   futuresPositionManagement={futuresPositionManagement}
+  experimentPortfolioContext={{
+    positions,
+    spotPositionFacts,
+    futuresPositions,
+    futuresPositionManagement,
+    stockPositions,
+    stockAveragePrices,
+    stockPrices,
+  }}
+  experimentFuturesHistory={futuresHistory}
   balance={balance}
   marginUsed={marginUsed}
   marketIntelligence={marketIntelligence}
@@ -5088,6 +5252,265 @@ onInfoPanelCommand={(command) => {
 onChartCommand={(command) => {
   const action = command?.action;
   const target = command?.target;
+
+  if (action === "PIN" && target === "DYNAMIC") {
+    if (!Array.isArray(command.ids)) {
+      return;
+    }
+
+    const ids = new Set<string>(command.ids);
+
+    const selected = gabyDynamicHighlights.filter(
+      (highlight) => ids.has(highlight.id)
+    );
+
+    if (selected.length === 0) return;
+
+    setPinnedGabyChartHighlights((prev) => {
+      const existingIds = new Set(
+        prev.map((highlight) => highlight.id)
+      );
+
+      return [
+        ...prev,
+
+        ...selected
+          .filter(
+            (highlight) =>
+              !existingIds.has(highlight.id)
+          )
+          .map((highlight) => ({
+            ...highlight,
+            chartKey: dynamicChartKey,
+          })),
+      ];
+    });
+
+    setGabyDynamicDrawingState((prev) => {
+      if (prev.chartKey !== dynamicChartKey) {
+        return prev;
+      }
+
+      return {
+        ...prev,
+        highlights: prev.highlights.filter(
+          (highlight) => !ids.has(highlight.id)
+        ),
+      };
+    });
+
+    return;
+  }
+
+  if (action === "DRAW" && target === "DYNAMIC") {
+    if (
+      !Array.isArray(command.drawings) ||
+      command.drawings.length === 0 ||
+      command.drawings.length > 30
+    ) {
+      return;
+    }
+
+    const newHighlights: Extract<
+      GabyChartHighlight,
+      { type: "DYNAMIC" }
+    >[] = command.drawings.map(
+      (drawing: GabyChartDrawing) => ({
+        id: crypto.randomUUID(),
+        type: "DYNAMIC",
+        drawing,
+      })
+    );
+
+    setGabyDynamicDrawingState((prev) => ({
+      chartKey: dynamicChartKey,
+
+      highlights:
+        command.mode === "APPEND" &&
+        prev.chartKey === dynamicChartKey
+          ? [...prev.highlights, ...newHighlights].slice(-30)
+          : newHighlights,
+    }));
+
+    const chart = chartInstanceRef.current;
+
+    if (chart) {
+      const timeScale = chart.timeScale();
+      const visibleRange =
+        timeScale.getVisibleLogicalRange();
+
+      const plotWidth = timeScale.width();
+
+      if (visibleRange && plotWidth > 0) {
+        const drawingPoints = newHighlights.flatMap(
+          ({ drawing }) => {
+            switch (drawing.kind) {
+              case "PATH":
+                return drawing.points;
+
+              case "ZONE":
+                return [drawing.start, drawing.end];
+
+              case "LABEL":
+              case "MARKER":
+                return [drawing.point];
+
+              default:
+                return [];
+            }
+          }
+        );
+
+        const logicalPoints: number[] = [];
+
+        for (const point of drawingPoints) {
+          const x = timeScale.timeToCoordinate(
+            Math.floor(point.time / 1000) as any
+          );
+
+          if (x == null) continue;
+
+          const logical =
+            timeScale.coordinateToLogical(x);
+
+          if (logical == null) continue;
+
+          logicalPoints.push(
+            Number(logical) + (point.futureBars ?? 0)
+          );
+        }
+
+        if (
+          logicalPoints.length === 0 &&
+          history.length > 0
+        ) {
+          const time = Number(
+            history[history.length - 1].time
+          );
+
+          const x = timeScale.timeToCoordinate(
+            Math.floor(
+              time < 100000000000
+                ? time
+                : time / 1000
+            ) as any
+          );
+
+          if (x != null) {
+            const logical =
+              timeScale.coordinateToLogical(x);
+
+            if (logical != null) {
+              logicalPoints.push(Number(logical));
+            }
+          }
+        }
+
+        if (logicalPoints.length > 0) {
+          const first = Math.min(...logicalPoints);
+          const last = Math.max(...logicalPoints);
+
+          const currentSpan =
+            visibleRange.to - visibleRange.from;
+
+          const legendWidth = Math.min(
+            300,
+            Math.floor(plotWidth * 0.42)
+          );
+
+          const reservedWidth = legendWidth + 40;
+
+          const usableFraction = Math.max(
+            0.15,
+            (plotWidth - reservedWidth - 24) /
+              plotWidth
+          );
+
+          const safeLeft =
+            visibleRange.from +
+            currentSpan * (24 / plotWidth);
+
+          const safeRight =
+            visibleRange.to -
+            currentSpan * (reservedWidth / plotWidth);
+
+          if (
+            first < safeLeft ||
+            last > safeRight
+          ) {
+            const span = Math.max(
+              currentSpan,
+              (last - first) / usableFraction
+            );
+
+            let to =
+              last +
+              span * (reservedWidth / plotWidth);
+
+            let from = to - span;
+
+            if (from < 0) {
+              from = 0;
+
+              to = Math.max(
+                to,
+                last /
+                  Math.max(
+                    0.15,
+                    1 - reservedWidth / plotWidth
+                  )
+              );
+            }
+
+            timeScale.setVisibleLogicalRange({
+              from,
+              to,
+            });
+          }
+        }
+      }
+    }
+
+    return;
+  }
+
+  if (action === "REMOVE" && target === "DYNAMIC") {
+    const ids = Array.isArray(command.ids)
+      ? new Set<string>(command.ids)
+      : null;
+
+    setGabyDynamicDrawingState((prev) => {
+      if (prev.chartKey !== dynamicChartKey) {
+        return prev;
+      }
+
+      return {
+        ...prev,
+        highlights: ids
+          ? prev.highlights.filter(
+              (highlight) => !ids.has(highlight.id)
+            )
+          : [],
+      };
+    });
+
+    setPinnedGabyChartHighlights((prev) =>
+      prev.filter((highlight) => {
+        if (
+          highlight.type !== "DYNAMIC" ||
+          highlight.chartKey !== dynamicChartKey
+        ) {
+          return true;
+        }
+
+        return ids
+          ? !ids.has(highlight.id)
+          : false;
+      })
+    );
+
+    return;
+  }
 
   if (action === "SHOW" && target === "AREA") {
     const low = command?.low;
@@ -5242,9 +5665,22 @@ const targets: GabyAnnotationKey[] =
 if (action === "CLEAR") {
   setGabyAnnotations([]);
   setPinnedGabyAnnotations([]);
-  setPinnedGabyChartHighlights([]);
+
+  setPinnedGabyChartHighlights((prev) =>
+    prev.filter(
+      (highlight) =>
+        highlight.type === "DYNAMIC" &&
+        highlight.chartKey !== dynamicChartKey
+    )
+  );
   setGabyAreaHighlights([]);
   setGabyScenarioArrows([]);
+
+  setGabyDynamicDrawingState({
+    chartKey: dynamicChartKey,
+    highlights: [],
+  });
+
   return;
 }
 

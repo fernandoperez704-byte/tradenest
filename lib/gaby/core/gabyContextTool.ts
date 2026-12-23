@@ -20,10 +20,14 @@ export const gabyContextTool: OpenAI.ChatCompletionFunctionTool = {
             type: "string",
             enum: [
               "CURRENT_MARKET",
+              "DAILY_MARKET_BRIEF",
+              "CANDLE_HISTORY",
+              "REJECTION_ANALYSIS",
               "NEAREST_SUPPORT",
               "NEAREST_RESISTANCE",
               "MARKET_DIRECTION",
               "CURRENT_POSITION",
+              "LONG_TERM_MEMORY",
               "SAVED_CONVERSATIONS",
               "PERSONALIZED_TRADE_REVIEWS",
               "TRADER_DEVELOPMENT",
@@ -41,10 +45,14 @@ export const gabyContextTool: OpenAI.ChatCompletionFunctionTool = {
 
 export type GabyContextCategory =
   | "CURRENT_MARKET"
+  | "DAILY_MARKET_BRIEF"
+  | "CANDLE_HISTORY"
+  | "REJECTION_ANALYSIS"
   | "NEAREST_SUPPORT"
   | "NEAREST_RESISTANCE"
   | "MARKET_DIRECTION"
   | "CURRENT_POSITION"
+  | "LONG_TERM_MEMORY"
   | "SAVED_CONVERSATIONS"
   | "PERSONALIZED_TRADE_REVIEWS"
   | "TRADER_DEVELOPMENT";
@@ -53,10 +61,21 @@ export type GabyAvailableContext = Partial<
   Record<GabyContextCategory, unknown>
 >;
 
-export function executeGabyContextTool(
+export function deferGabyContext<T>(
+  load: () => Promise<T>
+): () => Promise<T> {
+  let pending: Promise<T> | undefined;
+
+  return () => {
+    pending ??= Promise.resolve().then(load);
+    return pending;
+  };
+}
+
+export async function executeGabyContextTool(
   argumentsJson: string,
   availableContext: GabyAvailableContext
-): string {
+): Promise<string> {
   try {
     const args = JSON.parse(argumentsJson);
 
@@ -77,17 +96,36 @@ export function executeGabyContextTool(
 
     const result: Record<string, unknown> = {};
 
-    for (const category of requestedCategories) {
-      if (
-        Object.prototype.hasOwnProperty.call(
-          availableContext,
-          category
-        )
-      ) {
-        result[category] =
-          availableContext[category as GabyContextCategory] ?? null;
-      }
-    }
+    await Promise.all(
+      requestedCategories.map(async (category) => {
+        if (
+          !Object.prototype.hasOwnProperty.call(
+            availableContext,
+            category
+          )
+        ) {
+          return;
+        }
+
+        const context =
+          availableContext[category as GabyContextCategory];
+
+        try {
+          result[category] =
+            typeof context === "function"
+              ? (await context()) ?? null
+              : context ?? null;
+        } catch (error) {
+          console.error(
+            "[Gaby Context Retrieval Failed]",
+            category,
+            error
+          );
+
+          result[category] = null;
+        }
+      })
+    );
 
     const response = JSON.stringify(result);
 
