@@ -3,6 +3,7 @@ import {
   query,
   where,
   orderBy,
+  documentId,
   limit,
   startAfter,
   getDocsFromServer,
@@ -451,21 +452,42 @@ function parseCommunityMessage(
   };
 }
 
+export type CommunityMessageCursor = {
+  id: string;
+  createdAt: Timestamp;
+};
+
+function getMessageCursor(
+  document: QueryDocumentSnapshot | undefined
+): CommunityMessageCursor | null {
+  if (!document) return null;
+
+  const createdAt = document.data().createdAt;
+
+  if (!(createdAt instanceof Timestamp)) return null;
+
+  return {
+    id: document.id,
+    createdAt,
+  };
+}
+
 export type CommunityMessagePage = {
   messages: CommunityMessage[];
-  cursor: QueryDocumentSnapshot | null;
+  cursor: CommunityMessageCursor | null;
   hasMore: boolean;
 };
 
 export async function loadOlderCommunityMessages(
   environment: CommunityEnvironment,
-  cursor: QueryDocumentSnapshot
+  cursor: CommunityMessageCursor
 ): Promise<CommunityMessagePage> {
   const messagesQuery = query(
     collection(db, COMMUNITY_COLLECTIONS[environment].messages),
     where("replyTo", "==", null),
     orderBy("createdAt", "desc"),
-    startAfter(cursor),
+    orderBy(documentId(), "desc"),
+    startAfter(cursor.createdAt, cursor.id),
     limit(COMMUNITY_PAGE_SIZE)
   );
 
@@ -481,10 +503,14 @@ export async function loadOlderCommunityMessages(
     }
   });
 
+  const nextCursor = getMessageCursor(
+    snapshot.docs[snapshot.docs.length - 1]
+  );
+
   return {
     messages: messages.reverse(),
-    cursor: snapshot.docs[snapshot.docs.length - 1] ?? null,
-    hasMore: snapshot.size === COMMUNITY_PAGE_SIZE,
+    cursor: nextCursor,
+    hasMore: nextCursor !== null && snapshot.size === COMMUNITY_PAGE_SIZE,
   };
 }
 
@@ -492,7 +518,7 @@ export function subscribeToCommunityMessages(
   environment: CommunityEnvironment,
   onMessages: (
     messages: CommunityMessage[],
-    cursor: QueryDocumentSnapshot | null,
+    cursor: CommunityMessageCursor | null,
     hasMore: boolean
   ) => void,
   onError: (error: Error) => void
@@ -501,6 +527,7 @@ export function subscribeToCommunityMessages(
     collection(db, COMMUNITY_COLLECTIONS[environment].messages),
     where("replyTo", "==", null),
     orderBy("createdAt", "desc"),
+    orderBy(documentId(), "desc"),
     limit(COMMUNITY_PAGE_SIZE)
   );
 
@@ -522,10 +549,14 @@ export function subscribeToCommunityMessages(
         }
       });
 
+      const cursor = getMessageCursor(
+        snapshot.docs[snapshot.docs.length - 1]
+      );
+
       onMessages(
         messages.reverse(),
-        snapshot.docs[snapshot.docs.length - 1] ?? null,
-        snapshot.size === COMMUNITY_PAGE_SIZE
+        cursor,
+        cursor !== null && snapshot.size === COMMUNITY_PAGE_SIZE
       );
     },
     (error) => {

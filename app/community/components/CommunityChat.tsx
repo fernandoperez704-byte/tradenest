@@ -2,7 +2,8 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAuth, useUser, useClerk } from "@clerk/nextjs";
-import type { QueryDocumentSnapshot } from "firebase/firestore";
+import type { CommunityMessageCursor } from "../lib/communityMessages";
+import { subscribeToCommunityRealtime } from "../lib/communityRealtime";
 import {
   authenticateCommunity,
   disconnectCommunityAuth,
@@ -12,7 +13,7 @@ import {
   sendCommunityMessage,
   deleteCommunityMessage,
   reportCommunityMessage,
-  subscribeToCommunityMessages,
+
   loadOlderCommunityMessages,
   loadCommunityReplies,
   loadCommunityLikes,
@@ -104,7 +105,7 @@ export default function CommunityChat() {
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const shouldScrollRef = useRef(true);
   const paginationCursorRef =
-    useRef<QueryDocumentSnapshot | null>(null);
+    useRef<CommunityMessageCursor | null>(null);
   const paginationInitializedRef = useRef(false);
   const loadingOlderRef = useRef(false);
   const paginationGenerationRef = useRef(0);
@@ -318,8 +319,10 @@ export default function CommunityChat() {
     const generation = ++paginationGenerationRef.current;
     scrollRestoreRef.current = null;
 
-    const unsubscribe = subscribeToCommunityMessages(
+    const unsubscribe = subscribeToCommunityRealtime(
       communityEnvironment,
+      userId,
+      sessionId,
       (nextMessages, cursor, hasMore) => {
         if (generation !== paginationGenerationRef.current) {
           return;

@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
 import WebSocket, { WebSocketServer } from "ws";
+import { createCommunityRelay } from "./communityRelay.mjs";
 
 const symbols = [
   "NVDA", "TSLA", "AAPL", "AMD", "AMZN",
@@ -26,8 +27,15 @@ const stockClients = new WebSocketServer({
   maxPayload: 1024,
 });
 
+const communityRelay = createCommunityRelay();
+
 server.on("upgrade", (req, socket, head) => {
   socket.on("error", () => socket.destroy());
+
+  if (req.url === "/community" && communityRelay) {
+    communityRelay.upgrade(req, socket, head);
+    return;
+  }
 
   if (req.url !== "/") {
     socket.end(
@@ -180,6 +188,7 @@ function shutdown() {
     client.terminate();
   }
 
+  communityRelay?.close();
   stockClients.close();
   server.close();
 }
