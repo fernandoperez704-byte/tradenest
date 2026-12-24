@@ -162,7 +162,12 @@ export default function CommunityChat() {
   );
 
   const pendingLikeIds = orderedMessages
-    .filter((item) => messageLikes[item.id] === undefined)
+    .filter(
+      (item) =>
+        !item.deleted &&
+        item.likeCount !== 0 &&
+        messageLikes[item.id] === undefined
+    )
     .map((item) => item.id)
     .join(",");
 
@@ -932,7 +937,7 @@ export default function CommunityChat() {
       !userId ||
       !sessionId ||
       item.deleted ||
-      messageLikes[item.id] === undefined ||
+      (messageLikes[item.id] === undefined && item.likeCount !== 0) ||
       updatingLikeRef.current
     ) {
       return;
@@ -1433,7 +1438,7 @@ export default function CommunityChat() {
                     type="button"
                     disabled={
                       authStatus !== "Connected" ||
-                      messageLikes[item.id] === undefined ||
+                      (messageLikes[item.id] === undefined && item.likeCount !== 0) ||
                       updatingLike === item.id ||
                       item.deleted === true
                     }
