@@ -292,23 +292,7 @@ useEffect(() => {
     }[]
   >([]);
 
-useEffect(() => {
-  const openGabyForBeginnerCoaching = () => {
-    setShowSimulatorGaby(true);
-  };
 
-  window.addEventListener(
-    "openGabyBeginnerCoaching",
-    openGabyForBeginnerCoaching
-  );
-
-  return () => {
-    window.removeEventListener(
-      "openGabyBeginnerCoaching",
-      openGabyForBeginnerCoaching
-    );
-  };
-}, []);
 
 const [infoPanelContent, setInfoPanelContent] =
   useState<InfoPanelContent | null>(null);
@@ -355,7 +339,6 @@ useEffect(() => {
   });
 }, [showSimulatorGaby]);
 
-  const [autoGabyQuestion, setAutoGabyQuestion] = useState<string | null>(null);
   const [showGabyHint, setShowGabyHint] = useState(true);
   const [gabyChartHighlights, setGabyChartHighlights] =
   useState<GabyChartHighlight[]>([]);
@@ -5168,8 +5151,6 @@ onSetHorizontalLineLabelPosition={handleSetHorizontalLineLabelPosition}
   }}
   traderDevelopmentEngines={traderDevelopmentEngines}
   normalizedTradeReviews={normalizedTradeReviews}
-  autoQuestion={autoGabyQuestion}
-  clearAutoQuestion={() => setAutoGabyQuestion(null)}
 mode={marketMode}
 selectedCoin={selectedSymbol}
 trades={trades}

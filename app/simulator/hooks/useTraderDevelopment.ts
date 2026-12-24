@@ -6,17 +6,12 @@ import { buildEntryQualityAnalysis } from "@/lib/traderDevelopment/entryQualityA
 import { buildExitManagementAnalysis } from "@/lib/traderDevelopment/exitManagementAnalysis";
 import { buildTimeframeAnalysis } from "@/lib/traderDevelopment/timeframeAnalysis";
 import { reviewTrade } from "@/lib/tradeReview/reviewTrade";
-import { getBeginnerCoachingTrigger } from "@/lib/gabyCoaching/getBeginnerCoachingTrigger";
+
 
 
 const REPORT_INTERVAL = 20;
 
-type PendingBeginnerCoachingEvent = {
-  snapshotId: string;
-  concept: string;
-  reason: string;
-  createdAt: string;
-};
+
 
 type UseTraderDevelopmentProps = {
   tradeReviews: any[];
@@ -29,59 +24,6 @@ type UseTraderDevelopmentProps = {
   onReportRequired?: () => void;
 };
 
-async function getGabyBeginnerMemory(userId: string) {
-  const response = await fetch("/api/gaby-memory", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      action: "GET_MEMORY",
-      expectedUserId: userId,
-    }),
-  });
-
-  if (response.status === 401 || response.status === 403) {
-    return null;
-  }
-
-  if (!response.ok) {
-    throw new Error("Failed to retrieve Gaby beginner memory");
-  }
-
-  const { memory } = await response.json();
-
-  const longTermMemory =
-    memory?.longTermMemory;
-
-  if (!longTermMemory) {
-    return null;
-  }
-
-  const tradingExperience =
-    longTermMemory.importantContext
-      ?.find((item: string) =>
-        item.startsWith("Trading experience:")
-      )
-      ?.replace("Trading experience:", "")
-      .trim() || "UNKNOWN";
-
-  return {
-    tradingExperience,
-    learnedConcepts:
-      longTermMemory.learnedConcepts || [],
-  };
-}
-
-
-function savePendingBeginnerCoachingEvent(
-  event: PendingBeginnerCoachingEvent
-) {
-  localStorage.setItem(
-    "tradenestx-pending-beginner-coaching",
-    JSON.stringify(event)
-  );
-}
 
 export function useTraderDevelopment({
   tradeReviews,
@@ -92,7 +34,7 @@ export function useTraderDevelopment({
   onReportRequired,
 }: UseTraderDevelopmentProps) {
   const previousReviewedTradeCountRef = useRef<number | null>(null);
-  const lastBeginnerCoachingSnapshotRef = useRef<string | null>(null);
+  
 
 const onReportRequiredRef = useRef(onReportRequired);
 
@@ -229,7 +171,6 @@ useEffect(() => {
   const previousCount =
     previousReviewedTradeCountRef.current;
 
-  // First loaded count becomes the baseline.
   if (previousCount === null) {
     previousReviewedTradeCountRef.current =
       reviewedTradeCount;
@@ -239,56 +180,7 @@ useEffect(() => {
   previousReviewedTradeCountRef.current =
     reviewedTradeCount;
 
-  // Only react when a new completed review was added.
   if (reviewedTradeCount <= previousCount) return;
-
-  const latestReview = normalizedTradeReviews[0];
-
-  if (!latestReview?.snapshotId) return;
-
-  if (
-    lastBeginnerCoachingSnapshotRef.current ===
-    latestReview.snapshotId
-  ) {
-    return;
-  }
-
-  lastBeginnerCoachingSnapshotRef.current =
-    latestReview.snapshotId;
-
-  if (userId) {
-    void getGabyBeginnerMemory(userId).then((memory) => {
-      if (!memory) return;
-
-      const coachingTrigger =
-        getBeginnerCoachingTrigger({
-          tradingExperience:
-            memory.tradingExperience,
-          learnedConcepts:
-            memory.learnedConcepts,
-          reviews: [latestReview],
-        });
-
-
-      if (!coachingTrigger) return;
-
-      savePendingBeginnerCoachingEvent({
-        snapshotId: latestReview.snapshotId,
-        concept: coachingTrigger.concept,
-        reason: coachingTrigger.reason,
-        createdAt: new Date().toISOString(),
-      });
-
-      window.dispatchEvent(
-        new Event("openGabyBeginnerCoaching")
-      );
-    }).catch((error) => {
-      console.error(
-        "Failed to create beginner coaching event:",
-        error
-      );
-    });
-  }
 
   // Open at 20, 40, 60, 80...
   if (
@@ -300,8 +192,6 @@ useEffect(() => {
 }, [
   reviewedTradeCount,
   tradeReviewsLoaded,
-  normalizedTradeReviews,
-  userId,
 ]);
 
 function registerStockReview(trade: {

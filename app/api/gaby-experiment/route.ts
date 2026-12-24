@@ -1118,7 +1118,25 @@ export async function POST(req: Request) {
 
         CANDLE_HISTORY: {
           ...chartContext,
-          history: market.history ?? [],
+          history: chartHistory.map((candle: any) => {
+            const time = Number(candle?.time);
+
+            const timeMs =
+              Number.isFinite(time) && time > 0
+                ? time < 100000000000
+                  ? time * 1000
+                  : time
+                : Date.parse(candle?.time);
+
+            const date = new Date(timeMs);
+
+            return {
+              ...candle,
+              timeUtc: Number.isFinite(date.getTime())
+                ? date.toISOString()
+                : null,
+            };
+          }),
         },
 
         REJECTION_ANALYSIS: {

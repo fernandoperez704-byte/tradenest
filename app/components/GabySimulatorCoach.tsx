@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
-import { GabyVoiceProcessor } from "@/app/simulator/voice/gabyVoice";
+import { useGabyVoice } from "@/app/simulator/voice/gabyVoice";
 import { getRejectionEducation } from "@/lib/gabyMarketIntelligence";
 import { saveGabyConversation, getGabyConversations } from "@/lib/gaby/memory/conversationStorage";
-import { usePendingBeginnerCoaching } from "@/lib/gabyCoaching/usePendingBeginnerCoaching";
+
 import { latestTradeNestXUpdate } from "@/lib/gaby/core/tradenestxUpdates";
 import { useClerk, useUser } from "@clerk/nextjs";
 
@@ -42,8 +42,6 @@ type GabySimulatorCoachProps = {
 
 normalizedTradeReviews: any[];
 
-  autoQuestion?: string | null;
-  clearAutoQuestion?: () => void;
   mode: string;
   selectedCoin: string;
 trades: any[];
@@ -133,8 +131,6 @@ export default function GabySimulatorCoach({
   setExperimentMessages,
 traderDevelopmentEngines,
 normalizedTradeReviews,
-autoQuestion,
-  clearAutoQuestion,
   mode,
   selectedCoin,
 trades,
@@ -240,19 +236,11 @@ useEffect(() => {
 const previousTimeframeRef = useRef(selectedTimeframe);
 
 const [upgradeRequired, setUpgradeRequired] = useState(false);
-const [listening, setListening] = useState(false);
-const [voiceMode, setVoiceMode] = useState(false);
+
 
 const updateAnnouncementHandledRef = useRef(false);
 const experienceSelectedThisSessionRef = useRef(false);
-const recognitionRef = useRef<any>(null);
-const voiceModeRef = useRef(false);
 
-const voiceProcessorRef = useRef<GabyVoiceProcessor | null>(null);
-
-if (!voiceProcessorRef.current) {
-  voiceProcessorRef.current = new GabyVoiceProcessor();
-}
 
 type GabyLongTermMemory = {
   goals: string[];
@@ -1254,6 +1242,8 @@ const processLongTermMemory = useCallback(
 
       setAnswer(gabyAnswer);
       setQuestion("");
+
+      return gabyAnswer;
     } catch (error) {
       if (!isMountedRef.current) return;
 
@@ -1285,8 +1275,9 @@ const processLongTermMemory = useCallback(
     if (experimentOpen) {
       if (options?.internal) return;
 
-      await askExperimentalGaby(customQuestion ?? question);
-      return;
+      return await askExperimentalGaby(
+        customQuestion ?? question
+      );
     }
 
     let panelHandled = options?.panelAlreadyOpened ?? false;
@@ -1874,168 +1865,28 @@ useEffect(() => {
   addLongTermMemory,
 ]);
 
-usePendingBeginnerCoaching({
-  isPaid: isPaid && !experimentOpen,
-  gabyMemoryLoaded,
-  loading,
-  askGaby,
-  onConceptTaught: (concept) => {
-    addLongTermMemory(
-      "learnedConcepts",
-      concept
+const { voiceMode, toggleVoiceMode } = useGabyVoice({
+  canStart: requireSignIn,
+
+  onCommand: (command) => {
+    setQuestion(command);
+    return askGaby(command);
+  },
+
+  onWake: () => {
+    const firstName = user?.firstName?.trim();
+
+    setAnswer(
+      firstName
+        ? `Hi ${firstName}! What can I help you with?`
+        : "Hi! What can I help you with?"
     );
   },
+
+  onError: (message) => {
+    setAnswer(message);
+  },
 });
-
-const askGabyRef = useRef(askGaby);
-
-useEffect(() => {
-  askGabyRef.current = askGaby;
-}, [askGaby]);
-
-function toggleVoiceMode() {
-  if (!requireSignIn()) return;
-
-// TURN OFF
-if (voiceModeRef.current) {
-  voiceProcessorRef.current?.reset();
-    voiceModeRef.current = false;
-    setVoiceMode(false);
-    setListening(false);
-
-    try {
-      recognitionRef.current?.stop();
-    } catch {}
-
-    recognitionRef.current = null;
-    return;
-  }
-
-  const SpeechRecognition =
-    (window as any).SpeechRecognition ||
-    (window as any).webkitSpeechRecognition;
-
-  if (!SpeechRecognition) {
-    setAnswer(
-      "Voice recognition is not supported in this browser."
-    );
-    return;
-  }
-
-  const recognition = new SpeechRecognition();
-
-  recognition.lang =
-    navigator.language || "en-US";
-
-  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-recognition.continuous = !isMobile;
-  recognition.interimResults = false;
-
-  recognition.onstart = () => {
-    setListening(true);
-    setVoiceMode(true);
-  };
-
-recognition.onresult = (event: any) => {
-  const processor = voiceProcessorRef.current;
-  if (!processor) return;
-
-  for (let i = event.resultIndex; i < event.results.length; i++) {
-    const result = event.results[i];
-
-    if (!result.isFinal) continue;
-
-    const text = result[0]?.transcript?.trim();
-    if (!text) continue;
-
-    const voiceResult = processor.process(text);
-
-    if (voiceResult.type === "IGNORE") {
-      continue;
-    }
-
-    if (voiceResult.type === "WAKE") {
-      const firstName = user?.firstName?.trim();
-
-      setAnswer(
-        firstName
-          ? `Hi ${firstName}! What can I help you with?`
-          : "Hi! What can I help you with?"
-      );
-
-      continue;
-    }
-
-    if (voiceResult.type === "COMMAND") {
-      setQuestion(voiceResult.command);
-      void askGabyRef.current(voiceResult.command);
-      break;
-    }
-  }
-};
-
-  recognition.onerror = (event: any) => {
-    if (event.error === "no-speech") return;
-
-    console.warn(
-      "Gaby voice recognition:",
-      event.error
-    );
-  };
-
-  recognition.onend = () => {
-    setListening(false);
-
-    if (isMobile) {
-      voiceModeRef.current = false;
-      setVoiceMode(false);
-      recognitionRef.current = null;
-      return;
-    }
-
-    if (!voiceModeRef.current) return;
-
-    try {
-      recognition.start();
-    } catch {}
-  };
-
-  recognitionRef.current = recognition;
-  voiceModeRef.current = true;
-  setVoiceMode(true);
-
-  try {
-    recognition.start();
-  } catch {
-    voiceModeRef.current = false;
-    recognitionRef.current = null;
-    setVoiceMode(false);
-    setListening(false);
-  }
-}
-
-useEffect(() => {
-  return () => {
-    voiceModeRef.current = false;
-
-    try {
-      recognitionRef.current?.stop();
-    } catch {}
-
-    recognitionRef.current = null;
-  };
-}, []);
-
-  useEffect(() => {
-    if (!autoQuestion) return;
-    if (loading) return;
-
-    askGaby(autoQuestion);
-
-    if (clearAutoQuestion) {
-      clearAutoQuestion();
-    }
-  }, [autoQuestion, loading, askGaby, clearAutoQuestion]);
 
   function reviewTrade() {
     console.log("========== REVIEW START ==========");
