@@ -30,55 +30,44 @@ export type GabyAutoTradeScanResult = {
   symbol: GabyAutoTradeScannerSymbol;
   decision: GabyAutoTradeDecision;
   valid: boolean;
-  entryQuality: string;
   alignment: string;
-  riskRewardRatio: number | null;
+  netRiskRewardRatio: number | null;
   reason: string;
 };
 
 export function rankGabyAutoTradeSetups(
   results: GabyAutoTradeScanResult[]
 ) {
-  const validResults =
-    results.filter(
-      (result) =>
-        result.valid &&
-        result.decision.action !== "NO_TRADE"
-    );
+  const validResults = results.filter(
+    (result) =>
+      result.valid &&
+      result.decision.action !== "NO_TRADE" &&
+      result.netRiskRewardRatio !== null &&
+      Number.isFinite(result.netRiskRewardRatio) &&
+      result.netRiskRewardRatio > 0
+  );
+
+  const gravityRank: Record<string, number> = {
+    ALIGNED: 2,
+    NEUTRAL: 1,
+    CONFLICTING: 0,
+  };
 
   return validResults.sort((a, b) => {
-    const entryQualityRank: Record<string, number> = {
-      EXCELLENT: 2,
-      GOOD: 1,
-    };
+    const gravityDifference =
+      (gravityRank[b.alignment] ?? 0) -
+      (gravityRank[a.alignment] ?? 0);
 
-    const alignmentRank: Record<string, number> = {
-      ALIGNED: 2,
-      PARTIALLY_ALIGNED: 1,
-    };
-
-    const entryDifference =
-      (entryQualityRank[b.entryQuality] ?? 0) -
-      (entryQualityRank[a.entryQuality] ?? 0);
-
-    if (entryDifference !== 0) {
-      return entryDifference;
+    if (gravityDifference !== 0) {
+      return gravityDifference;
     }
 
-    const alignmentDifference =
-      (alignmentRank[b.alignment] ?? 0) -
-      (alignmentRank[a.alignment] ?? 0);
+    const rewardDifference =
+      (b.netRiskRewardRatio ?? 0) -
+      (a.netRiskRewardRatio ?? 0);
 
-    if (alignmentDifference !== 0) {
-      return alignmentDifference;
-    }
-
-    const riskRewardDifference =
-      (b.riskRewardRatio ?? 0) -
-      (a.riskRewardRatio ?? 0);
-
-    if (riskRewardDifference !== 0) {
-      return riskRewardDifference;
+    if (rewardDifference !== 0) {
+      return rewardDifference;
     }
 
     return (

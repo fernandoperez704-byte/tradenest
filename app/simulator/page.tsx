@@ -40,21 +40,7 @@ import {
 } from "@/lib/market/coinbaseWebSocket";
 import { useStockTrading } from "./hooks/useStockTrading";
 import { useTraderDevelopment } from "./hooks/useTraderDevelopment";
-import {
-  type GabyAutoTradeMarketInput,
-  buildGabyAutoTradeDecision,
-  validateGabyAutoTradeDecision,
-  createGabyAutoTradeAccount,
-  buildGabyAutoTradePosition,
-  openGabyAutoTradePosition,
-  monitorGabyAutoTradePosition,
-  GABY_AUTO_TRADE_CONFIG,
-} from "./autoTrade/gabyAutoTrader";
 
-import {
-  saveGabyAutoTradeOpenPosition,
-  saveGabyAutoTradeClosedPosition,
-} from "./autoTrade/gabyAutoTradeStore";
 
 import { useClerk, useUser } from "@clerk/nextjs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -1660,33 +1646,7 @@ const currentEntryQuality =
       )
     : null;
     
-const gabyAutoTradeMarket: GabyAutoTradeMarketInput | null =
-  marketMode === "COINBASE_FUTURES" &&
-  currentPrice &&
-  marketIntelligence
-    ? {
-        mode: marketMode,
-        symbol: selectedSymbol,
-        price: currentPrice,
-        selectedLeverage: leverage,
-        marketIntelligence,
-        multiTimeframeAnalysis,
-        movingAverageAnalysis,
-        structureAnalysis,
-        priceLocation,
-        entryQuality: currentEntryQuality,
-      }
-    : null;
 
-const gabyAutoTradeAccountRef = useRef(
-  createGabyAutoTradeAccount()
-);
-
-const gabyAutoTradeMarketRef = useRef(gabyAutoTradeMarket);
-
-useEffect(() => {
-  gabyAutoTradeMarketRef.current = gabyAutoTradeMarket;
-}, [gabyAutoTradeMarket]);
 
   const maintenanceBuffer = 0.005;
 

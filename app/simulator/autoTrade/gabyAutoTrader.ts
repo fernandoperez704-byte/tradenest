@@ -6,7 +6,7 @@ import {
 } from "../data/coinbaseFutures";
 
 // ============================================================
-// GABY AUTO TRADE V2 — DAILY SWING STRATEGY
+// GABY AUTO TRADE V3 — DAILY SWING STRATEGY
 // ============================================================
 
 export type GabyAutoTradeAction =
@@ -33,17 +33,6 @@ type AutoTradeTimeframe = {
   supportLevels: AutoTradeZone[];
   resistanceLevels: AutoTradeZone[];
 };
-
-type AutoTradeDirection =
-  | "BULLISH"
-  | "BEARISH"
-  | "NEUTRAL";
-
-type AutoTradeSetup =
-  | "SUPPORT_BOUNCE"
-  | "RESISTANCE_BREAKOUT"
-  | "RESISTANCE_REJECTION"
-  | "SUPPORT_BREAKDOWN";
 
 export type GabyAutoTradeDecision = {
   action: GabyAutoTradeAction;
@@ -197,36 +186,6 @@ function getAutoTradeMAAnalysis(
   };
 }
 
-function getAutoTradeDirection(
-  analysis: ReturnType<typeof getAutoTradeMAAnalysis>
-): AutoTradeDirection {
-  const { ma7, ma25, ma99 } = analysis;
-
-  if (!ma7 || !ma25) {
-    return "NEUTRAL";
-  }
-
-  if (
-    ma7.current > ma25.current &&
-    ma7.projected > ma25.projected &&
-    ma7.projectedSlope > 0 &&
-    (!ma99 || ma25.current >= ma99.current)
-  ) {
-    return "BULLISH";
-  }
-
-  if (
-    ma7.current < ma25.current &&
-    ma7.projected < ma25.projected &&
-    ma7.projectedSlope < 0 &&
-    (!ma99 || ma25.current <= ma99.current)
-  ) {
-    return "BEARISH";
-  }
-
-  return "NEUTRAL";
-}
-
 // ============================================================
 // DAILY VOLATILITY
 // ============================================================
@@ -255,155 +214,6 @@ function getAverageDailyRange(
   }
 
   return totalRange / period;
-}
-
-// ============================================================
-// SUPPORT AND RESISTANCE REACTIONS
-// ============================================================
-
-function getStructuralReaction(
-  previous: AutoTradeCandle,
-  latest: AutoTradeCandle,
-  supportLevels: AutoTradeZone[],
-  resistanceLevels: AutoTradeZone[],
-  tolerance: number
-): {
-  setup: AutoTradeSetup;
-  zone: AutoTradeZone;
-} | null {
-  const bullishCandle =
-    latest.close > latest.open &&
-    latest.close > previous.close;
-
-  const bearishCandle =
-    latest.close < latest.open &&
-    latest.close < previous.close;
-
-  const breakout = resistanceLevels
-    .filter(
-      (zone) =>
-        previous.close <= zone.high &&
-        latest.close > zone.high &&
-        bullishCandle
-    )
-    .sort((a, b) => b.high - a.high)[0];
-
-  if (breakout) {
-    return {
-      setup: "RESISTANCE_BREAKOUT",
-      zone: breakout,
-    };
-  }
-
-  const breakdown = supportLevels
-    .filter(
-      (zone) =>
-        previous.close >= zone.low &&
-        latest.close < zone.low &&
-        bearishCandle
-    )
-    .sort((a, b) => a.low - b.low)[0];
-
-  if (breakdown) {
-    return {
-      setup: "SUPPORT_BREAKDOWN",
-      zone: breakdown,
-    };
-  }
-
-  const bounce = supportLevels
-    .filter(
-      (zone) =>
-        previous.close >= zone.low &&
-        latest.low <= zone.high + tolerance &&
-        latest.low >= zone.low - tolerance &&
-        latest.close > zone.high &&
-        bullishCandle
-    )
-    .sort((a, b) => b.high - a.high)[0];
-
-  if (bounce) {
-    return {
-      setup: "SUPPORT_BOUNCE",
-      zone: bounce,
-    };
-  }
-
-  const rejection = resistanceLevels
-    .filter(
-      (zone) =>
-        previous.close <= zone.high &&
-        latest.high >= zone.low - tolerance &&
-        latest.high <= zone.high + tolerance &&
-        latest.close < zone.low &&
-        bearishCandle
-    )
-    .sort((a, b) => a.low - b.low)[0];
-
-  if (rejection) {
-    return {
-      setup: "RESISTANCE_REJECTION",
-      zone: rejection,
-    };
-  }
-
-  return null;
-}
-
-// ============================================================
-// HIGHER TIMEFRAME STRUCTURAL CONTEXT
-// ============================================================
-
-function hasHigherTimeframeZone(
-  zone: AutoTradeZone,
-  higherZones: AutoTradeZone[],
-  tolerance: number
-): boolean {
-  return higherZones.some(
-    (level) =>
-      zone.low <= level.high + tolerance &&
-      zone.high >= level.low - tolerance
-  );
-}
-
-// ============================================================
-// SCANNER COMPATIBILITY
-// ============================================================
-
-export function getAutoTradeEntryQuality(
-  market: any,
-  currentPrice: number
-): "EXCELLENT" | "GOOD" | "NEUTRAL" | "POOR" {
-  const support = market?.nearestSupport;
-  const resistance = market?.nearestResistance;
-
-  const tolerance = currentPrice * 0.003;
-
-  const nearSupport =
-    support &&
-    currentPrice >= support.low - tolerance &&
-    currentPrice <= support.high + tolerance;
-
-  const nearResistance =
-    resistance &&
-    currentPrice >= resistance.low - tolerance &&
-    currentPrice <= resistance.high + tolerance;
-
-  if (
-    (market?.direction === "BULLISH" && nearSupport) ||
-    (market?.direction === "BEARISH" && nearResistance)
-  ) {
-    return "EXCELLENT";
-  }
-
-  if (
-    market?.direction === "BULLISH" ||
-    market?.direction === "BEARISH"
-  ) {
-    return "GOOD";
-  }
-
-  return "NEUTRAL";
 }
 
 // ============================================================
@@ -436,8 +246,153 @@ function buildNoTradeDecision(
 }
 
 // ============================================================
-// AUTOTRADE V2 DECISION
+// AUTOTRADE V3 - GRAVITY STRATEGY
 // ============================================================
+
+type GravityLevel = {
+  name: string;
+  price: number;
+};
+
+function getGravityLevels(
+  timeframe: AutoTradeTimeframe,
+  name: string,
+  price: number
+): GravityLevel[] {
+  const analysis = getAutoTradeMAAnalysis(
+    timeframe.candles,
+    price
+  );
+
+  return [analysis.ma7, analysis.ma25, analysis.ma99]
+    .flatMap((ma) =>
+      ma && Number.isFinite(ma.current) && ma.current > 0
+        ? [{
+            name: `${name} MA${ma.period}`,
+            price: ma.current,
+          }]
+        : []
+    );
+}
+
+function findGravityShape(
+  candles: AutoTradeCandle[],
+  direction: number,
+  averageRange: number
+) {
+  const last = candles.length - 1;
+
+  if (last < 8) return null;
+
+  // Normalize bullish and bearish shapes.
+  const value = (index: number) =>
+    direction * candles[index].close;
+
+  // Ignore small fluctuations relative to market volatility.
+  const noise = averageRange * 0.5;
+
+  // Confirm recovery using completed candles.
+  if (
+    value(last) <= value(last - 1) ||
+    value(last - 1) <= value(last - 2)
+  ) {
+    return null;
+  }
+
+  // Discover the actual turning point.
+  let pivot = last;
+
+  for (let i = last - 1; i >= 0; i--) {
+    if (value(i) < value(pivot)) {
+      pivot = i;
+    } else if (value(i) - value(pivot) >= noise) {
+      break;
+    }
+  }
+
+  if (
+    last - pivot < 2 ||
+    value(last) - value(pivot) < noise
+  ) {
+    return null;
+  }
+
+  // Discover where the preceding directional swing began.
+  let swingStart = pivot;
+
+  for (let i = pivot - 1; i >= 0; i--) {
+    if (value(i) > value(swingStart)) {
+      swingStart = i;
+    } else if (value(swingStart) - value(i) >= noise) {
+      break;
+    }
+  }
+
+  if (pivot - swingStart < 2) {
+    return null;
+  }
+
+  const middle = Math.floor((swingStart + pivot) / 2);
+
+  // Compare pressure during the first and second halves
+  // of the actual swing, regardless of its duration.
+  const earlyPressure =
+    (value(swingStart) - value(middle)) /
+    (middle - swingStart);
+
+  const latePressure =
+    (value(middle) - value(pivot)) /
+    (pivot - middle);
+
+  if (
+    earlyPressure <= 0 ||
+    latePressure < 0 ||
+    latePressure > earlyPressure
+  ) {
+    return null;
+  }
+
+  const startMA = calculateAutoTradeMA(
+    candles.slice(0, swingStart + 1),
+    7,
+    candles[swingStart].close
+  );
+
+  const pivotMA = calculateAutoTradeMA(
+    candles.slice(0, pivot + 1),
+    7,
+    candles[pivot].close
+  );
+
+  if (!startMA || !pivotMA) {
+    return null;
+  }
+
+  const initialDistance =
+    direction *
+    (startMA.current - candles[swingStart].close);
+
+  const extendedDistance =
+    direction *
+    (pivotMA.current - candles[pivot].close);
+
+  // Price became extended while directional pressure weakened.
+  if (
+    extendedDistance < averageRange ||
+    extendedDistance <= initialDistance
+  ) {
+    return null;
+  }
+
+  const swing = candles.slice(swingStart);
+
+  return {
+    extreme:
+      direction === 1
+        ? Math.min(...swing.map((c) => c.low))
+        : Math.max(...swing.map((c) => c.high)),
+  };
+}
 
 export function buildGabyAutoTradeDecision(
   market: GabyAutoTradeMarketInput
@@ -449,342 +404,272 @@ export function buildGabyAutoTradeDecision(
     !weekly ||
     !monthly ||
     !Number.isFinite(price) ||
-    price <= 0
-  ) {
-    return buildNoTradeDecision(
-      "Daily, weekly and monthly market data required."
-    );
-  }
-
-  if (
+    price <= 0 ||
     daily.candles.length < 99 ||
     weekly.candles.length < 25 ||
     monthly.candles.length < 25
   ) {
     return buildNoTradeDecision(
-      "Insufficient higher timeframe candle history."
+      "Insufficient gravity context."
     );
   }
 
-  const latest =
-    daily.candles[daily.candles.length - 1];
+  const latest = daily.candles[daily.candles.length - 1];
+  const previous = daily.candles[daily.candles.length - 2];
 
-  const previous =
-    daily.candles[daily.candles.length - 2];
+  const averageRange = getAverageDailyRange(
+    daily.candles.slice(0, -1)
+  );
 
-  const averageRange =
-    getAverageDailyRange(
-      daily.candles.slice(0, -1)
-    );
-
-  if (averageRange <= 0) {
+  if (!Number.isFinite(averageRange) || averageRange <= 0) {
     return buildNoTradeDecision(
-      "Unable to calculate daily volatility."
+      "Daily price range unavailable."
     );
   }
 
   const tolerance = averageRange * 0.15;
 
-  const supportLevels = [
+  const dailyLevels = getGravityLevels(daily, "Daily", price);
+  const weeklyLevels = getGravityLevels(weekly, "Weekly", price);
+  const monthlyLevels = getGravityLevels(monthly, "Monthly", price);
+
+  const movingAverages = [
+    ...dailyLevels,
+    ...weeklyLevels,
+    ...monthlyLevels,
+  ];
+
+  const support = [
     ...daily.supportLevels,
     ...weekly.supportLevels,
     ...monthly.supportLevels,
   ];
 
-  const resistanceLevels = [
+  const resistance = [
     ...daily.resistanceLevels,
     ...weekly.resistanceLevels,
     ...monthly.resistanceLevels,
   ];
 
-  const reaction = getStructuralReaction(
-    previous,
-    latest,
-    supportLevels,
-    resistanceLevels,
-    tolerance
-  );
+  const nearestMA = (levels: GravityLevel[]) =>
+    [...levels].sort(
+      (a, b) =>
+        Math.abs(a.price - price) -
+        Math.abs(b.price - price)
+    )[0];
 
-  if (!reaction) {
+  const monthlyGravity = nearestMA(monthlyLevels);
+  const weeklyGravity = nearestMA(weeklyLevels);
+
+  const higherGravity =
+    monthlyGravity &&
+    Math.abs(monthlyGravity.price - price) > tolerance
+      ? monthlyGravity
+      : weeklyGravity;
+
+  const gravityContext = [
+    monthlyGravity,
+    weeklyGravity,
+  ]
+    .filter((level): level is GravityLevel => Boolean(level))
+    .map((level) =>
+      `${level.name}: ${(
+        (level.price - price) / price * 100
+      ).toFixed(2)}%`
+    )
+    .join(", ");
+
+  // The completed daily candle determines timing.
+  const direction =
+    latest.close > previous.close &&
+    latest.close > latest.open
+      ? 1
+      : latest.close < previous.close &&
+        latest.close < latest.open
+        ? -1
+        : 0;
+
+  if (direction === 0) {
     return buildNoTradeDecision(
-      "No confirmed daily support or resistance reaction."
+      "Waiting for a clear daily price reaction."
     );
   }
 
-  const dailyMA =
-    getAutoTradeMAAnalysis(daily.candles, price);
-
-  const weeklyMA =
-    getAutoTradeMAAnalysis(weekly.candles, price);
-
-  const monthlyMA =
-    getAutoTradeMAAnalysis(monthly.candles, price);
-
-  const dailyDirection =
-    getAutoTradeDirection(dailyMA);
-
-  const weeklyDirection =
-    getAutoTradeDirection(weeklyMA);
-
-  const monthlyDirection =
-    getAutoTradeDirection(monthlyMA);
-
-  const isLong =
-    reaction.setup === "SUPPORT_BOUNCE" ||
-    reaction.setup === "RESISTANCE_BREAKOUT";
+  const isLong = direction === 1;
 
   const action: "LONG" | "SHORT" =
     isLong ? "LONG" : "SHORT";
 
-  const expectedDirection =
-    isLong ? "BULLISH" : "BEARISH";
+  // An MA and a horizontal zone can form one obstacle.
+  const reactionZones = isLong ? support : resistance;
 
-  const opposingDirection =
-    isLong ? "BEARISH" : "BULLISH";
+  const reactionMAs = [
+    ...getGravityLevels(
+      { ...daily, candles: daily.candles.slice(0, -1) },
+      "Daily",
+      previous.close
+    ),
+    ...weeklyLevels,
+    ...monthlyLevels,
+  ];
 
-  const higherTimeframeAlignment =
-    weeklyDirection === expectedDirection &&
-    monthlyDirection !== opposingDirection ||
-    monthlyDirection === expectedDirection &&
-    weeklyDirection !== opposingDirection;
+  const rejection = reactionZones.find((zone) =>
+    reactionMAs.some((ma) => {
+      const confluence =
+        ma.price >= zone.low - tolerance &&
+        ma.price <= zone.high + tolerance;
 
-  const counterTrend =
-    dailyDirection === opposingDirection ||
-    weeklyDirection === opposingDirection ||
-    monthlyDirection === opposingDirection;
+      if (!confluence) return false;
 
-  const ma7 = dailyMA.ma7;
-  const ma25 = dailyMA.ma25;
-  const ma99 = dailyMA.ma99;
+      const boundary = isLong
+        ? Math.max(zone.high, ma.price)
+        : Math.min(zone.low, ma.price);
 
-  if (!ma7 || !ma25 || !ma99) {
+      const touched =
+        latest.low <= zone.high + tolerance &&
+        latest.high >= zone.low - tolerance &&
+        latest.low <= ma.price + tolerance &&
+        latest.high >= ma.price - tolerance;
+
+      return (
+        touched &&
+        direction * (previous.close - boundary) >= 0 &&
+        direction * (latest.close - boundary) > 0 &&
+        direction * (price - boundary) > 0
+      );
+    })
+  );
+
+  const shape = findGravityShape(
+    daily.candles,
+    direction,
+    averageRange
+  );
+
+  if (!rejection && !shape) {
     return buildNoTradeDecision(
-      "Daily moving averages unavailable."
+      "Waiting for a gravity return or confirmed obstacle rejection."
     );
   }
 
-  // Prevent chasing price far beyond its moving averages.
+  const setup = rejection
+    ? "OBSTACLE_REJECTION"
+    : "GRAVITY_RETURN";
 
-  const overextended =
-    isLong
-      ? price - ma7.projected > averageRange * 2 &&
-        price > ma25.projected
-      : ma7.projected - price > averageRange * 2 &&
-        price < ma25.projected;
+  // Do not assume the first U-shape will break an obstacle.
+  const maTargets = movingAverages.filter(
+    (level) =>
+      direction * (level.price - latest.close) >= 0
+  );
 
-  if (overextended) {
+  if (!rejection && maTargets.length === 0) {
     return buildNoTradeDecision(
-      "Price is overextended from projected daily moving averages."
+      "No moving average destination remains."
     );
   }
 
-  // Countertrend trades require higher timeframe structure
-  // and evidence that price is recovering toward MA7.
+  const structuralTargets: GravityLevel[] = isLong
+    ? resistance
+        .filter((zone) => zone.high >= latest.close)
+        .map((zone) => ({
+          name: "Resistance",
+          price: Math.max(zone.low, latest.close),
+        }))
+    : support
+        .filter((zone) => zone.low <= latest.close)
+        .map((zone) => ({
+          name: "Support",
+          price: Math.min(zone.high, latest.close),
+        }));
 
-  if (counterTrend) {
-    const higherZones = isLong
-      ? [
-          ...weekly.supportLevels,
-          ...monthly.supportLevels,
-        ]
-      : [
-          ...weekly.resistanceLevels,
-          ...monthly.resistanceLevels,
-        ];
-
-    const structuralConfirmation =
-      hasHigherTimeframeZone(
-        reaction.zone,
-        higherZones,
-        tolerance
-      );
-
-    const validCounterTrendReaction =
-      isLong
-        ? reaction.setup === "SUPPORT_BOUNCE"
-        : reaction.setup === "RESISTANCE_REJECTION";
-
-    const previousDistance =
-      Math.abs(previous.close - ma7.current);
-
-    const currentDistance =
-      Math.abs(price - ma7.projected);
-
-    const recoveringTowardMA =
-      currentDistance < previousDistance;
-
-    if (
-      !structuralConfirmation ||
-      !validCounterTrendReaction ||
-      !recoveringTowardMA
-    ) {
-      return buildNoTradeDecision(
-        "Countertrend movement lacks structural or moving average confirmation."
-      );
-    }
-  } else {
-    if (
-      !higherTimeframeAlignment ||
-      dailyDirection !== expectedDirection
-    ) {
-      return buildNoTradeDecision(
-        "Daily movement lacks weekly or monthly confirmation."
-      );
-    }
-  }
-
-  // Ensure price has not invalidated the daily reaction.
+  const target = [
+    ...maTargets,
+    ...structuralTargets,
+  ].sort(
+    (a, b) => direction * (a.price - b.price)
+  )[0];
 
   if (
-    (isLong && price <= reaction.zone.high) ||
-    (!isLong && price >= reaction.zone.low)
+    !target ||
+    !Number.isFinite(target.price) ||
+    target.price <= 0 ||
+    direction * (target.price - price) <= 0 ||
+    direction * (target.price - latest.close) <= 0
   ) {
     return buildNoTradeDecision(
-      "Price no longer confirms the daily structural reaction."
+      "Price has already reached the next obstacle."
     );
   }
 
-  // Stop loss beyond the structural invalidation level.
+  const extreme = rejection
+    ? isLong
+      ? Math.min(latest.low, rejection.low)
+      : Math.max(latest.high, rejection.high)
+    : shape!.extreme;
 
-  const stopBuffer = averageRange * 0.15;
+  const stopLoss = extreme - direction * tolerance;
+  const takeProfit = target.price;
 
-  const stopLoss = isLong
-    ? Math.min(reaction.zone.low, latest.low) -
-      stopBuffer
-    : Math.max(reaction.zone.high, latest.high) +
-      stopBuffer;
+  const risk = direction * (price - stopLoss);
+  const reward = direction * (takeProfit - price);
 
   if (
+    !Number.isFinite(risk) ||
+    !Number.isFinite(reward) ||
     stopLoss <= 0 ||
-    (isLong && stopLoss >= price) ||
-    (!isLong && stopLoss <= price)
+    risk <= 0 ||
+    reward <= 0
   ) {
     return buildNoTradeDecision(
-      "Invalid structural stop loss."
+      "Gravity setup is no longer valid."
     );
   }
-
-  // Use the nearest opposing structural level.
-  // Do not skip nearby obstacles to force reward-to-risk.
-
-  const targetCandidates = isLong
-    ? resistanceLevels
-        .filter((zone) => zone.high > price)
-        .map((zone) => Math.max(price, zone.low))
-    : supportLevels
-        .filter((zone) => zone.low < price)
-        .map((zone) => Math.min(price, zone.high));
-
-  // Moving averages can become dynamic resistance
-  // or support, particularly during countertrend trades.
-
-  const movingAverageTargets = [
-    dailyMA.ma7,
-    dailyMA.ma25,
-    dailyMA.ma99,
-    weeklyMA.ma7,
-    weeklyMA.ma25,
-    weeklyMA.ma99,
-    monthlyMA.ma7,
-    monthlyMA.ma25,
-    monthlyMA.ma99,
-  ]
-    .filter((ma) => ma !== null)
-    .map((ma) => ma!.projected)
-    .filter(
-      (level) =>
-        isLong ? level > price : level < price
-    );
-
-  if (counterTrend) {
-    targetCandidates.push(...movingAverageTargets);
-  }
-
-  const takeProfit = isLong
-    ? targetCandidates.sort((a, b) => a - b)[0]
-    : targetCandidates.sort((a, b) => b - a)[0];
-
-  if (
-    takeProfit === undefined ||
-    takeProfit <= 0
-  ) {
-    return buildNoTradeDecision(
-      "No valid structural take profit available."
-    );
-  }
-
-  const risk = Math.abs(price - stopLoss);
-
-  const reward = isLong
-    ? takeProfit - price
-    : price - takeProfit;
 
   const riskRewardRatio = reward / risk;
 
   if (
-    reward <= 0 ||
     riskRewardRatio <
-      GABY_AUTO_TRADE_CONFIG.minRiskRewardRatio
+    GABY_AUTO_TRADE_CONFIG.minRiskRewardRatio
   ) {
     return buildNoTradeDecision(
-      "Insufficient reward before the next structural obstacle."
+      "Insufficient room before the next obstacle."
     );
   }
 
-  const tradeContext = counterTrend
-    ? isLong
-      ? "BULLISH_RECOVERY"
-      : "BEARISH_CORRECTION"
-    : isLong
-    ? "BULLISH_CONTINUATION"
-    : "BEARISH_CONTINUATION";
+  const higherTimeframeAlignment =
+    higherGravity
+      ? direction * (higherGravity.price - price) > 0
+      : null;
 
-  console.log("GABY AUTO TRADE V2:", {
+  const reason =
+    `${setup}: ${isLong ? "Bullish" : "Bearish"} reaction. ` +
+    `Next obstacle: ${target.name}. ${gravityContext}.`;
+
+  console.log("GABY AUTO TRADE V3:", {
     symbol: market.symbol,
+    setup,
     action,
-    setup: reaction.setup,
-    tradeContext,
-
-    dailyDirection,
-    weeklyDirection,
-    monthlyDirection,
-
-    dailyMA,
-    weeklyMA,
-    monthlyMA,
-
-    averageRange,
-    entryPrice: price,
+    gravityContext,
+    target: target.name,
     stopLoss,
     takeProfit,
     riskRewardRatio,
   });
 
   return {
+    ...buildNoTradeDecision(reason),
     action,
 
-    confidence:
-      counterTrend ? 75 : 90,
+    // Compatibility field, not a probability estimate.
+    confidence: 0,
 
-    higherTimeframeTrend:
-      `Weekly: ${weeklyDirection}, Monthly: ${monthlyDirection}`,
-
+    higherTimeframeTrend: gravityContext,
     higherTimeframeAlignment,
 
     entryPrice: price,
     stopLoss,
     takeProfit,
-
-    potentialGrossProfit: null,
-    potentialNetProfit: null,
-    potentialLoss: null,
-
     riskRewardRatio,
-
-    riskPercent: null,
-
-    reason:
-      `${tradeContext}: ${reaction.setup} confirmed on the daily chart with weekly and monthly structural context.`,
   };
 }
 

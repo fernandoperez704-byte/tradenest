@@ -35,6 +35,14 @@ export default function AutoTradeAdminPage() {
     );
   }
 
+  if (benchmark.error) {
+    return (
+      <main className="min-h-screen bg-[#050816] p-6 text-red-400">
+        {benchmark.error}
+      </main>
+    );
+  }
+
   const pnlColor =
     benchmark.netPnl > 0
       ? "text-emerald-400"
@@ -54,7 +62,7 @@ const autoTradeRunning =
   return (
     <main className="min-h-screen bg-[#050816] p-4 text-white sm:p-6">
       <div className="mx-auto max-w-5xl">
-        <h1 className="text-2xl font-bold">Auto Trade Benchmark</h1>
+        <h1 className="text-2xl font-bold">Auto Trade Benchmark - Gravity V3</h1>
 
 <p className="mt-1 text-sm text-zinc-400">
   Internal TradeNestX performance monitor
@@ -181,6 +189,13 @@ const autoTradeRunning =
 
         <div className="mt-6 rounded-xl border border-white/10 bg-white/5 p-4">
           <h2 className="font-bold">Current Position</h2>
+
+          {benchmark.openTrade &&
+            benchmark.openTrade.strategyVersion !== benchmark.strategyVersion && (
+              <p className="mt-2 text-sm text-amber-400">
+                Previous strategy position remains under monitoring.
+              </p>
+            )}
 
           {benchmark.openTrade ? (
             <div className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">

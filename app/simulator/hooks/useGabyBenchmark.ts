@@ -5,15 +5,18 @@ import {
   collection,
   doc,
   onSnapshot,
-  orderBy,
+  or,
+  where,
   query,
 } from "firebase/firestore";
 import { db } from "../../firebase";
 
 const STARTING_BALANCE = 10_000;
+const STRATEGY_VERSION = "v3";
 
 type BenchmarkTrade = {
   id: string;
+  strategyVersion?: string;
   status?: string;
   side?: "LONG" | "SHORT";
   symbol?: string;
@@ -32,6 +35,7 @@ type BenchmarkTrade = {
 export function useGabyBenchmark() {
   const [trades, setTrades] = useState<BenchmarkTrade[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
 const [autoTradeStatus, setAutoTradeStatus] = useState<{
   lastCheck: Date | null;
@@ -46,23 +50,31 @@ const [autoTradeStatus, setAutoTradeStatus] = useState<{
   useEffect(() => {
     const tradesQuery = query(
       collection(db, "gabyAutoTrades"),
-      orderBy("openedAt", "desc")
+      or(
+        where("strategyVersion", "==", STRATEGY_VERSION),
+        where("status", "==", "OPEN")
+      )
     );
 
     const unsubscribe = onSnapshot(
       tradesQuery,
       (snapshot) => {
-        setTrades(
-          snapshot.docs.map((doc) => ({
-            id: doc.id,
-            ...doc.data(),
-          })) as BenchmarkTrade[]
+        const records = snapshot.docs.map((doc) => ({
+          id: doc.id,
+          ...doc.data(),
+        })) as BenchmarkTrade[];
+
+        records.sort((a, b) =>
+          (b.openedAt ?? "").localeCompare(a.openedAt ?? "")
         );
 
+        setTrades(records);
+        setError(null);
         setLoading(false);
       },
       (error) => {
         console.error("Failed to load Gaby benchmark:", error);
+        setError("Unable to load benchmark data.");
         setLoading(false);
       }
     );
@@ -87,7 +99,9 @@ useEffect(() => {
 }, []);
 
   const closedTrades = trades.filter(
-    (trade) => trade.status === "CLOSED"
+    (trade) =>
+      trade.status === "CLOSED" &&
+      trade.strategyVersion === STRATEGY_VERSION
   );
 
   const openTrade =
@@ -120,6 +134,8 @@ const lastTrade =
 
   return {
     loading,
+    error,
+    strategyVersion: STRATEGY_VERSION,
 
     startingBalance: STARTING_BALANCE,
     currentBalance,

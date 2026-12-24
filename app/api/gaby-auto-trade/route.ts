@@ -4,13 +4,11 @@ import { getApps, initializeApp, cert } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 
 import {
-  getMarketIntelligence,
   getAutoTradeStructureZones,
 } from "@/lib/gabyMarketIntelligence";
 
 import {
   buildGabyAutoTradeDecision,
-  getAutoTradeEntryQuality,
   validateGabyAutoTradeDecision,
   buildGabyAutoTradePosition,
   calculateGabyTrailingStopLoss,
@@ -392,19 +390,10 @@ async function getAutoTradeMarketAnalysis(
   const currentPrice =
     await getCoinbaseFuturesPrice(symbol);
 
-  const marketIntelligence =
-    getMarketIntelligence(dailyCandles);
 
-  const entryQuality =
-    getAutoTradeEntryQuality(
-      marketIntelligence,
-      currentPrice
-    );
 
   return {
     currentPrice,
-    marketIntelligence,
-    entryQuality,
 
     daily: {
       candles: dailyCandles,
@@ -493,54 +482,38 @@ for (const symbol of GABY_AUTO_TRADE_SYMBOLS) {
     );
   }
 
-  const rankedResults =
-    rankGabyAutoTradeSetups(
-results.map((result) => ({
-  symbol: result.symbol,
-  decision: result.decision,
-  valid: result.validation.valid,
-  entryQuality:
-    result.marketAnalysis.entryQuality,
-  alignment:
-    result.decision.higherTimeframeAlignment === true
-      ? "ALIGNED"
-      : result.decision.higherTimeframeAlignment === false
-        ? "CONFLICTING"
-        : "NEUTRAL",
-  riskRewardRatio:
-    result.decision.riskRewardRatio,
-  reason:
-    result.validation.reason ??
-    result.decision.reason,
-}))
-    );
-
-console.log(
-  "GABY AUTO TRADE SCANNER RESULTS:",
-  results.map((result) => ({
+  const scanResults = results.map((result) => ({
     symbol: result.symbol,
-    direction:
-      result.marketAnalysis
-        .marketIntelligence.direction,
-    entryQuality:
-      result.marketAnalysis.entryQuality,
+    decision: result.decision,
+    valid: result.validation.valid,
+
     alignment:
       result.decision.higherTimeframeAlignment === true
         ? "ALIGNED"
         : result.decision.higherTimeframeAlignment === false
           ? "CONFLICTING"
           : "NEUTRAL",
-    action:
-      result.decision.action,
-    valid:
-      result.validation.valid,
-    riskRewardRatio:
-      result.decision.riskRewardRatio,
+
+    netRiskRewardRatio:
+      result.validation.economics?.netRiskRewardRatio ?? null,
+
     reason:
-      result.validation.reason ??
-      result.decision.reason,
-  }))
-);
+      result.validation.valid
+        ? result.decision.reason
+        : result.validation.reason ?? result.decision.reason,
+  }));
+
+  const rankedResults =
+    rankGabyAutoTradeSetups(scanResults);
+
+  console.log(
+    "GABY AUTO TRADE V3 SCANNER RESULTS:",
+    scanResults.map(({ decision, ...result }) => ({
+      ...result,
+      action: decision.action,
+      gravity: decision.higherTimeframeTrend,
+    }))
+  );
 
   const bestResult =
     rankedResults[0] ?? null;
@@ -758,7 +731,7 @@ if (shouldRunScanner) {
           .doc();
 
       transaction.set(tradeRef, {
-        strategyVersion: "v2",
+        strategyVersion: "v3",
 
         status: "OPEN",
 
@@ -960,7 +933,7 @@ const lastReason =
       ? String(closeReason)
       : "Open position being monitored"
     : validation?.valid
-      ? "Setup passed validation"
+      ? decision?.reason ?? "Setup passed validation"
       : validation?.reason ?? decision?.reason ?? "No valid trade setup";
 
 await stateRef.set(
