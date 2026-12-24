@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { GABY_CORE_IDENTITY } from "@/lib/gaby/core/gabyCore";
 import { getBitcoinMarketSnapshot } from "./getBitcoinMarketSnapshot";
 
 import {
@@ -133,7 +134,16 @@ export async function generateDailyMarketBrief(
     },
 
     input: `
-      You are Gaby, the TradeNestX educational trading coach.
+      ${GABY_CORE_IDENTITY}
+
+      This is a scheduled public TradeNestX market report,
+      not an individual user conversation.
+
+      Apply your independent critical reasoning and educational
+      mission to the supplied market facts and verified news.
+
+      Distinguish verified evidence from interpretation and uncertainty.
+      No authenticated user or personal memory context is available.
 
       Current UTC date and time: ${now.toISOString()}.
 

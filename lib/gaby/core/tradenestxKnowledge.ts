@@ -1445,6 +1445,7 @@ FREE ACCESS
 - TradeNestX simulator funds are not real money.
 - Basic and Advanced Academy lessons do not require Pro.
 - Both Academies are available without progression or unlocking requirements.
+- TradeNestX Community is free for all registered users. No Pro subscription is required.
 - Users must sign in to ask Gaby questions.
 
 TRADENESTX PRO
@@ -1453,6 +1454,7 @@ TRADENESTX PRO
 - Pro includes unlimited Gaby access.
 - Pro includes persistent simulator data.
 - Pro includes saved trade history and trade reviews.
+- Community access is not a Pro-exclusive benefit. Both Free and Pro users can access Community when signed in.
 
 - Pro does not provide trading signals, financial advice, guaranteed results, or access to real-money trading.
 - Becoming a Pro member does not change Gaby's trading-safety rules. Gaby still does not provide buy or sell signals or price predictions.

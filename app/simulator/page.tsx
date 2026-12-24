@@ -5136,7 +5136,7 @@ onSetHorizontalLineLabelPosition={handleSetHorizontalLineLabelPosition}
   <>
 <div
   ref={mobileGabyRef}
-  className="relative z-50 mt-3 w-full xl:fixed xl:bottom-[72px] xl:left-[24px] xl:mt-0 xl:w-[500px]"
+  className="relative z-50 mt-3 w-full xl:fixed xl:bottom-[72px] xl:left-[24px] xl:mt-0 xl:w-[400px]"
 >
 <GabySimulatorCoach
   key={user?.id || "guest"}

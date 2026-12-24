@@ -1,6 +1,10 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
+import {
+  loadTraderReviewSnapshot,
+  advanceTradeReviewRevision,
+} from "@/lib/traderDevelopment/reviewSnapshot";
 import { isPaidUser } from "@/lib/subscription";
 
 export async function POST(req: Request) {
@@ -37,9 +41,10 @@ export async function POST(req: Request) {
     }
 
     if (body.action === "GET_REVIEWS") {
-      const snapshot = await reviewsRef
-        .where("userId", "==", userId)
-        .get();
+      const snapshot = await loadTraderReviewSnapshot(
+        userId,
+        "SIMULATOR"
+      );
 
       return NextResponse.json({
         reviews: snapshot.docs.map((doc) => ({
@@ -105,7 +110,10 @@ export async function POST(req: Request) {
           .map((field) => [field, review[field]])
       );
 
-      const savedReview = await reviewsRef.add({
+      const savedReview = reviewsRef.doc();
+      const batch = adminDb.batch();
+
+      batch.set(savedReview, {
         ...reviewData,
         userId,
         userName: trader.firstName || "Trader",
@@ -114,6 +122,10 @@ export async function POST(req: Request) {
             ? new Date().toISOString()
             : new Date(),
       });
+
+      advanceTradeReviewRevision(batch, userId);
+
+      await batch.commit();
 
       return NextResponse.json({
         success: true,
@@ -155,6 +167,7 @@ export async function POST(req: Request) {
           });
         });
 
+        advanceTradeReviewRevision(batch, userId);
         await batch.commit();
       }
 

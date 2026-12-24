@@ -497,6 +497,7 @@ export default function HomePage() {
           <p><span className="mr-2 text-cyan-400">✓</span> Trading Simulator</p>
           <p><span className="mr-2 text-cyan-400">✓</span> 5 Gaby questions</p>
           <p><span className="mr-2 text-cyan-400">✓</span> Gaby Support</p>
+          <p><span className="mr-2 text-cyan-400">✓</span> Community access</p>
         </div>
 
         <Link
@@ -531,7 +532,6 @@ export default function HomePage() {
           <p><span className="mr-2 text-cyan-400">✓</span> Trade history</p>
           <p><span className="mr-2 text-cyan-400">✓</span> Trade reviews</p>
           <p><span className="mr-2 text-cyan-400">✓</span> Trader Development Reports</p>
-          <p><span className="mr-2 text-cyan-400">✓</span> Community access</p>
         </div>
 
         <button

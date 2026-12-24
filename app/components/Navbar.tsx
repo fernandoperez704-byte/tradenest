@@ -175,17 +175,6 @@ openSignIn({
             </Link>
 
 <Link
-  href="/support"
-  
-  className={`flex h-10 items-center rounded-xl border px-4 text-[15px] font-bold transition-all duration-200 hover:-translate-y-[1px] xl:px-5 ${
-    pathname === "/support"
-      ? "border-cyan-500/40 bg-cyan-500/10 text-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.12)]"
-      : "border-zinc-800 bg-[#18181b] text-zinc-200 hover:border-cyan-500/40 hover:text-cyan-400"
-  }`}
->
-  Support
-</Link>
-<Link
   href="/community"
   onClick={(event) => handleProtectedLink(event, "/community")}
   className={`flex h-10 items-center rounded-xl border px-4 text-[15px] font-bold transition-all duration-200 hover:-translate-y-[1px] xl:px-5 ${
@@ -195,6 +184,17 @@ openSignIn({
   }`}
 >
   Community
+</Link>
+<Link
+  href="/support"
+  
+  className={`flex h-10 items-center rounded-xl border px-4 text-[15px] font-bold transition-all duration-200 hover:-translate-y-[1px] xl:px-5 ${
+    pathname === "/support"
+      ? "border-cyan-500/40 bg-cyan-500/10 text-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.12)]"
+      : "border-zinc-800 bg-[#18181b] text-zinc-200 hover:border-cyan-500/40 hover:text-cyan-400"
+  }`}
+>
+  Support
 </Link>
           </div>
         </div>
@@ -312,6 +312,11 @@ openSignIn({
     requiresSignIn: false,
   },
   {
+    label: "Community",
+    href: "/community",
+    requiresSignIn: true,
+  },
+  {
     label: "Support",
     href: "/support",
     requiresSignIn: false,
@@ -347,21 +352,6 @@ openSignIn({
   );
 })}
 
-<Link
-  href="/community"
-  onClick={(event) => {
-    handleProtectedLink(event, "/community");
-    setMobileMenuOpen(false);
-  }}
-  className={`mb-2 flex h-14 items-center justify-between rounded-xl px-4 text-lg font-bold transition-all ${
-    pathname === "/community"
-      ? "border border-cyan-400/30 bg-cyan-500/10 text-cyan-400"
-      : "border border-transparent text-zinc-200 hover:border-white/10 hover:bg-white/5 hover:text-white"
-  }`}
->
-  <span>Community</span>
-  <span className="text-xl text-zinc-500">›</span>
-</Link>
       </div>
 
       {/* Account section */}

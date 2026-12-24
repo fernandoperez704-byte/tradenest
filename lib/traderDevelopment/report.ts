@@ -1,4 +1,4 @@
-import { adminDb } from "@/lib/firebaseAdmin";
+import { loadTraderReviewSnapshot } from "./reviewSnapshot";
 import { buildTraderProgress } from "@/lib/traderProgress/overview";
 import { buildTraderProfile } from "@/lib/traderProfile/overview";
 import { buildTraderDevelopment } from "./overview";
@@ -37,12 +37,7 @@ function getCreatedTime(
     : 0;
 }
 
-export async function loadTraderReviewSnapshot(userId: string) {
-  return adminDb
-    .collection("tradeReviews")
-    .where("userId", "==", userId)
-    .get();
-}
+export { loadTraderReviewSnapshot };
 
 export async function buildTraderDevelopmentReport(
   userId: string,

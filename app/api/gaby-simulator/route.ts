@@ -1,4 +1,10 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
+import { isPaidUser } from "@/lib/subscription";
+import {
+  classifyGabyTopic,
+  OFF_TOPIC_REDIRECT,
+  getGabyWebsiteLesson,
+} from "@/lib/gaby/core/gabyAccessPolicy";
 import { isCommunityFounder } from "@/lib/community/communityIdentity";
 import {
   deferGabyContext,
@@ -18,6 +24,7 @@ import { getGabyLongTermMemory } from "@/lib/gaby/memory/gabyMemoryStorage";
 import {
   converseWithGaby,
   converseWithSimulatorGaby,
+  converseWithWebsiteGaby,
   type GabyConversationMessage,
 } from "@/lib/gaby/core/gabyIntelligence";
 
@@ -42,14 +49,19 @@ import type {
   GabyDrawingColor,
 } from "@/app/simulator/types/gabyChartHighlight";
 
-async function getSavedConversations(userId: string) {
+async function getSavedConversations(userId: string, limit: number) {
   const snapshot = await adminDb
     .collection("gabyConversationHistory")
     .doc(userId)
     .collection("conversations")
     .orderBy("createdAt", "desc")
-    .limit(50)
+    .limit(limit)
     .get();
+
+  console.log("[Gaby Saved Conversations]", {
+    requestedCount: limit,
+    returnedDocuments: snapshot.size,
+  });
 
   return snapshot.docs.map((doc) => {
     const data = doc.data();
@@ -62,6 +74,24 @@ async function getSavedConversations(userId: string) {
         data.createdAt?.toDate?.()?.toISOString() ?? null,
     };
   });
+}
+
+function deferSavedConversations(userId: string) {
+  const pending = new Map<
+    number,
+    ReturnType<typeof getSavedConversations>
+  >();
+
+  return (limit: number) => {
+    let request = pending.get(limit);
+
+    if (!request) {
+      request = getSavedConversations(userId, limit);
+      pending.set(limit, request);
+    }
+
+    return request;
+  };
 }
 
 function getReviewedTrades(
@@ -943,11 +973,42 @@ export async function POST(req: Request) {
       );
     }
 
+    const websitePage =
+      body.context === "SUPPORT"
+        ? "SUPPORT"
+        : body.context === "LEARN"
+          ? "LEARN"
+          : null;
+
     if (
-      !Array.isArray(body.messages) ||
-      body.messages.length === 0 ||
-      body.messages.length > 30 ||
-      !body.messages.every(
+      websitePage &&
+      (
+        body.marketContext !== undefined ||
+        body.positionContext !== undefined ||
+        body.traderDevelopmentContext !== undefined ||
+        body.infoPanelContext !== undefined
+      )
+    ) {
+      return Response.json(
+        { error: "Invalid website context" },
+        { status: 400 }
+      );
+    }
+
+    const inputMessages = websitePage
+      ? [
+          ...(Array.isArray(body.conversationHistory)
+            ? body.conversationHistory.slice(-10)
+            : []),
+          { role: "user", content: body.message },
+        ]
+      : body.messages;
+
+    if (
+      !Array.isArray(inputMessages) ||
+      inputMessages.length === 0 ||
+      inputMessages.length > 30 ||
+      !inputMessages.every(
         (message: GabyConversationMessage) =>
           message &&
           (message.role === "user" ||
@@ -956,7 +1017,7 @@ export async function POST(req: Request) {
           message.content.trim().length > 0 &&
           message.content.length <= 8000
       ) ||
-      body.messages[body.messages.length - 1].role !== "user"
+      inputMessages[inputMessages.length - 1].role !== "user"
     ) {
       return Response.json(
         { error: "Invalid conversation" },
@@ -965,7 +1026,7 @@ export async function POST(req: Request) {
     }
 
     const messages: GabyConversationMessage[] =
-      body.messages.map(
+      inputMessages.map(
         (message: GabyConversationMessage) => ({
           role: message.role,
           content: message.content,
@@ -1298,7 +1359,23 @@ export async function POST(req: Request) {
 
     const now = new Date();
 
-    const usage = await reserveGabyQuestion(userId);
+    const websiteTopic = websitePage
+      ? await classifyGabyTopic(
+          messages[messages.length - 1].content,
+          messages.slice(0, -1)
+        )
+      : null;
+
+    if (websiteTopic === "OFF_TOPIC") {
+      return Response.json({ answer: OFF_TOPIC_REDIRECT });
+    }
+
+    const freeSupport =
+      websitePage === "SUPPORT" && websiteTopic === "SUPPORT";
+
+    const usage = freeSupport
+      ? { allowed: true, isPaid: await isPaidUser(userId) }
+      : await reserveGabyQuestion(userId);
 
     if (!usage.allowed) {
       return Response.json({
@@ -1308,7 +1385,7 @@ export async function POST(req: Request) {
       });
     }
 
-    if (!usage.isPaid) {
+    if (!freeSupport && !usage.isPaid) {
       reservedFreeQuestionUserId = userId;
     }
 
@@ -1353,7 +1430,7 @@ export async function POST(req: Request) {
       reviews: null,
     };
 
-    const existingMemory = paidUser
+    const existingMemory = paidUser && websitePage !== "SUPPORT"
       ? await getGabyLongTermMemory(userId).catch((error) => {
           console.error("Gaby memory retrieval failed:", error);
           return null;
@@ -1379,9 +1456,7 @@ export async function POST(req: Request) {
 
       ...(paidUser
         ? {
-            SAVED_CONVERSATIONS: deferGabyContext(
-              () => getSavedConversations(userId)
-            ),
+            SAVED_CONVERSATIONS: deferSavedConversations(userId),
 
             PERSONALIZED_TRADE_REVIEWS: deferGabyContext(async () => {
               retrieved.reviews = getReviewedTrades(
@@ -1389,10 +1464,12 @@ export async function POST(req: Request) {
 );
 
               return {
-                ...(retrieved.reviews ?? {}),
+                totalReviewedTrades:
+                  retrieved.reviews.totalReviewedTrades,
 
-                personalizedReviewFacts:
-                  body.traderDevelopmentContext?.personalizedReviewFacts ?? null,
+                recentReviews: retrieved.reviews.recentReviews.map(
+                  ({ engine: _engine, ...facts }) => facts
+                ),
               };
             }),
 
@@ -1446,7 +1523,7 @@ export async function POST(req: Request) {
       localDateTime,
     };
 
-    if (!market) {
+    if (!market && !websitePage) {
       const answer = await converseWithGaby(
         messages,
         availableContext,
@@ -1462,22 +1539,51 @@ export async function POST(req: Request) {
     const memoryEnabled =
       paidUser &&
       existingMemory !== null &&
-      body.memoryProcessingEnabled === true &&
+      (
+        websitePage === "LEARN" ||
+        (!websitePage && body.memoryProcessingEnabled === true)
+      ) &&
       body.expectedUserId === userId;
 
-    console.log("[Gaby Info Panel State]", {
-      open: infoPanelState?.open ?? null,
-      type: infoPanelState?.type ?? null,
-    });
+    if (websitePage) {
+      console.log("[Gaby V2 Website]", {
+        page: websitePage,
+        memoryEnabled,
+        freeSupport,
+      });
+    } else {
+      console.log("[Gaby Info Panel State]", {
+        open: infoPanelState?.open ?? null,
+        type: infoPanelState?.type ?? null,
+      });
+    }
 
-    const result = await converseWithSimulatorGaby(
-      messages,
-      availableContext,
-      temporalContext,
-      memoryEnabled,
-      userContext,
-      infoPanelState
-    );
+    const result = websitePage
+      ? {
+          ...(await converseWithWebsiteGaby(
+            messages,
+            {
+              page: websitePage,
+              lesson: getGabyWebsiteLesson(websitePage, body.lesson),
+              memoryEnabled,
+            },
+            existingMemory
+              ? { LONG_TERM_MEMORY: existingMemory }
+              : undefined,
+            temporalContext,
+            userContext
+          )),
+          chartCommand: null,
+          panelCommand: null,
+        }
+      : await converseWithSimulatorGaby(
+          messages,
+          availableContext,
+          temporalContext,
+          memoryEnabled,
+          userContext,
+          infoPanelState
+        );
 
     let memoryAction = noMemory;
     let memoryProcessed = false;
@@ -1509,6 +1615,24 @@ export async function POST(req: Request) {
       }
     }
 
+    if (websitePage) {
+      let answer = result.answer;
+
+      if (memoryAction.explicitRequest === true) {
+        if (memoryAction.action === "ADD") {
+          answer += "\n\nI'll remember that.";
+        } else if (memoryAction.action === "UPDATE") {
+          answer += "\n\nI've updated what I remember.";
+        } else if (memoryAction.action === "REMOVE") {
+          answer += "\n\nI've removed that from my memory.";
+        }
+      }
+
+      reservedFreeQuestionUserId = null;
+
+      return Response.json({ answer });
+    }
+
     const chartCommand = validateChartCommand(
       result.chartCommand,
       market
@@ -1538,28 +1662,36 @@ export async function POST(req: Request) {
 
     const autoClosePanel =
       infoPanelState?.open === true &&
-      (
-        infoPanelState.type === "MARKET_INFO" ||
-        infoPanelState.type === "NEWS"
-      ) &&
-      (
-        requestedPanel == null ||
-        requestedPanelAction === "NONE"
-      );
+      !validatedPanelCommand;
 
     const panelCommand =
       validatedPanelCommand ??
       (autoClosePanel ? { action: "CLOSE" } : null);
 
+    const requestedPanelContent =
+      requestedPanel && typeof requestedPanel === "object"
+        ? ("content" in requestedPanel
+            ? requestedPanel.content ?? requestedPanel
+            : requestedPanel)
+        : null;
+
+    const requestedPanelType =
+      requestedPanelContent &&
+      typeof requestedPanelContent === "object" &&
+      "type" in requestedPanelContent &&
+      typeof requestedPanelContent.type === "string"
+        ? requestedPanelContent.type.slice(0, 60)
+        : null;
+
     console.log("[Gaby V2 Panel Command]", {
-      requested:
-        requestedPanel &&
-        typeof requestedPanel === "object" &&
-        "action" in requestedPanel
-          ? requestedPanel.action
-          : null,
+      requested: requestedPanelAction,
+      requestedType: requestedPanelType,
+      previousType: infoPanelState?.type ?? null,
       validated: panelCommand?.action ?? null,
-      autoClosed: autoClosePanel && !validatedPanelCommand,
+      rejected:
+        requestedPanelAction === "SHOW" &&
+        !validatedPanelCommand,
+      autoClosed: autoClosePanel,
       answerCharacters: result.answer.length,
     });
 

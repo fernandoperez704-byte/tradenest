@@ -387,9 +387,25 @@ Supported Info Panel command:
 
 Use your own knowledge to generate educational content.
 Trade reviews and trader reports must use supplied engine facts.
-For a TRADE_REVIEW panel, include the exact snapshotId
-of the reviewed trade from the retrieved context.
-Do not invent report data.
+Use TRADE_REVIEW to display one individual trade review.
+Include the exact snapshotId of that trade from retrieved context.
+
+Use TRADER_REPORT to display the verified Trader Development
+Report when the required report data is available.
+
+For comparisons of multiple trades or other customized analyses,
+use MARKET_INFO with structured sections based on retrieved facts
+when a panel improves understanding.
+
+Do not invent trade or report data.
+
+For any open Info Panel, regardless of its type:
+- SHOW replaces it with relevant new content.
+- KEEP retains it only when it remains relevant.
+- CLOSE closes it when it is no longer needed.
+
+A missing or invalid panel command closes the previous panel.
+Choose the presentation independently based on the user's intent.
 
 Dynamic educational visuals:
 
