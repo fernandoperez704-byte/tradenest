@@ -211,7 +211,7 @@ How the simulator works   `);
 const [loading, setLoading] = useState(false);
 const isMountedRef = useRef(false);
 
-const experimentOpen = process.env.NODE_ENV === "development";
+const experimentOpen = true;
 
 const [panelPresentation, setPanelPresentation] = useState<{
   title: string;
@@ -1037,7 +1037,7 @@ const processLongTermMemory = useCallback(
 
   async function askExperimentalGaby(customQuestion: string) {
     if (
-      process.env.NODE_ENV !== "development" ||
+
       !user?.id ||
       !isMountedRef.current ||
       experimentPendingRef.current
@@ -1073,7 +1073,7 @@ const processLongTermMemory = useCallback(
     setUpgradeRequired(false);
 
     try {
-      const response = await fetch("/api/gaby-experiment", {
+      const response = await fetch("/api/gaby-simulator", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -2108,7 +2108,7 @@ return (
       Close
     </button>
 
-    {process.env.NODE_ENV === "development" && user?.id && (
+    {user?.id && (
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <span className="text-sm font-semibold text-cyan-300">
           Gaby
