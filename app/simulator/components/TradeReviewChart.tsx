@@ -29,9 +29,14 @@ const timeframeSeconds: Record<string, number> = {
   "1M": 60,
   "5M": 300,
   "15M": 900,
+  "30M": 1800,
   "1H": 3600,
+  "2H": 7200,
   "4H": 14400,
+  "6H": 21600,
   "1D": 86400,
+  "1W": 604800,
+  "1MO": 2678400,
 };
 
 export default function TradeReviewChart({
@@ -58,8 +63,11 @@ const zoneRef = useRef<HTMLDivElement | null>(null);
     const seconds = timeframeSeconds[timeframe] || 60;
     const opened = Math.floor(new Date(openedAt).getTime() / 1000);
     const closed = Math.floor(new Date(closedAt).getTime() / 1000);
-    const start = opened - seconds * 150;
-    const end = closed + seconds * 30;
+    const start = Math.max(1, opened - seconds * 31);
+    const end = Math.min(
+      closed + 1,
+      Math.floor(Date.now() / 1000)
+    );
 
     const chart = createChart(ref.current, {
       autoSize: true,
@@ -160,7 +168,7 @@ const candleUrl =
 fetch(candleUrl)
       .then((res) => res.json())
       .then((data) => {
-        if (!Array.isArray(data)) return;
+        if (!Array.isArray(data) || data.length === 0) return;
 
 candles.setData(
   data.map((c: any) => ({
@@ -204,15 +212,6 @@ createSeriesMarkers(candles, [
 ]);
 
 chart.timeScale().fitContent();
-
-const range = chart.timeScale().getVisibleLogicalRange();
-
-if (range) {
-  chart.timeScale().setVisibleLogicalRange({
-    from: range.from + 18,
-    to: range.to + 6,
-  });
-}
 
 requestAnimationFrame(updateZoneHighlight);
 
