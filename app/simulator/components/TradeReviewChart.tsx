@@ -71,6 +71,10 @@ const zoneRef = useRef<HTMLDivElement | null>(null);
 
     const chart = createChart(ref.current, {
       autoSize: true,
+      handleScroll: {
+        vertTouchDrag: false,
+        horzTouchDrag: true,
+      },
       layout: {
         attributionLogo: false,
         background: { type: ColorType.Solid, color: "#0f172a" },

@@ -1643,6 +1643,56 @@ export async function POST(req: Request) {
       validated: chartCommand,
     });
 
+    const requestedPanel = result.panelCommand;
+
+    const reportRequestContent =
+      requestedPanel && typeof requestedPanel === "object"
+        ? (
+            "content" in requestedPanel
+              ? requestedPanel.content ?? requestedPanel
+              : requestedPanel
+          )
+        : null;
+
+    const isTraderReportRequest =
+      requestedPanel &&
+      typeof requestedPanel === "object" &&
+      "action" in requestedPanel &&
+      requestedPanel.action === "SHOW" &&
+      reportRequestContent &&
+      typeof reportRequestContent === "object" &&
+      "type" in reportRequestContent &&
+      reportRequestContent.type === "TRADER_REPORT";
+
+    if (isTraderReportRequest) {
+      const alreadyRetrieved = Boolean(retrieved.report);
+
+      if (
+        paidUser &&
+        availableContext?.TRADER_DEVELOPMENT &&
+        !retrieved.report
+      ) {
+        try {
+          retrieved.report =
+            buildTraderDevelopmentReportFromSnapshot(
+              await getTradeReviewsSnapshot()
+            );
+        } catch (error) {
+          console.error(
+            "[Gaby Trader Report Verification] Failed:",
+            error
+          );
+        }
+      }
+
+      console.log("[Gaby Trader Report Verification]", {
+        alreadyRetrieved,
+        verifiedTradeCount:
+          retrieved.report?.developmentReport?.totalTrades ?? 0,
+        paidAccess: paidUser,
+      });
+    }
+
     const validatedPanelCommand = validatePanelCommand(
       result.panelCommand,
 
@@ -1650,8 +1700,6 @@ export async function POST(req: Request) {
 
       retrieved.reviews?.recentReviews ?? []
     );
-
-    const requestedPanel = result.panelCommand;
 
     const requestedPanelAction =
       requestedPanel &&
