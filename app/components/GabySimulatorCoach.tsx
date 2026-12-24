@@ -1,5 +1,7 @@
 "use client";
 
+import type { InfoPanelContent } from "@/app/simulator/components/InfoPanel";
+
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { useGabyVoice } from "@/app/simulator/voice/gabyVoice";
 import { getRejectionEducation } from "@/lib/gabyMarketIntelligence";
@@ -105,6 +107,7 @@ experimentPortfolioContext: {
 
 onChartCommand?: (command: any) => void;
 onInfoPanelCommand?: (command: any) => void;
+infoPanelContent?: InfoPanelContent | null;
 
 chartHighlightState?: {
   visible: boolean;
@@ -166,6 +169,7 @@ manualPriceRangeMeasurements,
 onAnalysisComplete,
 onChartCommand,
 onInfoPanelCommand,
+infoPanelContent,
 chartHighlightState,
 }: GabySimulatorCoachProps) {
   const { user } = useUser();
@@ -207,7 +211,52 @@ How the simulator works   `);
 const [loading, setLoading] = useState(false);
 const isMountedRef = useRef(false);
 
-const [experimentOpen, setExperimentOpen] = useState(false);
+const experimentOpen = process.env.NODE_ENV === "development";
+
+const [panelPresentation, setPanelPresentation] = useState<{
+  title: string;
+  type: string;
+  originalAnswer: string;
+  notices: string;
+} | null>(null);
+
+const [deferredChartAnalysis, setDeferredChartAnalysis] = useState<{
+  command: {
+    action: "SHOW";
+    content: InfoPanelContent;
+  };
+  originalAnswer: string;
+  notices: string;
+} | null>(null);
+
+const activeChartAnalysis =
+  experimentOpen &&
+  deferredChartAnalysis?.originalAnswer === answer
+    ? deferredChartAnalysis
+    : null;
+
+const chartAnalysisSummary =
+  activeChartAnalysis?.command.content.description?.trim() ?? "";
+
+const displayedAnswer =
+  experimentOpen &&
+  panelPresentation !== null &&
+  answer === panelPresentation.originalAnswer &&
+  infoPanelContent?.type === panelPresentation.type &&
+  infoPanelContent?.title === panelPresentation.title
+    ? [
+        `Info Panel: ${panelPresentation.title}`,
+        panelPresentation.notices,
+      ].filter(Boolean).join("\n\n")
+    : activeChartAnalysis
+      ? [
+          chartAnalysisSummary.length > 0 &&
+          chartAnalysisSummary.length <= 420
+            ? chartAnalysisSummary
+            : `Chart analysis: ${activeChartAnalysis.command.content.title}`,
+          activeChartAnalysis.notices,
+        ].filter(Boolean).join("\n\n")
+      : answer;
 
 const experimentPendingRef = useRef(false);
 
@@ -1034,6 +1083,20 @@ const processLongTermMemory = useCallback(
           expectedUserId: user.id,
           memoryProcessingEnabled: isPaid && gabyMemoryLoaded,
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+
+          infoPanelContext: infoPanelContent
+            ? {
+                open: true,
+                type: infoPanelContent.type,
+                title: infoPanelContent.title,
+                subtitle: infoPanelContent.subtitle ?? null,
+                description: infoPanelContent.description ?? null,
+                sections: infoPanelContent.sections ?? [],
+              }
+            : {
+                open: false,
+              },
+
           marketContext: {
             marketMode: mode,
             selectedCoin,
@@ -1142,6 +1205,7 @@ const processLongTermMemory = useCallback(
       }
 
       const activeChart = experimentChartRef.current;
+      let chartCommandDispatched = false;
 
       if (
         data.chartCommand &&
@@ -1152,14 +1216,46 @@ const processLongTermMemory = useCallback(
           activeChart.selectedCoin === selectedCoin &&
           activeChart.selectedTimeframe === selectedTimeframe
         ) {
-          onChartCommand?.(data.chartCommand);
+          if (onChartCommand) {
+            onChartCommand(data.chartCommand);
+            chartCommandDispatched = true;
+          }
         } else {
           gabyAnswer +=
             "\n\nThe chart changed while I was responding, so I didn't apply the chart annotation.";
         }
       }
 
-      const panelCommand = data.panelCommand;
+      const incomingPanelCommand = data.panelCommand;
+
+      const deferredChartPanel =
+        chartCommandDispatched &&
+        incomingPanelCommand?.action === "SHOW" &&
+        (
+          incomingPanelCommand.content?.type === "MARKET_INFO" ||
+          incomingPanelCommand.content?.type === "NEWS"
+        )
+          ? incomingPanelCommand
+          : null;
+
+      const previousEducationalPanel =
+        infoPanelContent?.type === "MARKET_INFO" ||
+        infoPanelContent?.type === "NEWS";
+
+      const panelCommand =
+        deferredChartPanel
+          ? previousEducationalPanel
+            ? { action: "CLOSE" }
+            : null
+          : chartCommandDispatched &&
+              previousEducationalPanel &&
+              (
+                !incomingPanelCommand ||
+                incomingPanelCommand.action === "KEEP" ||
+                incomingPanelCommand.action === "NONE"
+              )
+            ? { action: "CLOSE" }
+            : incomingPanelCommand;
 
       if (panelCommand?.action === "SHOW") {
         if (panelCommand.type === "TRADER_REPORT") {
@@ -1240,6 +1336,38 @@ const processLongTermMemory = useCallback(
         });
       }
 
+      setDeferredChartAnalysis(
+        deferredChartPanel
+          ? {
+              command: deferredChartPanel,
+              originalAnswer: gabyAnswer,
+              notices: gabyAnswer.slice(data.answer.length).trim(),
+            }
+          : null
+      );
+
+      const educationalPanel =
+        panelCommand?.action === "SHOW" &&
+        (
+          panelCommand.content?.type === "MARKET_INFO" ||
+          panelCommand.content?.type === "NEWS"
+        ) &&
+        typeof panelCommand.content?.title === "string" &&
+        onInfoPanelCommand
+          ? panelCommand.content
+          : null;
+
+      setPanelPresentation(
+        educationalPanel
+          ? {
+              title: educationalPanel.title,
+              type: educationalPanel.type,
+              originalAnswer: gabyAnswer,
+              notices: gabyAnswer.slice(data.answer.length).trim(),
+            }
+          : null
+      );
+
       setAnswer(gabyAnswer);
       setQuestion("");
 
@@ -1274,6 +1402,7 @@ const processLongTermMemory = useCallback(
 
     if (experimentOpen) {
       if (options?.internal) return;
+      if (!requireSignIn()) return;
 
       return await askExperimentalGaby(
         customQuestion ?? question
@@ -1981,20 +2110,9 @@ return (
 
     {process.env.NODE_ENV === "development" && user?.id && (
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          disabled={loading}
-          onClick={() => {
-            onConversationEnd?.();
-            setExperimentOpen(!experimentOpen);
-            setQuestion("");
-            setAnswer("Not sure what to ask?");
-            setUpgradeRequired(false);
-          }}
-          className="rounded-lg border border-cyan-500/40 px-3 py-2 text-xs font-semibold text-cyan-300 disabled:opacity-50"
-        >
-          {experimentOpen ? "Gaby V2 Active" : "Test Gaby V2"}
-        </button>
+        <span className="text-sm font-semibold text-cyan-300">
+          Gaby
+        </span>
 
         {experimentOpen && (
           <button
@@ -2121,7 +2239,7 @@ if (experimentOpen) {
 ) : (
   <>
     <div className="whitespace-pre-line">
-  {answer.split(/(\*\*[\s\S]+?\*\*)/g).map((part, index) =>
+  {displayedAnswer.split(/(\*\*[\s\S]+?\*\*)/g).map((part, index) =>
     part.startsWith("**") && part.endsWith("**") ? (
       <strong key={index} className="font-semibold text-white">
         {part.slice(2, -2)}
@@ -2131,6 +2249,30 @@ if (experimentOpen) {
     )
   )}
 </div>
+
+    {activeChartAnalysis && onInfoPanelCommand && (
+      <button
+        type="button"
+        onClick={() => {
+          const { command, originalAnswer, notices } =
+            activeChartAnalysis;
+
+          onInfoPanelCommand(command);
+
+          setPanelPresentation({
+            title: command.content.title,
+            type: command.content.type,
+            originalAnswer,
+            notices,
+          });
+
+          setDeferredChartAnalysis(null);
+        }}
+        className="mt-3 rounded-lg border border-cyan-500/40 px-3 py-2 text-sm font-semibold text-cyan-300 hover:border-cyan-400"
+      >
+        View detailed analysis
+      </button>
+    )}
 
     {upgradeRequired && (
       <button

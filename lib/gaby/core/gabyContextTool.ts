@@ -20,6 +20,7 @@ export const gabyContextTool: OpenAI.ChatCompletionFunctionTool = {
             type: "string",
             enum: [
               "CURRENT_MARKET",
+              "ACTIVE_INFO_PANEL",
               "DAILY_MARKET_BRIEF",
               "CANDLE_HISTORY",
               "REJECTION_ANALYSIS",
@@ -52,6 +53,7 @@ export const gabyContextTool: OpenAI.ChatCompletionFunctionTool = {
 
 export type GabyContextCategory =
   | "CURRENT_MARKET"
+  | "ACTIVE_INFO_PANEL"
   | "DAILY_MARKET_BRIEF"
   | "CANDLE_HISTORY"
   | "REJECTION_ANALYSIS"

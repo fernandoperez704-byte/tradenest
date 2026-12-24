@@ -5224,6 +5224,7 @@ setTrades={setTrades}
   }))}
   manualPriceRangeMeasurements={priceRangeDrawings}
   chartHighlightState={chartHighlightState}
+  infoPanelContent={infoPanelContent}
 
 onAnalysisComplete={(subject) => {
   if (subject === "DIRECTION") {
@@ -5268,6 +5269,23 @@ onInfoPanelCommand={(command) => {
 onChartCommand={(command) => {
   const action = command?.action;
   const target = command?.target;
+
+  if (action && action !== "NONE") {
+    if (window.innerWidth < 1280 && mobileView !== "TRADE") {
+      setMobileView("TRADE");
+    }
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (window.scrollY > 0) {
+          window.scrollTo({
+            top: 0,
+            behavior: "smooth",
+          });
+        }
+      });
+    });
+  }
 
   if (action === "PIN" && target === "DYNAMIC") {
     if (!Array.isArray(command.ids)) {

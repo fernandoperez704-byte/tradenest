@@ -819,6 +819,10 @@ function validatePanelCommand(
     return { action: "CLOSE" };
   }
 
+  if (command.action === "KEEP") {
+    return { action: "KEEP" };
+  }
+
   if (command.action !== "SHOW") {
     return null;
   }
@@ -927,10 +931,10 @@ export async function POST(req: Request) {
       verifiedFounder: !!userId && isCommunityFounder(userId),
     });
 
-    if (!userId || !isCommunityFounder(userId)) {
+    if (!userId) {
       return Response.json(
-        { error: "Unauthorized" },
-        { status: 403 }
+        { error: "Authentication required" },
+        { status: 401 }
       );
     }
 
@@ -973,6 +977,28 @@ export async function POST(req: Request) {
       );
 
     const market = body.marketContext;
+    const panel = body.infoPanelContext;
+
+    const cleanPanelText = (value: unknown, limit: number) =>
+      typeof value === "string"
+        ? value.trim().slice(0, limit)
+        : null;
+
+    const infoPanelState =
+      panel &&
+      typeof panel === "object" &&
+      !Array.isArray(panel) &&
+      typeof panel.open === "boolean"
+        ? {
+            open: panel.open,
+            type: panel.open
+              ? cleanPanelText(panel.type, 60)
+              : null,
+            title: panel.open
+              ? cleanPanelText(panel.title, 200)
+              : null,
+          }
+        : null;
 
     let availableContext: GabyAvailableContext | undefined;
 
@@ -1166,6 +1192,39 @@ export async function POST(req: Request) {
           ma7: market.ma7 ?? null,
           ma25: market.ma25 ?? null,
           ma99: market.ma99 ?? null,
+        },
+      };
+    }
+
+    if (infoPanelState?.open) {
+      availableContext = {
+        ...availableContext,
+
+        ACTIVE_INFO_PANEL: {
+          ...infoPanelState,
+          subtitle: cleanPanelText(panel.subtitle, 300),
+          description: cleanPanelText(panel.description, 3000),
+          sections: Array.isArray(panel.sections)
+            ? panel.sections
+                .slice(0, 12)
+                .filter(
+                  (section: any) =>
+                    typeof section?.heading === "string"
+                )
+                .map((section: any) => ({
+                  heading: cleanPanelText(section.heading, 200),
+                  body: cleanPanelText(section.body, 3000),
+                  items: Array.isArray(section.items)
+                    ? section.items
+                        .filter(
+                          (item: unknown) =>
+                            typeof item === "string"
+                        )
+                        .slice(0, 12)
+                        .map((item: string) => item.slice(0, 500))
+                    : [],
+                }))
+            : [],
         },
       };
     }
@@ -1410,12 +1469,18 @@ export async function POST(req: Request) {
       body.memoryProcessingEnabled === true &&
       body.expectedUserId === userId;
 
+    console.log("[Gaby Info Panel State]", {
+      open: infoPanelState?.open ?? null,
+      type: infoPanelState?.type ?? null,
+    });
+
     const result = await converseWithSimulatorGaby(
       messages,
       availableContext,
       temporalContext,
       memoryEnabled,
-      userContext
+      userContext,
+      infoPanelState
     );
 
     let memoryAction = noMemory;
@@ -1458,6 +1523,50 @@ export async function POST(req: Request) {
       validated: chartCommand,
     });
 
+    const validatedPanelCommand = validatePanelCommand(
+      result.panelCommand,
+
+      (retrieved.report?.developmentReport?.totalTrades ?? 0) >= 20,
+
+      retrieved.reviews?.recentReviews ?? []
+    );
+
+    const requestedPanel = result.panelCommand;
+
+    const requestedPanelAction =
+      requestedPanel &&
+      typeof requestedPanel === "object" &&
+      "action" in requestedPanel
+        ? requestedPanel.action
+        : null;
+
+    const autoClosePanel =
+      infoPanelState?.open === true &&
+      (
+        infoPanelState.type === "MARKET_INFO" ||
+        infoPanelState.type === "NEWS"
+      ) &&
+      (
+        requestedPanel == null ||
+        requestedPanelAction === "NONE"
+      );
+
+    const panelCommand =
+      validatedPanelCommand ??
+      (autoClosePanel ? { action: "CLOSE" } : null);
+
+    console.log("[Gaby V2 Panel Command]", {
+      requested:
+        requestedPanel &&
+        typeof requestedPanel === "object" &&
+        "action" in requestedPanel
+          ? requestedPanel.action
+          : null,
+      validated: panelCommand?.action ?? null,
+      autoClosed: autoClosePanel && !validatedPanelCommand,
+      answerCharacters: result.answer.length,
+    });
+
     const response = Response.json({
       answer: result.answer,
 
@@ -1468,14 +1577,7 @@ export async function POST(req: Request) {
         : null,
 
       chartCommand,
-
-      panelCommand: validatePanelCommand(
-        result.panelCommand,
-
-        (retrieved.report?.developmentReport?.totalTrades ?? 0) >= 20,
-
-        retrieved.reviews?.recentReviews ?? []
-      ),
+      panelCommand,
     });
 
     reservedFreeQuestionUserId = null;
