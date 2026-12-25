@@ -1,8 +1,11 @@
 "use client";
 
+import { CommunityEmojiPicker, CommunityEmojiText, CommunityEmojiDraft } from "./CommunityEmojis";
+
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAuth, useUser, useClerk } from "@clerk/nextjs";
 import type { CommunityMessageCursor } from "../lib/communityMessages";
+import CommunityAvatar from "./CommunityAvatar";
 import { subscribeToCommunityRealtime } from "../lib/communityRealtime";
 import {
   authenticateCommunity,
@@ -57,6 +60,7 @@ export default function CommunityChat() {
     useState<CommunityEnvironment | null>(null);
   const authQueue = useRef<Promise<void>>(Promise.resolve());
   const [message, setMessage] = useState("");
+  const [draftEmojis, setDraftEmojis] = useState<string[]>([]);
   const [replyToMessageId, setReplyToMessageId] =
     useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -176,6 +180,11 @@ export default function CommunityChat() {
     ? messagesById.get(replyToMessageId)
     : undefined;
 
+  const composedMessage = [
+    message.trim(),
+    draftEmojis.join(" "),
+  ].filter(Boolean).join(" ");
+
   const canSend =
     messagingEnabled &&
     isUserLoaded &&
@@ -186,7 +195,8 @@ export default function CommunityChat() {
     !sending &&
     !deletingMessageId &&
     (!replyToMessageId || Boolean(replyingTo && !replyingTo.deleted)) &&
-    message.trim().length > 0;
+    composedMessage.length > 0 &&
+    composedMessage.length <= COMMUNITY_MAX_MESSAGE_LENGTH;
 
 
   useEffect(() => {
@@ -1238,10 +1248,29 @@ export default function CommunityChat() {
     }
   }
 
+  function insertCommunityEmoji(code: string) {
+    const next = [...draftEmojis, code];
+
+    const nextMessage = [
+      message.trim(),
+      next.join(" "),
+    ].filter(Boolean).join(" ");
+
+    if (nextMessage.length > COMMUNITY_MAX_MESSAGE_LENGTH) {
+      setMessageError("Message is too long for another emoji.");
+      return false;
+    }
+
+    setDraftEmojis(next);
+    setMessageError("");
+
+    return true;
+  }
+
   async function handleSendMessage() {
     if (!canSend || sendingRef.current) return;
 
-    const text = message.trim();
+    const text = composedMessage;
 
     if (
       !text ||
@@ -1299,6 +1328,7 @@ export default function CommunityChat() {
       }
 
       setMessage("");
+      setDraftEmojis([]);
       setReplyToMessageId(null);
     } catch (error) {
       setMessageError(
@@ -1381,6 +1411,11 @@ export default function CommunityChat() {
                 }`}
               >
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 sm:gap-2">
+                  <CommunityAvatar
+                    name={item.authorName}
+                    imageUrl={item.authorImageUrl}
+                  />
+
                   <span className="break-all text-sm font-semibold text-white">
                     {item.authorName}
                   </span>
@@ -1573,7 +1608,7 @@ export default function CommunityChat() {
                       }}
                       className="mt-1 block w-full whitespace-pre-wrap break-words text-left text-base leading-7 text-zinc-300 transition-colors hover:text-white"
                     >
-                      {item.text}
+                      <CommunityEmojiText text={item.text} />
                     </button>
 
                     <button
@@ -1612,7 +1647,7 @@ export default function CommunityChat() {
                   </>
                 ) : (
                   <p className="mt-1 whitespace-pre-wrap break-words text-base leading-7 text-zinc-300">
-                    {item.text}
+                    <CommunityEmojiText text={item.text} />
                   </p>
                 )}
                 {(() => {
@@ -1715,7 +1750,7 @@ export default function CommunityChat() {
         )}
       </div>
 
-      <div className="border-t border-zinc-800 p-3">
+      <div className="relative border-t border-zinc-800 p-3">
         {replyToMessageId && (
           <div className="mb-3 flex items-center justify-between gap-3 border-l-2 border-cyan-400 bg-zinc-900/50 px-3 py-2">
             <div className="min-w-0 flex-1">
@@ -1724,7 +1759,7 @@ export default function CommunityChat() {
               </p>
 
               <p className="mt-1 truncate text-xs text-zinc-400">
-                {replyingTo?.text || "Original message unavailable"}
+                <CommunityEmojiText text={replyingTo?.text || "Original message unavailable"} compact />
               </p>
             </div>
 
@@ -1760,7 +1795,7 @@ export default function CommunityChat() {
         {needsUsername && (
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-zinc-400">
-              Set a username in your account settings to join the conversation.
+              Set your username and optional profile picture to join the conversation.
             </p>
 
             <button
@@ -1768,7 +1803,7 @@ export default function CommunityChat() {
               onClick={() => openUserProfile()}
               className="rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-4 py-2 text-xs font-semibold text-cyan-400 transition-colors hover:border-cyan-400/60"
             >
-              Set Username
+              Set Profile
             </button>
           </div>
         )}
@@ -1780,19 +1815,54 @@ export default function CommunityChat() {
             void handleSendMessage();
           }}
         >
-          <input
-            type="text"
-            placeholder={
-              needsUsername
-                ? "Set your username to post..."
-                : "Write a message..."
-            }
-            value={message}
-            onChange={(event) => {
-              setMessage(event.target.value);
-              setMessageError("");
-            }}
-            maxLength={COMMUNITY_MAX_MESSAGE_LENGTH}
+          <div className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-cyan-500/30 bg-black px-3 shadow-[0_0_8px_rgba(34,211,238,0.12)] transition-all hover:border-cyan-500/60 focus-within:border-cyan-400 focus-within:shadow-[0_0_15px_rgba(34,211,238,0.25)] sm:h-12">
+            <input
+              type="text"
+              placeholder={
+                needsUsername
+                  ? "Set your username to post..."
+                  : draftEmojis.length
+                    ? ""
+                    : "Write a message..."
+              }
+              value={message}
+              onChange={(event) => {
+                setMessage(event.target.value);
+                setMessageError("");
+              }}
+              maxLength={Math.max(
+                0,
+                COMMUNITY_MAX_MESSAGE_LENGTH -
+                  draftEmojis.join(" ").length -
+                  (draftEmojis.length ? 1 : 0)
+              )}
+              disabled={
+                !messagingEnabled ||
+                !isUserLoaded ||
+                needsUsername ||
+                authStatus !== "Connected" ||
+                !communityEnvironment ||
+                sending
+              }
+              className="min-w-0 flex-1 bg-transparent text-base text-white outline-none placeholder:text-zinc-500 sm:text-sm"
+              aria-label="Write a community message"
+            />
+
+            <CommunityEmojiDraft
+              codes={draftEmojis}
+              disabled={sending}
+              onRemove={(index) => {
+                setDraftEmojis((previous) =>
+                  previous.filter((_, itemIndex) =>
+                    itemIndex !== index
+                  )
+                );
+                setMessageError("");
+              }}
+            />
+          </div>
+
+          <CommunityEmojiPicker
             disabled={
               !messagingEnabled ||
               !isUserLoaded ||
@@ -1801,7 +1871,7 @@ export default function CommunityChat() {
               !communityEnvironment ||
               sending
             }
-            className="h-10 min-w-0 flex-1 rounded-lg border border-cyan-500/30 bg-black px-3 text-base text-white outline-none placeholder:text-zinc-500 shadow-[0_0_8px_rgba(34,211,238,0.12)] transition-all duration-200 hover:border-cyan-500/60 focus:border-cyan-400 focus:shadow-[0_0_15px_rgba(34,211,238,0.25)] sm:h-12 sm:text-sm"
+            onSelect={insertCommunityEmoji}
           />
 
           <button

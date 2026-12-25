@@ -315,6 +315,7 @@ export async function loadCommunityReplies(
       authorId: preview.authorId,
       authorName: preview.authorName,
       authorRole: preview.authorRole,
+      authorImageUrl: typeof preview.authorImageUrl === "string" ? preview.authorImageUrl : null,
       text: preview.text,
       likeCount: normalizeLikeCount(preview.likeCount),
       createdAt: new Timestamp(
@@ -353,6 +354,7 @@ export async function loadCommunityReplies(
       authorId: reply.authorId,
       authorName: reply.authorName,
       authorRole: reply.authorRole,
+      authorImageUrl: typeof reply.authorImageUrl === "string" ? reply.authorImageUrl : null,
       text: reply.text,
       likeCount: normalizeLikeCount(reply.likeCount),
       createdAt: new Timestamp(
@@ -405,6 +407,7 @@ function parseCommunityMessage(
     authorId: data.authorId,
     authorName: data.authorName,
     authorRole: data.authorRole,
+    authorImageUrl: typeof data.authorImageUrl === "string" ? data.authorImageUrl : null,
     text: data.deleted === true ? "" : data.text,
     deleted: data.deleted === true,
     createdAt: data.createdAt,
@@ -439,6 +442,7 @@ function parseCommunityMessage(
             authorId: data.firstReply.authorId,
             authorName: data.firstReply.authorName,
             authorRole: data.firstReply.authorRole,
+            authorImageUrl: typeof data.firstReply.authorImageUrl === "string" ? data.firstReply.authorImageUrl : null,
             text: data.firstReply.text,
             likeCount: normalizeLikeCount(data.firstReply.likeCount),
             createdAt: data.firstReply.createdAt,

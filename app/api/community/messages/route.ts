@@ -134,6 +134,7 @@ export async function GET(request: NextRequest) {
             authorId: data.authorId,
             authorName: data.authorName,
             authorRole: data.authorRole,
+            authorImageUrl: typeof data.authorImageUrl === "string" ? data.authorImageUrl : null,
             text: data.text,
             likeCount: data.likeCount ?? 0,
             createdAt: {
@@ -161,6 +162,7 @@ export async function GET(request: NextRequest) {
                   authorId: originalData.firstReply.authorId,
                   authorName: originalData.firstReply.authorName,
                   authorRole: originalData.firstReply.authorRole,
+                  authorImageUrl: typeof originalData.firstReply.authorImageUrl === "string" ? originalData.firstReply.authorImageUrl : null,
                   text: originalData.firstReply.text,
                   likeCount: originalData.firstReply.likeCount ?? 0,
                   createdAt: {
@@ -241,6 +243,34 @@ export async function POST(request: NextRequest) {
     }
 
     const username = sessionClaims?.username;
+    const avatarClaim = sessionClaims?.avatarUrl;
+
+    let authorImageUrl: string | null = null;
+
+    if (
+      sessionClaims?.hasAvatar === true &&
+      typeof avatarClaim === "string" &&
+      avatarClaim.length <= 2048
+    ) {
+      try {
+        const url = new URL(avatarClaim);
+
+        if (
+          url.protocol === "https:" &&
+          !url.username &&
+          !url.password &&
+          !url.port &&
+          (
+            url.hostname === "img.clerk.com" ||
+            url.hostname === "images.clerk.dev"
+          )
+        ) {
+          authorImageUrl = url.href;
+        }
+      } catch {
+        // Missing or invalid avatar: use the default avatar.
+      }
+    }
 
     if (
       typeof username !== "string" ||
@@ -402,6 +432,7 @@ export async function POST(request: NextRequest) {
                 authorId: userId,
                 authorName: username,
                 authorRole,
+                authorImageUrl,
                 text,
                 likeCount: 0,
                 createdAt: FieldValue.serverTimestamp(),
@@ -419,6 +450,7 @@ export async function POST(request: NextRequest) {
           authorId: userId,
           authorName: username,
           authorRole,
+          authorImageUrl,
           text,
           likeCount: 0,
           createdAt: FieldValue.serverTimestamp(),

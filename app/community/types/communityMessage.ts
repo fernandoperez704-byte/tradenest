@@ -9,6 +9,7 @@ export type CommunityReplyPreview = {
   authorId: string;
   authorName: string;
   authorRole: "founder" | "member";
+  authorImageUrl?: string | null;
   text: string;
   createdAt: Timestamp;
   likeCount?: number;
@@ -19,6 +20,7 @@ export type CommunityMessage = {
   authorId: string;
   authorName: string;
   authorRole: "founder" | "member";
+  authorImageUrl?: string | null;
   text: string;
   createdAt: Timestamp;
   replyTo: CommunityReply | null;

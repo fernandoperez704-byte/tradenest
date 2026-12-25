@@ -149,6 +149,7 @@ export async function deleteCommunityMessage({
                         authorId: nextReplyData.authorId,
                         authorName: nextReplyData.authorName,
                         authorRole: nextReplyData.authorRole,
+                        authorImageUrl: typeof nextReplyData.authorImageUrl === "string" ? nextReplyData.authorImageUrl : null,
                         text: nextReplyData.text,
                         likeCount: nextReplyData.likeCount ?? 0,
                         createdAt: nextReplyData.createdAt,
