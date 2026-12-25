@@ -213,6 +213,167 @@ Leverage & liquidation
 Stop losses
 How the simulator works   `);
 const [loading, setLoading] = useState(false);
+const gabyPanelRef = useRef<HTMLDivElement>(null);
+const gabyComposerRef = useRef<HTMLDivElement>(null);
+const gabyInputRef = useRef<HTMLInputElement>(null);
+
+useEffect(() => {
+  const panel = gabyPanelRef.current;
+  const composer = gabyComposerRef.current;
+  const input = gabyInputRef.current;
+
+  if (!panel || !composer || !input) return;
+
+  const viewport = window.visualViewport;
+  const originalMargin = panel.style.marginBottom;
+
+  let frame = 0;
+  let blurTimer = 0;
+  let lastAdjustmentAt = 0;
+  let timers: number[] = [];
+
+  function isMobile() {
+    return (
+      window.innerWidth < 1280 &&
+      window.matchMedia("(pointer: coarse)").matches
+    );
+  }
+
+  function clearChecks() {
+    cancelAnimationFrame(frame);
+    timers.forEach((timer) => window.clearTimeout(timer));
+    timers = [];
+  }
+
+  function resetSpace() {
+    if (panel) {
+      panel.style.marginBottom = originalMargin;
+    }
+  }
+
+  function ensureComposerVisible() {
+    if (!panel || !composer || !input) return;
+
+    if (
+      !isMobile() ||
+      document.activeElement !== input
+    ) {
+      return;
+    }
+
+    if (
+      viewport &&
+      Math.abs(viewport.scale - 1) > 0.05
+    ) {
+      resetSpace();
+      return;
+    }
+
+    const visibleHeight =
+      viewport?.height ?? window.innerHeight;
+
+    const visibleTop = viewport?.offsetTop ?? 0;
+
+    const keyboardOverlap = Math.max(
+      0,
+      window.innerHeight - visibleHeight
+    );
+
+    panel.style.marginBottom =
+      keyboardOverlap > 80
+        ? `${Math.ceil(keyboardOverlap + 16)}px`
+        : originalMargin;
+
+    const visibleBottom =
+      visibleTop + visibleHeight - 12;
+
+    const composerBottom =
+      composer.getBoundingClientRect().bottom;
+
+    if (composerBottom > visibleBottom) {
+      window.scrollBy({
+        top: Math.ceil(composerBottom - visibleBottom),
+        behavior: "instant",
+      });
+    }
+  }
+
+  function scheduleCorrection() {
+    cancelAnimationFrame(frame);
+
+    frame = requestAnimationFrame(
+      ensureComposerVisible
+    );
+  }
+
+  function handleFocus() {
+    if (!isMobile()) return;
+
+    window.clearTimeout(blurTimer);
+    clearChecks();
+
+    lastAdjustmentAt = Date.now();
+
+    scheduleCorrection();
+
+    for (const delay of [80, 180, 350, 600, 1000]) {
+      timers.push(
+        window.setTimeout(scheduleCorrection, delay)
+      );
+    }
+  }
+
+  function handleResize() {
+    if (document.activeElement !== input) return;
+
+    lastAdjustmentAt = Date.now();
+    scheduleCorrection();
+  }
+
+  function handleViewportScroll() {
+    if (
+      document.activeElement === input &&
+      Date.now() - lastAdjustmentAt < 1200
+    ) {
+      scheduleCorrection();
+    }
+  }
+
+  function handleBlur() {
+    clearChecks();
+
+    blurTimer = window.setTimeout(
+      resetSpace,
+      180
+    );
+  }
+
+  input.addEventListener("focus", handleFocus);
+  input.addEventListener("pointerdown", handleFocus);
+  input.addEventListener("blur", handleBlur);
+
+  viewport?.addEventListener("resize", handleResize);
+  viewport?.addEventListener("scroll", handleViewportScroll);
+
+  window.addEventListener("resize", handleResize);
+
+  return () => {
+    clearChecks();
+    window.clearTimeout(blurTimer);
+
+    input.removeEventListener("focus", handleFocus);
+    input.removeEventListener("pointerdown", handleFocus);
+    input.removeEventListener("blur", handleBlur);
+
+    viewport?.removeEventListener("resize", handleResize);
+    viewport?.removeEventListener("scroll", handleViewportScroll);
+
+    window.removeEventListener("resize", handleResize);
+
+    resetSpace();
+  };
+}, []);
+
 const isMountedRef = useRef(false);
 
 const [panelPresentation, setPanelPresentation] = useState<{
@@ -979,7 +1140,7 @@ const { voiceMode, toggleVoiceMode } = useGabyVoice({
 });
 
 return (
-  <div className="relative flex min-h-0 flex-col rounded-2xl border border-cyan-400/20 bg-[#080d17] p-3 xl:p-2.5 shadow-[0_16px_48px_rgba(0,0,0,0.35)]">
+  <div ref={gabyPanelRef} className="relative flex min-h-0 flex-col rounded-2xl border border-cyan-400/20 bg-[#080d17] p-3 xl:p-2.5 shadow-[0_16px_48px_rgba(0,0,0,0.35)]">
     <div className="flex items-center justify-between border-b border-white/10 pb-2">
       <span className="text-base font-bold tracking-tight text-cyan-300">
         Gaby
@@ -1166,7 +1327,7 @@ return (
       </div>
 
 
-      <div className="flex shrink-0 items-center gap-2 border-t border-white/10 pt-3 xl:pt-2">
+      <div ref={gabyComposerRef} className="flex shrink-0 items-center gap-2 border-t border-white/10 pt-3 xl:pt-2">
         <input
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
@@ -1177,6 +1338,7 @@ onKeyDown={(e) => {
 
   askGaby();
 }}
+          ref={gabyInputRef}
           placeholder="Ask Gaby..."
           className="h-11 min-w-0 flex-1 rounded-xl xl:h-10 border border-white/10 bg-[#020617] px-3 text-base text-white outline-none transition placeholder:text-zinc-500 focus:border-cyan-400 xl:text-sm"
         />
