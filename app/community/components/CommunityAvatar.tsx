@@ -40,7 +40,7 @@ export default function CommunityAvatar({
   return (
     <span
       aria-hidden="true"
-      className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-cyan-500/25 bg-cyan-950/40 text-xs font-bold text-cyan-300"
+      className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-cyan-500/25 bg-cyan-950/40 text-xs font-bold text-cyan-300"
     >
       {initials}
 

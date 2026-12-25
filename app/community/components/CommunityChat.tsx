@@ -162,6 +162,46 @@ export default function CommunityChat() {
       }
     });
 
+  const latestAvatarByAuthor = new Map<
+    string,
+    {
+      imageUrl: string | null;
+      createdAt: number;
+    }
+  >();
+
+  function considerAvatar(item: CommunityMessage) {
+    if (item.deleted) return;
+
+    const createdAt = item.createdAt.toMillis();
+    const previous = latestAvatarByAuthor.get(item.authorId);
+
+    if (!previous || createdAt > previous.createdAt) {
+      latestAvatarByAuthor.set(item.authorId, {
+        imageUrl: item.authorImageUrl ?? null,
+        createdAt,
+      });
+    }
+  }
+
+  orderedMessages.forEach(considerAvatar);
+
+  Object.values(conversations).forEach((conversation) => {
+    conversation.replies.forEach(considerAvatar);
+  });
+
+  function getMessageAvatar(item: CommunityMessage) {
+    if (user?.id === item.authorId) {
+      return user.hasImage ? user.imageUrl : null;
+    }
+
+    const latest = latestAvatarByAuthor.get(item.authorId);
+
+    return latest
+      ? latest.imageUrl
+      : item.authorImageUrl ?? null;
+  }
+
   const messagesById = new Map(
     orderedMessages.map((item) => [item.id, item])
   );
@@ -1404,17 +1444,19 @@ export default function CommunityChat() {
             {orderedMessages.filter((item) => !item.deleted).map((item) => (
               <div
                 key={item.id}
-                className={`min-w-0 ${
+                className={`flex min-w-0 items-start gap-2 ${
                   item.replyTo
                     ? "ml-6 border-l-2 border-cyan-400/40 pl-3"
                     : ""
                 }`}
               >
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 sm:gap-2">
-                  <CommunityAvatar
-                    name={item.authorName}
-                    imageUrl={item.authorImageUrl}
-                  />
+                <CommunityAvatar
+                  name={item.authorName}
+                  imageUrl={getMessageAvatar(item)}
+                />
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 sm:gap-2">
 
                   <span className="break-all text-sm font-semibold text-white">
                     {item.authorName}
@@ -1718,6 +1760,7 @@ export default function CommunityChat() {
                     </div>
                   );
                 })()}
+                </div>
               </div>
             ))}
 

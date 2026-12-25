@@ -9,6 +9,7 @@ import {
   useUser,
 } from "@clerk/nextjs";
 import { useEffect, useState } from "react";
+import CommunityAvatarPicker from "@/app/community/components/CommunityAvatarPicker";
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -218,11 +219,15 @@ openSignIn({
   {!isLoaded ? (
     <div className="h-10 w-[92px]" />
   ) : isSignedIn ? (
-    <div suppressHydrationWarning className="flex h-10 w-11 items-center justify-center">
+    <div suppressHydrationWarning className="flex h-12 w-12 items-center justify-center">
 <UserButton
   appearance={{
     elements: {
-      avatarBox: "h-10 w-11 border border-zinc-700",
+      userButtonAvatarBox: {
+        width: "44px",
+        height: "44px",
+        border: "1px solid #3f3f46",
+      },
     },
   }}
 >
@@ -239,6 +244,17 @@ openSignIn({
       />
     </UserButton.MenuItems>
   )}
+  <UserButton.UserProfilePage
+    label="TradeNestX Avatars"
+    url="tradenestx-avatars"
+    labelIcon={
+      <span className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-current text-[9px] font-bold">
+        X
+      </span>
+    }
+  >
+    <CommunityAvatarPicker />
+  </UserButton.UserProfilePage>
 </UserButton>
     </div>
   ) : (
@@ -363,7 +379,11 @@ openSignIn({
 <UserButton
   appearance={{
     elements: {
-      avatarBox: "h-10 w-10 border border-zinc-700",
+      userButtonAvatarBox: {
+        width: "44px",
+        height: "44px",
+        border: "1px solid #3f3f46",
+      },
     },
   }}
 >
@@ -380,6 +400,17 @@ openSignIn({
       />
     </UserButton.MenuItems>
   )}
+  <UserButton.UserProfilePage
+    label="TradeNestX Avatars"
+    url="tradenestx-avatars"
+    labelIcon={
+      <span className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-current text-[9px] font-bold">
+        X
+      </span>
+    }
+  >
+    <CommunityAvatarPicker />
+  </UserButton.UserProfilePage>
 </UserButton>
 
             <span className="text-base font-bold text-zinc-200">

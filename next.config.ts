@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {
+    "/api/community/founder-avatar": [
+      "./server/communityAssets/founder-avatar.png",
+    ],
+  },
   async redirects() {
     return [
       {
