@@ -382,18 +382,31 @@ export default function CommunityChat() {
           nextMessages.map((item) => item.id)
         );
 
-        if (!paginationInitializedRef.current) {
-          paginationCursorRef.current = cursor;
+        if (!paginationInitializedRef.current || !hasMore) {
+          paginationCursorRef.current = hasMore ? cursor : null;
           paginationInitializedRef.current = true;
           setHasMoreMessages(hasMore);
+
+          if (!hasMore) {
+            setPaginationError("");
+          }
         }
 
         setMessages((previousMessages) => {
           const mergedMessages = new Map<string, CommunityMessage>();
 
-          previousMessages.forEach((item) => {
-            mergedMessages.set(item.id, item);
-          });
+          if (hasMore && cursor) {
+            previousMessages.forEach((item) => {
+              const comparison =
+                item.createdAt.seconds - cursor.createdAt.seconds ||
+                item.createdAt.nanoseconds - cursor.createdAt.nanoseconds ||
+                (item.id > cursor.id ? 1 : item.id < cursor.id ? -1 : 0);
+
+              if (comparison < 0 && !item.deleted) {
+                mergedMessages.set(item.id, item);
+              }
+            });
+          }
 
           nextMessages.forEach((item) => {
             mergedMessages.set(item.id, item);
@@ -891,7 +904,10 @@ export default function CommunityChat() {
         cursor
       );
 
-      if (generation !== paginationGenerationRef.current) {
+      if (
+        generation !== paginationGenerationRef.current ||
+        paginationCursorRef.current !== cursor
+      ) {
         return;
       }
 
@@ -930,7 +946,10 @@ export default function CommunityChat() {
         });
       }
     } catch (error) {
-      if (generation !== paginationGenerationRef.current) {
+      if (
+        generation !== paginationGenerationRef.current ||
+        paginationCursorRef.current !== cursor
+      ) {
         return;
       }
 

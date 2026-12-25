@@ -489,17 +489,18 @@ export async function loadOlderCommunityMessages(
   const messagesQuery = query(
     collection(db, COMMUNITY_COLLECTIONS[environment].messages),
     where("replyTo", "==", null),
+    where("deleted", "==", false),
     orderBy("createdAt", "desc"),
     orderBy(documentId(), "desc"),
     startAfter(cursor.createdAt, cursor.id),
-    limit(COMMUNITY_PAGE_SIZE)
+    limit(COMMUNITY_PAGE_SIZE + 1)
   );
 
   const snapshot = await getDocsFromServer(messagesQuery);
 
   const messages: CommunityMessage[] = [];
 
-  snapshot.docs.forEach((document) => {
+  snapshot.docs.slice(0, COMMUNITY_PAGE_SIZE).forEach((document) => {
     const message = parseCommunityMessage(document);
 
     if (message) {
@@ -508,13 +509,13 @@ export async function loadOlderCommunityMessages(
   });
 
   const nextCursor = getMessageCursor(
-    snapshot.docs[snapshot.docs.length - 1]
+    snapshot.docs[Math.min(snapshot.docs.length, COMMUNITY_PAGE_SIZE) - 1]
   );
 
   return {
     messages: messages.reverse(),
     cursor: nextCursor,
-    hasMore: nextCursor !== null && snapshot.size === COMMUNITY_PAGE_SIZE,
+    hasMore: nextCursor !== null && snapshot.size > COMMUNITY_PAGE_SIZE,
   };
 }
 
@@ -530,9 +531,10 @@ export function subscribeToCommunityMessages(
   const messagesQuery = query(
     collection(db, COMMUNITY_COLLECTIONS[environment].messages),
     where("replyTo", "==", null),
+    where("deleted", "==", false),
     orderBy("createdAt", "desc"),
     orderBy(documentId(), "desc"),
-    limit(COMMUNITY_PAGE_SIZE)
+    limit(COMMUNITY_PAGE_SIZE + 1)
   );
 
   return onSnapshot(
@@ -545,7 +547,7 @@ export function subscribeToCommunityMessages(
 
       const messages: CommunityMessage[] = [];
 
-      snapshot.docs.forEach((document) => {
+      snapshot.docs.slice(0, COMMUNITY_PAGE_SIZE).forEach((document) => {
         const message = parseCommunityMessage(document);
 
         if (message) {
@@ -554,13 +556,13 @@ export function subscribeToCommunityMessages(
       });
 
       const cursor = getMessageCursor(
-        snapshot.docs[snapshot.docs.length - 1]
+        snapshot.docs[Math.min(snapshot.docs.length, COMMUNITY_PAGE_SIZE) - 1]
       );
 
       onMessages(
         messages.reverse(),
         cursor,
-        cursor !== null && snapshot.size === COMMUNITY_PAGE_SIZE
+        cursor !== null && snapshot.size > COMMUNITY_PAGE_SIZE
       );
     },
     (error) => {

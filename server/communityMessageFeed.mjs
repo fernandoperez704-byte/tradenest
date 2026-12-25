@@ -145,20 +145,21 @@ export function createCommunityMessageFeed(db, collectionName) {
     unsubscribe = db
       .collection(collectionName)
       .where("replyTo", "==", null)
+      .where("deleted", "==", false)
       .orderBy("createdAt", "desc")
       .orderBy(FieldPath.documentId(), "desc")
-      .limit(PAGE_SIZE)
+      .limit(PAGE_SIZE + 1)
       .onSnapshot(
         (snapshot) => {
           if (generation !== currentGeneration) return;
 
           try {
-            const messages = snapshot.docs
+            const messages = snapshot.docs.slice(0, PAGE_SIZE)
               .map(serializeMessage)
               .filter(Boolean)
               .reverse();
 
-            const last = snapshot.docs[snapshot.docs.length - 1];
+            const last = snapshot.docs[Math.min(snapshot.docs.length, PAGE_SIZE) - 1];
 
             const createdAt = last
               ? timestamp(last.data().createdAt)
@@ -172,7 +173,7 @@ export function createCommunityMessageFeed(db, collectionName) {
               type: "MESSAGES",
               messages,
               cursor,
-              hasMore: cursor !== null && snapshot.size === PAGE_SIZE,
+              hasMore: cursor !== null && snapshot.size > PAGE_SIZE,
             });
 
             console.log("[Community Feed] Snapshot", {
