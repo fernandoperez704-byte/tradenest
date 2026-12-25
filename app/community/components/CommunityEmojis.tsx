@@ -5,10 +5,16 @@ import { useEffect, useId, useRef, useState } from "react";
 type MarketEmoji = {
   code: string;
   name: string;
-  x: number;
-  y: number;
-  sheet: string;
-};
+} & (
+  | {
+      x: number;
+      y: number;
+      sheet: string;
+    }
+  | {
+      image: string;
+    }
+);
 
 const MARKET_MADNESS: MarketEmoji[] = [
   { code: ":whale_attack:", name: "Whale Attack", x: 0, y: 0 },
@@ -55,10 +61,39 @@ const TRADER_LIFE: MarketEmoji[] = [
   sheet: "trader-life.webp",
 }));
 
+const TRADER_MADNESS: MarketEmoji[] = [
+  { code: ":im_not_selling:", name: "I'm Not Selling", image: "trader-madness/not-selling.webp" },
+  { code: ":market_stalker:", name: "Market Stalker", image: "trader-madness/market-stalker.webp" },
+  { code: ":dry_eyes:", name: "Dry Eyes", image: "trader-madness/dry-eyes.webp" },
+  { code: ":one_more_trade:", name: "One More Trade", image: "trader-madness/one-more-trade.webp" },
+  { code: ":trust_me_bro:", name: "Trust Me Bro", image: "trader-madness/trust-me-bro.webp" },
+  { code: ":everything_is_fine:", name: "Everything Is Fine", image: "trader-madness/everything-is-fine.webp" },
+  { code: ":buy_high_sell_low:", name: "Buy High, Sell Low", image: "trader-madness/buy-high-sell-low.webp" },
+  { code: ":please_reverse:", name: "Please Reverse", image: "trader-madness/please-reverse.webp" },
+  { code: ":finally_breakeven:", name: "Finally Breakeven", image: "trader-madness/finally-breakeven.webp" },
+];
+
+const MARKET_TRAPS: MarketEmoji[] = [
+  { code: ":buy_the_dip:", name: "Buy the Dip", x: 0, y: 0 },
+  { code: ":falling_knife:", name: "Catching a Falling Knife", x: 1, y: 0 },
+  { code: ":stop_hunted:", name: "Stop Hunted", x: 2, y: 0 },
+  { code: ":bull_trap:", name: "Bull Trap", x: 0, y: 1 },
+  { code: ":bear_trap:", name: "Bear Trap", x: 1, y: 1 },
+  { code: ":exit_liquidity:", name: "Exit Liquidity", x: 2, y: 1 },
+  { code: ":missed_the_move:", name: "Missed the Move", x: 0, y: 2 },
+  { code: ":revenge_trading:", name: "Revenge Trading", x: 1, y: 2 },
+  { code: ":got_stopped_out:", name: "Got Stopped Out", x: 2, y: 2 },
+].map((emoji) => ({
+  ...emoji,
+  sheet: "market-traps.webp",
+}));
+
 const EMOJI_PACKS = [
   { name: "Market Madness", emojis: MARKET_MADNESS },
   { name: "Trader Memes", emojis: TRADER_MEMES },
   { name: "Trader Life", emojis: TRADER_LIFE },
+  { name: "Trader Madness", emojis: TRADER_MADNESS },
+  { name: "Market Traps", emojis: MARKET_TRAPS },
 ];
 
 const emojiMap = new Map<string, MarketEmoji>(
@@ -84,10 +119,15 @@ function EmojiArtwork({
         width: size,
         height: size,
         backgroundImage:
-          `url('/community/emojis/${emoji.sheet}')`,
-        backgroundSize: "300% 300%",
+          `url('/community/emojis/${
+            "image" in emoji ? emoji.image : emoji.sheet
+          }')`,
+        backgroundSize:
+          "image" in emoji ? "contain" : "300% 300%",
         backgroundPosition:
-          `${emoji.x * 50}% ${emoji.y * 50}%`,
+          "image" in emoji
+            ? "center"
+            : `${emoji.x * 50}% ${emoji.y * 50}%`,
         backgroundRepeat: "no-repeat",
       }}
     />
@@ -141,7 +181,6 @@ export function CommunityEmojiPicker({
   onSelect: (code: string) => boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const [activePack, setActivePack] = useState(0);
   const pickerRef = useRef<HTMLDivElement>(null);
   const pickerId = useId();
 
@@ -205,28 +244,10 @@ export function CommunityEmojiPicker({
       {open && !disabled && (
         <div
           id={pickerId}
-          className="absolute bottom-full right-3 z-30 mb-2 w-[224px] max-w-[90vw] rounded-xl border border-cyan-500/30 bg-[#080b12] p-2 shadow-[0_0_24px_rgba(34,211,238,0.15)]"
+          className="absolute inset-x-3 bottom-full z-30 mb-2 rounded-xl border border-cyan-500/30 bg-[#080b12] p-2 shadow-[0_0_24px_rgba(34,211,238,0.15)]"
         >
-          <div className="mb-2 flex gap-1">
-            {EMOJI_PACKS.map((pack, index) => (
-              <button
-                key={pack.name}
-                type="button"
-                aria-pressed={activePack === index}
-                onClick={() => setActivePack(index)}
-                className={`flex-1 rounded-md px-2 py-2 text-[10px] font-semibold transition ${
-                  activePack === index
-                    ? "bg-cyan-500/15 text-cyan-400"
-                    : "text-zinc-400 hover:text-white"
-                }`}
-              >
-                {pack.name}
-              </button>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-3 gap-1">
-            {EMOJI_PACKS[activePack].emojis.map((emoji) => (
+          <div className="grid max-h-[min(244px,38dvh)] grid-cols-[repeat(auto-fill,minmax(56px,1fr))] gap-1 overflow-y-auto overscroll-contain touch-pan-y education-scrollbar">
+            {Array.from(emojiMap.values()).map((emoji) => (
               <button
                 key={emoji.code}
                 type="button"
