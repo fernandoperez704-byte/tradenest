@@ -36,7 +36,7 @@ export default function SimulatorTour({
   {tourStep === 1
     ? "Choose the market and asset you want to practice with. Switch between Crypto Spot, Futures, and Stocks, then select or search for an asset."
     : tourStep === 2
-    ? "Study live market price action using multiple timeframes, volume or RSI, moving averages, pattern recognition, support, resistance, and market structure."
+    ? "Study live market price action using multiple timeframes, volume or RSI, moving averages, support, resistance, and market structure."
     : tourStep === 3
     ? "Place risk-free practice trades using market or limit orders. Set your position size, take profit, stop loss, and leverage when practicing Futures."
     : tourStep === 4

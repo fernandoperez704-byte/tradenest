@@ -68,11 +68,9 @@ import {
 import { reviewTrade } from "@/lib/tradeReview/reviewTrade";
 
 import {
-  detectPatterns,
   detectMarketTrendline,
-  type DetectedPattern,
   type DetectedTrendline,
-} from "@/lib/patternRecognition";
+} from "@/lib/marketTrendline";
 
 
 
@@ -520,19 +518,8 @@ useEffect(() => {
   );
 }, [marketMode, selectedSymbol, selectedTimeframe]);
 
-const [patternRecognitionEnabled, setPatternRecognitionEnabled] =
-  useState(false);
-
-const [detectedPatterns, setDetectedPatterns] =
-  useState<DetectedPattern[]>([]);
-
 const [detectedTrendline, setDetectedTrendline] =
   useState<DetectedTrendline | null>(null);  
-
-const strongestPattern =
-  detectedPatterns.length > 0
-    ? detectedPatterns[0]
-    : null;
 
   const [indicatorPanel, setIndicatorPanel] =
   useState<"VOLUME" | "RSI">("VOLUME");
@@ -2594,53 +2581,6 @@ return () => {
   simulatorReady,
 ]);
 
-
-useEffect(() => {
-  if (!patternRecognitionEnabled) {
-    setDetectedPatterns([]);
-    return;
-  }
-
-const candleKey =
-  `${marketMode}-${selectedSymbol}-${selectedTimeframe}`;
-
-  if (
-    candlesReadyFor !== candleKey ||
-    history.length < 50
-  ) {
-    setDetectedPatterns([]);
-    return;
-  }
-
-const currentCandleStart =
-  getCurrentCandleStart(selectedTimeframe);
-
-const completedHistory = history.filter((candle) => {
-  const candleTime = Number(candle.time);
-
-  return (
-    Number.isFinite(candleTime) &&
-    candleTime < currentCandleStart
-  );
-});
-
-const results = detectPatterns(completedHistory);
-
-console.log("PAT detected patterns:", results);
-console.log(
-  "PAT strongest pattern:",
-  results[0] ?? null
-);
-
-setDetectedPatterns(results);
-}, [
-  patternRecognitionEnabled,
-  history,
-  candlesReadyFor,
-marketMode,
-selectedSymbol,
-selectedTimeframe,
-]);
 
 useEffect(() => {
 const candleKey =
@@ -5062,9 +5002,6 @@ stockMarketOpen={stockMarketOpen}
 stockNextOpen={stockNextOpen}
 indicatorPanel={indicatorPanel}
   setIndicatorPanel={setIndicatorPanel}
-patternRecognitionEnabled={patternRecognitionEnabled}
-setPatternRecognitionEnabled={setPatternRecognitionEnabled}
-strongestPattern={strongestPattern}
   chartInstanceRef={chartInstanceRef}
   candleSeriesRef={candleSeriesRef}
   chartRef={chartRef}
@@ -5165,7 +5102,6 @@ setTrades={setTrades}
   }
   history={history}
   priceLocation={priceLocation}
-  strongestPattern={strongestPattern}
   detectedTrendline={detectedTrendline}
   manualHorizontalLines={manualHorizontalLines}
   manualTrendLines={trendLinesRef.current.map((line) => ({

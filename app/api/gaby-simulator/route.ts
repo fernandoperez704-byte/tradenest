@@ -1183,7 +1183,6 @@ export async function POST(req: Request) {
           momentumAnalysis: market.momentumAnalysis ?? null,
           volumeAnalysis: market.volumeAnalysis ?? null,
           marketAnalysisSummary: market.marketAnalysisSummary ?? null,
-          strongestPattern: market.strongestPattern ?? null,
           detectedTrendline: market.detectedTrendline ?? null,
           marketState: market.marketState ?? null,
           controlStrength: market.controlStrength ?? null,

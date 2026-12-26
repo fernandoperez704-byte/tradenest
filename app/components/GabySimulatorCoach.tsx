@@ -88,7 +88,6 @@ experimentPortfolioContext: {
   priceLow24h?: number | null;
   history?: any[];
   priceLocation?: string | null;
-  strongestPattern?: any;
   detectedTrendline?: any;
   manualHorizontalLines?: Array<{ price: number }>;
   manualTrendLines?: Array<{
@@ -170,7 +169,6 @@ setFuturesHistory,
   priceLow24h,
   history,
   priceLocation,
-  strongestPattern,
 detectedTrendline,
 manualHorizontalLines,
 manualTrendLines,
@@ -836,7 +834,6 @@ function selectTradingExperience(
               selectedTimeframe && history?.length
                 ? getRejectionEducation(history, selectedTimeframe)
                 : null,
-            strongestPattern,
             marketState: marketIntelligence?.marketState,
             controlStrength: marketIntelligence?.controlStrength,
             moveCondition: marketIntelligence?.moveCondition,

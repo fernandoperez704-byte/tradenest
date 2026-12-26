@@ -5,9 +5,7 @@ import { buildTrendAnalysis } from "../../../lib/traderDevelopment/trendAnalysis
 import { buildRiskAnalysis } from "../../../lib/traderDevelopment/riskAnalysis";
 import { buildEntryQualityAnalysis } from "../../../lib/traderDevelopment/entryQualityAnalysis";
 import { buildExitManagementAnalysis } from "../../../lib/traderDevelopment/exitManagementAnalysis";
-import type { DetectedPattern } from "@/lib/patternRecognition";
 import type { GabyChartHighlight } from "../types/gabyChartHighlight";
-import PatternOverlay from "./PatternOverlay";
 import GabyChartOverlay from "./GabyChartOverlay";
 import FibonacciLabelsOverlay from "./drawingTools/FibonacciLabelsOverlay";
 import HorizontalLineLabelsOverlay from "./drawingTools/HorizontalLineLabelsOverlay";
@@ -45,9 +43,6 @@ stockNextOpen: string | null;
 indicatorPanel: "VOLUME" | "RSI";
 setIndicatorPanel: (panel: "VOLUME" | "RSI") => void;
 
-patternRecognitionEnabled: boolean;
-setPatternRecognitionEnabled: (value: boolean) => void;
-strongestPattern: DetectedPattern | null;
 
   chartInstanceRef: any;
   candleSeriesRef: any;
@@ -102,9 +97,6 @@ stockMarketOpen,
 stockNextOpen,
 indicatorPanel,
 setIndicatorPanel,
-patternRecognitionEnabled,
-setPatternRecognitionEnabled,
-strongestPattern,
 chartInstanceRef,
 candleSeriesRef,
 chartRef,
@@ -200,18 +192,8 @@ useEffect(() => {
   );
 }, [favoriteTimeframes]);
 
-const [patInfoOpen, setPatInfoOpen] = useState(false);
 const [engineCloseSignal, setEngineCloseSignal] = useState(0);
 
-useEffect(() => {
-  if (!patInfoOpen) return;
-
-  const timeout = window.setTimeout(() => {
-    setPatInfoOpen(false);
-  }, 3000);
-
-  return () => window.clearTimeout(timeout);
-}, [patInfoOpen]);
 const toolsDropdownRef = useRef<HTMLDivElement>(null);
 const [selectedDrawingTools, setSelectedDrawingTools] = useState<string[]>([]);
 
@@ -434,26 +416,6 @@ function getEnginePercentColor(
   if (value >= 70) return "text-green-400";
   if (value >= 40) return "text-yellow-400";
   return "text-red-400";
-}
-
-function formatPatternName(
-  patternType: DetectedPattern["type"]
-) {
-  const shortNames: Record<DetectedPattern["type"], string> = {
-    DOUBLE_TOP: "D.Top",
-    DOUBLE_BOTTOM: "D.Bot",
-    HEAD_AND_SHOULDERS: "H&S",
-    INVERSE_HEAD_AND_SHOULDERS: "I.H&S",
-    BULL_FLAG: "B.Flag",
-    BEAR_FLAG: "S.Flag",
-    ASCENDING_TRIANGLE: "A.T",
-    DESCENDING_TRIANGLE: "D.T",
-    SYMMETRICAL_TRIANGLE: "S.T",
-    RISING_WEDGE: "R.W",
-    FALLING_WEDGE: "F.W",
-  };
-
-  return shortNames[patternType] ?? patternType;
 }
 
 return (
@@ -899,81 +861,6 @@ return (
   engineData={engineData}
 />
 
-<div className="group relative flex items-stretch">
-  <button
-    onClick={() => {
-      setPatternRecognitionEnabled(
-        !patternRecognitionEnabled
-      );
-
-      if (window.innerWidth < 1280) {
-        setPatInfoOpen(!patternRecognitionEnabled);
-      }
-    }}
-    aria-label="TradeNestX Pattern Analysis Tool Beta"
-    className={`h-full rounded-md border px-2 py-1 text-[11px] font-bold transition-all ${
-      patternRecognitionEnabled
-        ? "border-green-500 bg-green-500/15 text-green-400"
-        : "border-zinc-700 bg-[#111827] text-zinc-400 hover:border-green-500 hover:text-green-400"
-    }`}
-  >
-    {patternRecognitionEnabled ? "PAT ON" : "PAT OFF"}
-  </button>
-
-
-  <div
-  className={`pointer-events-none absolute top-full left-0 xl:left-auto xl:right-0 z-50 mt-2 w-64 max-w-[calc(100vw-32px)] rounded-lg border border-cyan-500/40 bg-[#020817] p-3 text-left shadow-2xl ${
-    patInfoOpen
-      ? "visible opacity-100"
-      : "invisible opacity-0 xl:group-hover:visible xl:group-hover:opacity-100"
-  }`}
->
-    <p className="mb-2 text-xs font-bold">
-      <span className="text-white">TradeNest</span>
-      <span className="text-cyan-400">X</span>
-      <span className="text-white"> · PAT Beta</span>
-    </p>
-    <p className="text-xs leading-relaxed text-slate-200">
-      PAT is currently in beta and under active development.
-      Pattern detection and analysis may be incomplete or
-      inaccurate as we continue improving the feature.
-    </p>
-    <p className="mt-2 text-[11px] text-zinc-400">
-      For educational purposes only.
-    </p>
-  </div>
-</div>
-
-{patternRecognitionEnabled && strongestPattern && (
-  <div
-    className={`hidden items-center rounded-md border px-2.5 py-1.5 text-xs font-bold xl:flex ${
-      strongestPattern.direction === "BULLISH"
-        ? "border-green-500/40 bg-green-500/10 text-green-400"
-        : strongestPattern.direction === "BEARISH"
-        ? "border-red-500/40 bg-red-500/10 text-red-400"
-        : "border-yellow-500/40 bg-yellow-500/10 text-yellow-400"
-    }`}
-  >
-    <span
-      title={`${strongestPattern.type.replaceAll("_", " ")} · ${
-        strongestPattern.status === "CONFIRMED"
-          ? "Confirmed"
-          : "Forming"
-      }`}
-    >
-      {formatPatternName(strongestPattern.type)}
-      {" · "}
-      {strongestPattern.confidence}%
-    </span>
-  </div>
-)}
-
-{patternRecognitionEnabled && !strongestPattern && (
-  <div className="hidden items-center rounded-md border border-zinc-700 bg-[#111827] px-2.5 py-1.5 text-xs font-bold text-zinc-500 xl:flex">
-    No pattern
-  </div>
-)}
-
 <button
   onClick={() => setIndicatorPanel("VOLUME")}
   title="Volume"
@@ -1110,17 +997,6 @@ return (
   chartContainerRef={chartRef}
   chartInstanceRef={chartInstanceRef}
 />
-
-  <PatternOverlay
-    pattern={
-      patternRecognitionEnabled
-        ? strongestPattern
-        : null
-    }
-    chartInstanceRef={chartInstanceRef}
-    candleSeriesRef={candleSeriesRef}
-    chartContainerRef={chartRef}
-  />
 
 </div>
 

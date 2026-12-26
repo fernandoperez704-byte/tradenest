@@ -1,5 +1,4 @@
 import type { PricePoint } from "@/app/simulator/types/simulator";
-import type { CandlePathPoint } from "../helpers/buildCandlePath";
 
 export type DetectedTrendline = {
   direction: "BULLISH" | "BEARISH";
@@ -17,9 +16,8 @@ export type DetectedTrendline = {
   };
 };
 
-export function detectTrendline(
+function detectTrendline(
   history: PricePoint[],
-  _path: CandlePathPoint[],
   structure?: string
 ): DetectedTrendline | null {
   if (
@@ -170,4 +168,17 @@ export function detectTrendline(
   };
 }
 
+export function detectMarketTrendline(
+  history: PricePoint[],
+  structure?: string
+): DetectedTrendline | null {
+  if (!Array.isArray(history) || history.length < 20) {
+    return null;
+  }
 
+  try {
+    return detectTrendline(history, structure);
+  } catch {
+    return null;
+  }
+}
