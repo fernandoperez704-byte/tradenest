@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useGabyActionFeedback } from "@/lib/gaby/core/useGabyActionFeedback";
 import { useUser } from "@clerk/nextjs";
 
 import Navbar from "../components/Navbar";
@@ -161,6 +162,9 @@ const [isPaid, setIsPaid] = useState(false);
 const [subscriptionLoaded, setSubscriptionLoaded] = useState(false);
 const [memoryLoaded, setMemoryLoaded] = useState(false);
 
+const { getPreviousFeedback, rememberFeedback } =
+  useGabyActionFeedback(user?.id, "SUPPORT");
+
 const isMountedRef = useRef(false);
 
 useEffect(() => {
@@ -286,6 +290,9 @@ useEffect(() => {
 body: JSON.stringify({
   expectedUserId: user?.id ?? null,
   timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  previousActionFeedback: getPreviousFeedback(
+    isPaid && conversationHistory.length > 0
+  ),
   message: finalQuestion,
   lesson: "TradeNestX Support",
   context: "SUPPORT",
@@ -298,6 +305,8 @@ body: JSON.stringify({
 const data = await res.json();
 
 if (!isMountedRef.current) return;
+
+rememberFeedback(res.ok ? data.actionFeedback : []);
 
 const gabyAnswer =
   data.answer || "Gaby is having trouble responding right now.";

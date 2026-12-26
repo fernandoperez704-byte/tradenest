@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { useGabyActionFeedback } from "@/lib/gaby/core/useGabyActionFeedback";
 import { useUser } from "@clerk/nextjs";
 
 export type BasicLessonSection = {
@@ -64,6 +65,9 @@ function BasicLessonContent({
     { role: "user" | "assistant"; content: string }[]
   >([]);
 
+  const { getPreviousFeedback, rememberFeedback } =
+    useGabyActionFeedback(user?.id, lessonId);
+
   const currentImage = images[slide];
 
   async function upgrade() {
@@ -94,6 +98,9 @@ function BasicLessonContent({
         body: JSON.stringify({
           expectedUserId: user?.id ?? null,
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          previousActionFeedback: getPreviousFeedback(
+            previousHistory.length > 0
+          ),
           message: finalQuestion,
           lesson: lessonId,
           conversationHistory: previousHistory,
@@ -101,6 +108,8 @@ function BasicLessonContent({
       });
 
       const data = await res.json();
+
+      rememberFeedback(res.ok ? data.actionFeedback : []);
 
       const answer =
         data.answer || "Gaby could not respond right now.";

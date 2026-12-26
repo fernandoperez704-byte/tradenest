@@ -57,7 +57,7 @@ export const gabyContextTool: OpenAI.ChatCompletionFunctionTool = {
           description:
             "When requesting CANDLE_HISTORY, specify the number of recent candles actually needed. " +
             "For completed candles, request one additional candle because the latest candle may still be forming. " +
-            "Use null when complete chart history is genuinely necessary or CANDLE_HISTORY is not requested.",
+            "Use null when all supplied chart candles are genuinely necessary or CANDLE_HISTORY is not requested. Supplied history may not include the entire chart history.",
         },
       },
       required: ["categories", "recentCandleCount", "recentTradeReviewCount", "recentConversationCount"],
@@ -172,6 +172,11 @@ export async function executeGabyContextTool(
 
     const result: Record<string, unknown> = {};
 
+    const notConnected = new Set<string>();
+    const unavailable = new Set<string>();
+    const failed = new Set<string>();
+    const partial = new Set<string>();
+
     await Promise.all(
       requestedCategories.map(async (category) => {
         if (
@@ -180,6 +185,7 @@ export async function executeGabyContextTool(
             category
           )
         ) {
+          notConnected.add(category);
           return;
         }
 
@@ -196,6 +202,12 @@ export async function executeGabyContextTool(
                 )) ?? null
               : context ?? null;
 
+          if (resolvedContext === null) {
+            unavailable.add(category);
+            result[category] = null;
+            return;
+          }
+
           if (
             category === "PERSONALIZED_TRADE_REVIEWS" &&
             resolvedContext &&
@@ -210,6 +222,14 @@ export async function executeGabyContextTool(
               Math.min(recentTradeReviewCount ?? 1, 20)
             );
 
+            if (selectedReviews.length === 0) {
+              unavailable.add(category);
+            } else if (
+              selectedReviews.length < (recentTradeReviewCount ?? 1)
+            ) {
+              partial.add(category);
+            }
+
             result[category] = {
               ...resolvedContext,
               recentReviews: selectedReviews,
@@ -219,7 +239,6 @@ export async function executeGabyContextTool(
             };
           } else if (
             category === "CANDLE_HISTORY" &&
-            recentCandleCount !== null &&
             resolvedContext &&
             typeof resolvedContext === "object" &&
             "history" in resolvedContext &&
@@ -227,14 +246,26 @@ export async function executeGabyContextTool(
           ) {
             const history = resolvedContext.history;
 
+            const selectedHistory =
+              recentCandleCount === null
+                ? history
+                : history.slice(-recentCandleCount);
+
+            if (selectedHistory.length === 0) {
+              unavailable.add(category);
+            } else if (
+              recentCandleCount !== null &&
+              selectedHistory.length < recentCandleCount
+            ) {
+              partial.add(category);
+            }
+
             result[category] = {
               ...resolvedContext,
-              history: history.slice(-recentCandleCount),
+              history: selectedHistory,
+              historyScope: "supplied_chart_history",
               availableCandleCount: history.length,
-              returnedCandleCount: Math.min(
-                recentCandleCount,
-                history.length
-              ),
+              returnedCandleCount: selectedHistory.length,
             };
           } else {
             result[category] = resolvedContext;
@@ -246,12 +277,33 @@ export async function executeGabyContextTool(
             error
           );
 
+          failed.add(category);
           result[category] = null;
         }
       })
     );
 
-    const response = JSON.stringify(result);
+    const contextStatus = {
+      ...(notConnected.size
+        ? { notConnected: requestedCategories.filter((item) => notConnected.has(item)) }
+        : {}),
+      ...(unavailable.size
+        ? { unavailable: requestedCategories.filter((item) => unavailable.has(item)) }
+        : {}),
+      ...(failed.size
+        ? { failed: requestedCategories.filter((item) => failed.has(item)) }
+        : {}),
+      ...(partial.size
+        ? { partial: requestedCategories.filter((item) => partial.has(item)) }
+        : {}),
+    };
+
+    const response = JSON.stringify({
+      ...result,
+      ...(Object.keys(contextStatus).length
+        ? { contextStatus }
+        : {}),
+    });
 
     console.log("[Gaby Context Retrieval]", {
       requestedCategories,
@@ -261,7 +313,10 @@ export async function executeGabyContextTool(
       conversationLimit: requestedCategories.includes("SAVED_CONVERSATIONS")
         ? conversationLimit
         : null,
-      retrievedCategories: Object.keys(result),
+      retrievedCategories: Object.keys(result).filter(
+        (category) => result[category] !== null && !unavailable.has(category)
+      ),
+      contextStatus,
       retrievedCharacters: response.length,
     });
 

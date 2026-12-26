@@ -1,4 +1,4 @@
-﻿import { POST as centralGabyPOST } from "../gaby-simulator/route";
+import { POST as centralGabyPOST } from "../gaby-simulator/route";
 
 export async function POST(req: Request) {
   try {
@@ -7,6 +7,7 @@ export async function POST(req: Request) {
     const payload = {
       expectedUserId: body?.expectedUserId,
       timeZone: body?.timeZone,
+      previousActionFeedback: body?.previousActionFeedback,
       message: body?.message,
       lesson: body?.lesson,
       conversationHistory: body?.conversationHistory,

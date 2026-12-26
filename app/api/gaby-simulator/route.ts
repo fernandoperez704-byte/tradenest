@@ -1,3 +1,10 @@
+import {
+  getGabyRequestedAction,
+  getGabyDrawingCount,
+  normalizeGabyActionFeedback,
+  type GabyActionFeedback,
+} from "@/lib/gaby/core/gabyActionFeedback";
+
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { isPaidUser } from "@/lib/subscription";
 import {
@@ -1517,17 +1524,20 @@ export async function POST(req: Request) {
       }
     }
 
-    const temporalContext = {
+    const runtimeContext = {
       utcDateTime: now.toISOString(),
       timeZone,
       localDateTime,
+      previousActionFeedback: normalizeGabyActionFeedback(
+        body.previousActionFeedback
+      ),
     };
 
     if (!market && !websitePage) {
       const answer = await converseWithGaby(
         messages,
         availableContext,
-        temporalContext,
+        runtimeContext,
         userContext
       );
 
@@ -1570,7 +1580,7 @@ export async function POST(req: Request) {
             existingMemory
               ? { LONG_TERM_MEMORY: existingMemory }
               : undefined,
-            temporalContext,
+            runtimeContext,
             userContext
           )),
           chartCommand: null,
@@ -1579,11 +1589,13 @@ export async function POST(req: Request) {
       : await converseWithSimulatorGaby(
           messages,
           availableContext,
-          temporalContext,
+          runtimeContext,
           memoryEnabled,
           userContext,
           infoPanelState
         );
+
+    const actionFeedback: GabyActionFeedback[] = [];
 
     let memoryAction = noMemory;
     let memoryProcessed = false;
@@ -1615,6 +1627,25 @@ export async function POST(req: Request) {
       }
     }
 
+    const requestedMemoryAction = getGabyRequestedAction(
+      result.memoryAction
+    );
+
+    if (requestedMemoryAction) {
+      actionFeedback.push({
+        capability: "MEMORY",
+        action: requestedMemoryAction,
+        status:
+          !memoryEnabled || !existingMemory
+            ? "UNAVAILABLE"
+            : !memoryProcessed
+              ? "FAILED"
+              : memoryAction.action !== "NONE"
+                ? "COMMITTED"
+                : "NOT_APPLIED",
+      });
+    }
+
     if (websitePage) {
       let answer = result.answer;
 
@@ -1630,13 +1661,33 @@ export async function POST(req: Request) {
 
       reservedFreeQuestionUserId = null;
 
-      return Response.json({ answer });
+      return Response.json({ answer, actionFeedback });
     }
 
     const chartCommand = validateChartCommand(
       result.chartCommand,
       market
     );
+
+    const requestedChartAction = getGabyRequestedAction(
+      result.chartCommand
+    );
+
+    if (requestedChartAction) {
+      actionFeedback.push({
+        capability: "CHART",
+        action: requestedChartAction,
+        status: chartCommand ? "VALIDATED" : "REJECTED",
+        ...(requestedChartAction === "DRAW"
+          ? {
+              requestedCount:
+                getGabyDrawingCount(result.chartCommand) ?? 0,
+              validatedCount:
+                getGabyDrawingCount(chartCommand) ?? 0,
+            }
+          : {}),
+      });
+    }
 
     console.log("[Gaby V2 Chart Command]", {
       requested: result.chartCommand,
@@ -1716,6 +1767,26 @@ export async function POST(req: Request) {
       validatedPanelCommand ??
       (autoClosePanel ? { action: "CLOSE" } : null);
 
+    const requestedPanelFeedback = getGabyRequestedAction(
+      result.panelCommand
+    );
+
+    if (requestedPanelFeedback) {
+      actionFeedback.push({
+        capability: "INFO_PANEL",
+        action: requestedPanelFeedback,
+        status: validatedPanelCommand ? "VALIDATED" : "REJECTED",
+      });
+    }
+
+    if (autoClosePanel) {
+      actionFeedback.push({
+        capability: "INFO_PANEL",
+        action: "CLOSE",
+        status: "SYSTEM_REQUESTED",
+      });
+    }
+
     const requestedPanelContent =
       requestedPanel && typeof requestedPanel === "object"
         ? ("content" in requestedPanel
@@ -1754,6 +1825,7 @@ export async function POST(req: Request) {
 
       chartCommand,
       panelCommand,
+      actionFeedback,
     });
 
     reservedFreeQuestionUserId = null;

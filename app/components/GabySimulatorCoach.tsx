@@ -3,6 +3,12 @@
 import type { InfoPanelContent } from "@/app/simulator/components/InfoPanel";
 
 import { useEffect, useState, useCallback, useRef } from "react";
+import { useGabyActionFeedback } from "@/lib/gaby/core/useGabyActionFeedback";
+import {
+  normalizeGabyActionFeedback,
+  getGabyRequestedAction,
+  type GabyActionFeedback,
+} from "@/lib/gaby/core/gabyActionFeedback";
 import {
   ArrowUp,
   ClipboardCheck,
@@ -419,6 +425,9 @@ const displayedAnswer =
         ].filter(Boolean).join("\n\n")
       : answer;
 
+const { getPreviousFeedback, rememberFeedback, appendFeedback } =
+  useGabyActionFeedback(user?.id, "SIMULATOR");
+
 const requestPendingRef = useRef(false);
 
 const activeChartRef = useRef({
@@ -780,6 +789,9 @@ function selectTradingExperience(
           expectedUserId: user.id,
           memoryProcessingEnabled: isPaid && gabyMemoryLoaded,
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          previousActionFeedback: getPreviousFeedback(
+            experimentMessages.length > 0
+          ),
 
           infoPanelContext: infoPanelContent
             ? {
@@ -881,6 +893,28 @@ function selectTradingExperience(
         return;
       }
 
+      const actionFeedback = normalizeGabyActionFeedback(
+        data.actionFeedback
+      );
+
+      const recordInterfaceFeedback = (
+        capability: "CHART" | "INFO_PANEL",
+        command: unknown,
+        status: "DISPATCHED" | "SKIPPED" | "DEFERRED",
+        reason?: GabyActionFeedback["reason"]
+      ) => {
+        const action = getGabyRequestedAction(command);
+
+        if (!action) return;
+
+        actionFeedback.push({
+          capability,
+          action,
+          status,
+          ...(reason ? { reason } : {}),
+        });
+      };
+
       let gabyAnswer = data.answer;
 
       if (data.memoryProcessed === true) {
@@ -916,8 +950,22 @@ function selectTradingExperience(
           if (onChartCommand) {
             onChartCommand(data.chartCommand);
             chartCommandDispatched = true;
+
+            recordInterfaceFeedback(
+              "CHART", data.chartCommand, "DISPATCHED"
+            );
+          } else {
+            recordInterfaceFeedback(
+              "CHART", data.chartCommand, "SKIPPED",
+              "HANDLER_UNAVAILABLE"
+            );
           }
         } else {
+          recordInterfaceFeedback(
+            "CHART", data.chartCommand, "SKIPPED",
+            "CHART_CHANGED"
+          );
+
           gabyAnswer +=
             "\n\nThe chart changed while I was responding, so I didn't apply the chart annotation.";
         }
@@ -934,6 +982,13 @@ function selectTradingExperience(
         )
           ? incomingPanelCommand
           : null;
+
+      if (deferredChartPanel) {
+        recordInterfaceFeedback(
+          "INFO_PANEL", deferredChartPanel, "DEFERRED",
+          "WAITING_FOR_USER"
+        );
+      }
 
       const previousEducationalPanel =
         infoPanelContent?.type === "MARKET_INFO" ||
@@ -954,10 +1009,26 @@ function selectTradingExperience(
             ? { action: "CLOSE" }
             : incomingPanelCommand;
 
+      const dispatchPanel = (command: unknown) => {
+        if (!onInfoPanelCommand) {
+          recordInterfaceFeedback(
+            "INFO_PANEL", command, "SKIPPED",
+            "HANDLER_UNAVAILABLE"
+          );
+          return;
+        }
+
+        onInfoPanelCommand(command);
+
+        recordInterfaceFeedback(
+          "INFO_PANEL", command, "DISPATCHED"
+        );
+      };
+
       if (panelCommand?.action === "SHOW") {
         if (panelCommand.type === "TRADER_REPORT") {
           if (normalizedTradeReviews.length >= 20) {
-            onInfoPanelCommand?.({
+            dispatchPanel({
               ...panelCommand,
               subtitle: "Spot • Futures • Stocks",
               description:
@@ -970,6 +1041,11 @@ function selectTradingExperience(
                 stockHistory,
               },
             });
+          } else {
+            recordInterfaceFeedback(
+              "INFO_PANEL", panelCommand, "SKIPPED",
+              "REPORT_UNAVAILABLE"
+            );
           }
         } else if (panelCommand.type === "TRADE_REVIEW") {
           const snapshotId = panelCommand.snapshotId;
@@ -992,7 +1068,7 @@ function selectTradingExperience(
             trade?.review ?? trade?.automaticReview;
 
           if (trade && review) {
-            onInfoPanelCommand?.({
+            dispatchPanel({
               action: "SHOW",
               type: "TRADE_REVIEW",
               title: `Trade Review — ${trade.coin || trade.symbol}`,
@@ -1004,15 +1080,22 @@ function selectTradingExperience(
               },
             });
           } else {
+            recordInterfaceFeedback(
+              "INFO_PANEL", panelCommand, "SKIPPED",
+              "REVIEW_UNAVAILABLE"
+            );
+
             gabyAnswer +=
               "\n\nThe corresponding trade review panel is not available in the loaded simulator history.";
           }
         } else {
-          onInfoPanelCommand?.(panelCommand);
+          dispatchPanel(panelCommand);
         }
       } else if (panelCommand?.action === "CLOSE") {
-        onInfoPanelCommand?.(panelCommand);
+        dispatchPanel(panelCommand);
       }
+
+      rememberFeedback(actionFeedback);
 
       setExperimentMessages([
         ...messages,
@@ -1294,6 +1377,12 @@ return (
             activeChartAnalysis;
 
           onInfoPanelCommand(command);
+
+          appendFeedback({
+            capability: "INFO_PANEL",
+            action: "SHOW",
+            status: "DISPATCHED",
+          });
 
           setPanelPresentation({
             title: command.content.title,
