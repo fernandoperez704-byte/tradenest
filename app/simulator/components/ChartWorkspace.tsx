@@ -71,7 +71,7 @@ setIndicatorPanel: (panel: "VOLUME" | "RSI") => void;
   onDeletePriceRangeById: (id: string) => void;
   history: { time: string | number }[];
   onDrawingToolsChange: (tools: string[]) => void;
-setShowSimulatorGaby: (value: boolean) => void;
+onAskGaby: () => void;
 gabyChartHighlights: GabyChartHighlight[];
 tourStep: number | null;
 };
@@ -119,7 +119,7 @@ onDeletePriceRange,
 onDeletePriceRangeById,
 history,
 onDrawingToolsChange,
-setShowSimulatorGaby,
+onAskGaby,
 gabyChartHighlights,
 tourStep,
 }: ChartWorkspaceProps) {
@@ -1009,7 +1009,7 @@ return (
   </button>
 
   <button
-    onClick={() => setShowSimulatorGaby(true)}
+    onClick={onAskGaby}
     className="flex h-[40px] items-center justify-center rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-4 text-base font-black text-cyan-300 shadow-[0_0_14px_rgba(34,211,238,0.12)] transition-all duration-200 hover:-translate-y-0.5 hover:border-cyan-400 hover:bg-cyan-500/20 hover:shadow-[0_0_26px_rgba(34,211,238,0.28)] active:translate-y-0 active:scale-[0.97] active:bg-cyan-500/25"
   >
     Ask Gaby

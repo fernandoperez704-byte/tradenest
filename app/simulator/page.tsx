@@ -311,8 +311,7 @@ useEffect(() => {
   });
 }, [infoPanelContent]);
 
-useEffect(() => {
-  if (!showSimulatorGaby) return;
+function scrollToMobileGaby() {
   if (window.innerWidth >= 1280) return;
 
   requestAnimationFrame(() => {
@@ -321,6 +320,21 @@ useEffect(() => {
       block: "start",
     });
   });
+}
+
+function openSimulatorGaby() {
+  if (showSimulatorGaby) {
+    scrollToMobileGaby();
+    return;
+  }
+
+  setShowSimulatorGaby(true);
+}
+
+useEffect(() => {
+  if (showSimulatorGaby) {
+    scrollToMobileGaby();
+  }
 }, [showSimulatorGaby]);
 
   const [showGabyHint, setShowGabyHint] = useState(true);
@@ -4947,7 +4961,7 @@ return (
   chartRef={chartRef}
   
   showGabyHint={showGabyHint}
-  setShowSimulatorGaby={setShowSimulatorGaby}
+  onAskGaby={openSimulatorGaby}
 />
 
 <ChartWorkspace
@@ -5005,7 +5019,7 @@ onSetHorizontalLineLabelPosition={handleSetHorizontalLineLabelPosition}
   onDeletePriceRangeById={handleDeletePriceRangeById}
   history={history}
   onDrawingToolsChange={handleDrawingToolsChange}
-  setShowSimulatorGaby={setShowSimulatorGaby}
+  onAskGaby={openSimulatorGaby}
   gabyChartHighlights={gabyChartHighlights}
   tourStep={tourStep}
 />
