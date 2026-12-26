@@ -1690,7 +1690,17 @@ export async function POST(req: Request) {
       };
     })();
 
+    const simulatorLayout: "MOBILE" | "DESKTOP" | null =
+      !websitePage && market
+        ? body.simulatorLayout === "MOBILE"
+          ? "MOBILE"
+          : body.simulatorLayout === "DESKTOP"
+            ? "DESKTOP"
+            : null
+        : null;
+
     const runtimeContext = {
+      simulatorLayout,
       chartAnnotationSummary,
       utcDateTime: now.toISOString(),
       timeZone,

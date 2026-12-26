@@ -31,6 +31,7 @@ export type GabyConversationMessage = {
 };
 
 type GabyRuntimeContext = {
+  simulatorLayout?: "MOBILE" | "DESKTOP" | null;
   utcDateTime: string;
   timeZone: string | null;
   localDateTime: string | null;
@@ -430,6 +431,14 @@ geometry or additional educational visualization is useful.
 CLEAR removes all Gaby chart annotations.
 Respect manual drawings and existing pinned highlights.
 
+Adapt simulator navigation to the current reported layout.
+The mobile layout intentionally has fewer controls.
+The manual Tools menu is available only in the desktop layout.
+Do not instruct mobile users to use unavailable desktop controls.
+Gaby's connected chart annotation capabilities remain available
+on both layouts. If the layout is unknown, explain differences
+conditionally rather than assuming which interface is active.
+
 Retrieve CURRENT_MARKET when asked about the user's currently
 selected drawing tools or existing manual drawings.
 selectedDrawingTools identifies active manual tool modes,
@@ -663,6 +672,7 @@ async function generateConversation(
   const {
     previousActionFeedback,
     chartAnnotationSummary,
+    simulatorLayout,
     ...temporalContext
   } = runtimeContext ?? {};
 
@@ -673,6 +683,11 @@ async function generateConversation(
     ? {
         page: "Simulator",
         path: "/simulator",
+        layout: simulatorLayout ?? "UNKNOWN",
+        manualDrawingToolsAvailable:
+          simulatorLayout == null
+            ? null
+            : simulatorLayout === "DESKTOP",
       }
     : website
       ? {

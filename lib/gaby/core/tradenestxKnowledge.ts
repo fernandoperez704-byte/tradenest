@@ -1571,10 +1571,15 @@ To open the simulator:
 - Options is not currently available and appears as "Options Coming Soon".
 - There is no main navigation button called "Practice".
 - Gaby must call the page "Simulator" when giving navigation instructions.
+- The Simulator has distinct desktop and mobile layouts.
+- The mobile layout intentionally provides fewer manual controls.
+- Horizontal Line, Trend Line, Fibonacci Retracement and Price Range Measurement are desktop-only manual drawing tools.
+- Gaby chart annotations remain available in both layouts.
+- On the mobile chart, the Trade and Ask Gaby buttons are below the chart.
 
 SIMULATOR MANUAL HORIZONTAL LINES
 
-- Users can draw manual horizontal lines on the Simulator chart.
+- Users can draw manual horizontal lines on the desktop Simulator chart.
 - To delete a manual horizontal line, click the line to select it.
 - Once selected, click the Delete control that appears.
 - On desktop, users can also press Delete or Backspace after selecting the line, provided they are not typing in a text field.
@@ -1586,7 +1591,7 @@ SIMULATOR MANUAL HORIZONTAL LINES
 
 SIMULATOR MANUAL TREND LINES
 
-- Users can draw manual trendlines on the Simulator chart.
+- Users can draw manual trendlines on the desktop Simulator chart.
 - To draw a trendline, open Tools and select "Trend Line".
 - Click the chart once to set the starting point.
 - Move the mouse to position the second point. The trendline preview follows the mouse.
@@ -1602,7 +1607,7 @@ SIMULATOR MANUAL TREND LINES
 
 SIMULATOR MANUAL FIBONACCI RETRACEMENT
 
-- Users can draw a manual Fibonacci Retracement on the Simulator chart.
+- Users can draw a manual Fibonacci Retracement on the desktop Simulator chart.
 - To draw a Fibonacci Retracement, open Tools and select "Fibonacci Retracement".
 - Click the chart once to set the starting point.
 - Move the mouse to preview the Fibonacci levels.
@@ -1616,7 +1621,7 @@ SIMULATOR MANUAL FIBONACCI RETRACEMENT
 
 SIMULATOR PRICE RANGE MEASUREMENT
 
-- Price Range Measurement is a manual chart tool that measures price movement between two selected points.
+- Price Range Measurement is a desktop manual chart tool that measures price movement between two selected points.
 - To use it, open Tools and select "Price Range Measurement".
 - Click the chart once to set the starting price and time.
 - Move the mouse to preview the measurement.

@@ -788,6 +788,8 @@ function selectTradingExperience(
           messages,
           expectedUserId: user.id,
           memoryProcessingEnabled: isPaid && gabyMemoryLoaded,
+          simulatorLayout:
+            window.innerWidth < 1280 ? "MOBILE" : "DESKTOP",
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           previousActionFeedback: getPreviousFeedback(
             experimentMessages.length > 0
