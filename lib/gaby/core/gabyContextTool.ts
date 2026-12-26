@@ -9,6 +9,9 @@ export const gabyContextTool: OpenAI.ChatCompletionFunctionTool = {
       "Independently determine which information is necessary " +
       "to answer the user's question accurately. " +
       "Request only relevant context categories. " +
+      "When a category contains sharedFieldsFrom and sharedFields, " +
+      "read those identical fields from the named source category. " +
+      "Referenced fields are available, not missing. " +
       "General trading education may not require additional context.",
     strict: true,
     parameters: {
@@ -194,6 +197,115 @@ export function deferGabyContext<T>(
     pending ??= Promise.resolve().then(load);
     return pending;
   };
+}
+
+function compactMarketContext(
+  result: Record<string, unknown>
+): Record<string, unknown> {
+  const currentMarket = result.CURRENT_MARKET;
+
+  if (
+    !currentMarket ||
+    typeof currentMarket !== "object" ||
+    Array.isArray(currentMarket)
+  ) {
+    return result;
+  }
+
+  const primary = currentMarket as Record<string, unknown>;
+
+  const commonFields = [
+    "marketMode",
+    "selectedCoin",
+    "selectedTimeframe",
+    "currentPrice",
+    "quoteCurrency",
+  ];
+
+  const overlappingFields: Record<string, string[]> = {
+    MARKET_DIRECTION: [
+      ...commonFields,
+      "marketDirection",
+      "structure",
+      "detectedTrendline",
+      "ma7",
+      "ma25",
+      "ma99",
+    ],
+    NEAREST_SUPPORT: [
+      ...commonFields,
+      "nearestSupport",
+    ],
+    NEAREST_RESISTANCE: [
+      ...commonFields,
+      "nearestResistance",
+    ],
+    CANDLE_HISTORY: commonFields,
+    REJECTION_ANALYSIS: commonFields,
+  };
+
+  let compacted = result;
+
+  for (const [category, fields] of Object.entries(
+    overlappingFields
+  )) {
+    const original = result[category];
+
+    if (
+      !original ||
+      typeof original !== "object" ||
+      Array.isArray(original)
+    ) {
+      continue;
+    }
+
+    const originalFields = original as Record<string, unknown>;
+
+    if (
+      "sharedFieldsFrom" in originalFields ||
+      "sharedFields" in originalFields
+    ) {
+      continue;
+    }
+
+    const sharedFields = fields.filter((field) =>
+      Object.prototype.hasOwnProperty.call(primary, field) &&
+      Object.prototype.hasOwnProperty.call(originalFields, field) &&
+      primary[field] !== undefined &&
+      originalFields[field] !== undefined &&
+      JSON.stringify(primary[field]) ===
+        JSON.stringify(originalFields[field])
+    );
+
+    if (sharedFields.length === 0) continue;
+
+    const candidate = {
+      ...originalFields,
+    };
+
+    for (const field of sharedFields) {
+      delete candidate[field];
+    }
+
+    candidate.sharedFieldsFrom = "CURRENT_MARKET";
+    candidate.sharedFields = sharedFields;
+
+    // Never replace data with a reference that takes more space.
+    if (
+      JSON.stringify(candidate).length >=
+      JSON.stringify(original).length
+    ) {
+      continue;
+    }
+
+    if (compacted === result) {
+      compacted = { ...result };
+    }
+
+    compacted[category] = candidate;
+  }
+
+  return compacted;
 }
 
 export async function executeGabyContextTool(
@@ -404,15 +516,29 @@ export async function executeGabyContextTool(
         result
       );
 
-    const response = JSON.stringify({
-      ...result,
+    const responseMetadata = {
       ...(plannedEngineHighlightCommand
         ? { plannedEngineHighlightCommand }
         : {}),
       ...(Object.keys(contextStatus).length
         ? { contextStatus }
         : {}),
+    };
+
+    const originalResponse = JSON.stringify({
+      ...result,
+      ...responseMetadata,
     });
+
+    const compactedResult = compactMarketContext(result);
+
+    const response =
+      compactedResult === result
+        ? originalResponse
+        : JSON.stringify({
+            ...compactedResult,
+            ...responseMetadata,
+          });
 
     console.log("[Gaby Context Retrieval]", {
       requestedCategories,
@@ -427,7 +553,9 @@ export async function executeGabyContextTool(
       ),
       contextStatus,
       plannedEngineHighlightCommand,
+      originalRetrievedCharacters: originalResponse.length,
       retrievedCharacters: response.length,
+      savedCharacters: originalResponse.length - response.length,
     });
 
     return response;
