@@ -45,7 +45,7 @@ export async function generateGabyIndependentResponse(
   maxToolRounds: 1 | 2 = 1
 ) {
   const input: OpenAI.Responses.ResponseInput = options.messages.map(
-    (message) => {
+    (message, index) => {
       if (
         typeof message.content !== "string" ||
         !(
@@ -56,6 +56,24 @@ export async function generateGabyIndependentResponse(
         )
       ) {
         throw new Error("Unsupported Gaby message format.");
+      }
+
+      if (
+        index === 0 &&
+        message.role === "developer"
+      ) {
+        const stableContent = {
+          type: "input_text" as const,
+          text: message.content,
+          prompt_cache_breakpoint: {
+            mode: "explicit" as const,
+          },
+        };
+
+        return {
+          role: "developer" as const,
+          content: [stableContent],
+        };
       }
 
       return {
@@ -79,7 +97,13 @@ export async function generateGabyIndependentResponse(
     }));
 
   function logUsage(response: OpenAI.Responses.Response) {
+    const inputDetails = response.usage?.input_tokens_details;
+
     console.log("[Gaby AI Usage]", {
+      cacheWriteTokens:
+        inputDetails && "cache_write_tokens" in inputDetails
+          ? inputDetails.cache_write_tokens
+          : undefined,
       model: response.model,
       inputTokens: response.usage?.input_tokens,
       cachedTokens:
