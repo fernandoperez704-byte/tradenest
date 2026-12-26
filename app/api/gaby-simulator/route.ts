@@ -1551,7 +1551,65 @@ export async function POST(req: Request) {
       }
     }
 
+    const runtimeChartState = market?.chartHighlightState;
+
+    const chartAnnotationSummary = (() => {
+      if (
+        !Array.isArray(runtimeChartState?.engineHighlights) ||
+        !Array.isArray(runtimeChartState?.dynamicDrawings)
+      ) {
+        return null;
+      }
+
+      const engineCountsByType: Record<string, number> = {};
+      const dynamicCountsByRole: Record<string, number> = {};
+
+      for (const highlight of runtimeChartState.engineHighlights) {
+        const type = highlight?.type;
+
+        if (
+          type !== "SUPPORT" &&
+          type !== "RESISTANCE" &&
+          type !== "TRENDLINE" &&
+          type !== "CANDLE" &&
+          type !== "AREA" &&
+          type !== "SCENARIO_ARROW"
+        ) {
+          continue;
+        }
+
+        engineCountsByType[type] =
+          (engineCountsByType[type] ?? 0) + 1;
+      }
+
+      for (const highlight of runtimeChartState.dynamicDrawings) {
+        if (
+          highlight?.type !== "DYNAMIC" ||
+          !highlight.drawing ||
+          typeof highlight.drawing !== "object"
+        ) {
+          continue;
+        }
+
+        const role =
+          highlight.drawing.role === "SUPPORT"
+            ? "SUPPORT"
+            : highlight.drawing.role === "RESISTANCE"
+              ? "RESISTANCE"
+              : "GENERAL";
+
+        dynamicCountsByRole[role] =
+          (dynamicCountsByRole[role] ?? 0) + 1;
+      }
+
+      return {
+        engineCountsByType,
+        dynamicCountsByRole,
+      };
+    })();
+
     const runtimeContext = {
+      chartAnnotationSummary,
       utcDateTime: now.toISOString(),
       timeZone,
       localDateTime,

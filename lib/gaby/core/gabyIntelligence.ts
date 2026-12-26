@@ -35,6 +35,10 @@ type GabyRuntimeContext = {
   timeZone: string | null;
   localDateTime: string | null;
   previousActionFeedback?: GabyActionFeedback[];
+  chartAnnotationSummary?: {
+    engineCountsByType: Record<string, number>;
+    dynamicCountsByRole: Record<string, number>;
+  } | null;
 };
 
 export type GabyUserContext = {
@@ -98,8 +102,18 @@ Do not repeat a previous response format merely because it
 was used earlier in the conversation.
 
 1. EXPLICIT USER REQUEST
-Respect supported user requests to open, close, keep, or
-change a panel or chart annotation.
+When the user requests a supported interface action,
+issue the corresponding command rather than merely
+describing the information.
+
+Interpret the current request naturally in context.
+A request to display, highlight, or illustrate something
+on the live chart requires a chart action when supported.
+
+Use current interface state, not previous conversation,
+to determine whether the requested action is already satisfied.
+If a requested action is unavailable, explain the limitation.
+Never claim successful execution without confirmation.
 
 2. LIVE CHART
 Use chartCommand for live-chart annotations and modifications.
@@ -616,6 +630,7 @@ async function generateConversation(
 
   const {
     previousActionFeedback,
+    chartAnnotationSummary,
     ...temporalContext
   } = runtimeContext ?? {};
 
@@ -665,6 +680,15 @@ VALIDATED means accepted by the server. DISPATCHED means sent to the interface h
     : ""
 }
 
+${simulator
+  ? `Current chart annotation state (client-reported, not proof of visible rendering):
+${JSON.stringify(chartAnnotationSummary ?? null)}
+
+Use this summary to understand which annotations are active.
+Retrieve CURRENT_MARKET.chartHighlightState for specific IDs,
+coordinates, or detailed inspection of existing drawings.
+`
+  : ""}
 Authenticated account context:
 ${JSON.stringify(userContext ?? null)}
 
