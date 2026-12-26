@@ -12,6 +12,7 @@ export const gabyKnowledgeTool: OpenAI.ChatCompletionFunctionTool = {
     description:
       "Retrieve relevant TradeNestX platform knowledge when needed. " +
       "Select only the sections necessary to answer the user's question. " +
+      "Use platform knowledge to verify TradeNestX features, supported markets, and asset availability rather than assuming external exchange availability. " +
       "General trading education may not require platform knowledge.",
     strict: true,
     parameters: {

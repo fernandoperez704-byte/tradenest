@@ -1,7 +1,14 @@
 import { WATCHLIST } from "@/app/simulator/data/watchlist";
+import {
+  COINBASE_FUTURES_PRODUCT_IDS,
+} from "@/app/simulator/data/coinbaseFutures";
 
 
 const supportedCoins = WATCHLIST.map((coin) => coin.symbol).join(", ");
+
+const supportedCoinbaseFutures = Object.keys(
+  COINBASE_FUTURES_PRODUCT_IDS
+);
 
 export const tradenestxKnowledge = `
 TradeNestX Platform Knowledge
@@ -13,10 +20,6 @@ GENERAL
 
 SIMULATOR
 - TradeNestX currently supports four simulator market modes: Crypto Spot, Offshore Futures, US Coinbase Futures, and US Stocks.
-- The crypto simulator currently offers ${WATCHLIST.length} cryptocurrencies.
-- Supported simulator coins: ${supportedCoins}.
-- The US Stocks simulator currently supports 20 U.S. stocks and ETFs.
-- Supported stock symbols are NVDA, TSLA, AAPL, AMD, AMZN, MSFT, META, GOOGL, PLTR, AVGO, NFLX, COIN, MSTR, JPM, BAC, SPY, QQQ, IWM, DIA, and VTI.
 - Every user starts with a $10,000 practice account.
 - Crypto Spot uses live Coinbase Spot cryptocurrency market data.
 - Offshore Futures shares the same Coinbase Spot candle data as Crypto Spot but uses the separate TradeNestX offshore futures simulation model.
@@ -51,6 +54,17 @@ SIMULATOR
 - US Stock positions do not use leverage, margin, futures contracts, or liquidation.
 - Completed trades from Crypto Spot, Offshore Futures, US Coinbase Futures, and US Stocks can be included in Trade Review and Trader Development analysis.
 - Options are planned for a future update and currently appear as "Options Coming Soon".
+
+SUPPORTED SIMULATOR ASSETS
+- These lists represent the complete current asset offerings within TradeNestX, not every asset available on external exchanges.
+- Crypto Spot and Offshore Futures each support ${WATCHLIST.length} cryptocurrency assets.
+- Supported assets in Crypto Spot and Offshore Futures: ${supportedCoins}.
+- US Coinbase Futures supports ${supportedCoinbaseFutures.length} cryptocurrency perpetual-style futures contracts.
+- Supported US Coinbase Futures underlying assets: ${supportedCoinbaseFutures.join(", ")}.
+- An asset supported in Crypto Spot or Offshore Futures is not necessarily supported in US Coinbase Futures.
+- The US Stocks simulator currently supports 20 U.S. stocks and ETFs.
+- Supported stock symbols are NVDA, TSLA, AAPL, AMD, AMZN, MSFT, META, GOOGL, PLTR, AVGO, NFLX, COIN, MSTR, JPM, BAC, SPY, QQQ, IWM, DIA, and VTI.
+- If an asset is absent from the list for a market mode, it is not currently supported in that simulator mode.
 
 FUTURES MARKET MODES
 - TradeNestX currently provides two separate futures simulator modes: Offshore Futures and US Coinbase Futures.
