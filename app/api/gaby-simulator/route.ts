@@ -705,6 +705,70 @@ function validateChartCommand(value: unknown, market: any) {
     ? market.resistanceLevels
     : [];
 
+  const hasRenderableZones = (
+    levels: any[],
+    index: number,
+    count: number
+  ) => {
+    const selected = levels.slice(index, index + count);
+
+    return (
+      selected.length === count &&
+      selected.every(
+        (zone) =>
+          positive(zone?.low) &&
+          positive(zone?.high) &&
+          zone.high >= zone.low
+      )
+    );
+  };
+
+  if (action === "SHOW" && target === "ENGINE_HIGHLIGHTS") {
+    if (
+      !Array.isArray(command.targets) ||
+      command.targets.length < 1 ||
+      command.targets.length > 3 ||
+      !command.targets.every(
+        (item: unknown) =>
+          item === "SUPPORT" ||
+          item === "RESISTANCE" ||
+          item === "TRENDLINE"
+      )
+    ) {
+      return null;
+    }
+
+    const targets = Array.from(
+      new Set<string>(command.targets)
+    );
+
+    const index = command.index ?? 0;
+    const count = command.count ?? 1;
+
+    if (
+      !Number.isInteger(index) ||
+      index < 0 ||
+      !Number.isInteger(count) ||
+      count < 1 ||
+      (targets.includes("TRENDLINE") &&
+        !market.detectedTrendline) ||
+      (targets.includes("SUPPORT") &&
+        !hasRenderableZones(supports, index, count)) ||
+      (targets.includes("RESISTANCE") &&
+        !hasRenderableZones(resistances, index, count))
+    ) {
+      return null;
+    }
+
+    return {
+      action,
+      target,
+      targets,
+      index,
+      count,
+    };
+  }
+
   if (action === "CLEAR") {
     return { action, target: null };
   }
@@ -862,6 +926,18 @@ function validateChartCommand(value: unknown, market: any) {
     !Number.isInteger(count) ||
     count < 1 ||
     index + count > availableCount
+  ) {
+    return null;
+  }
+
+  if (
+    action === "SHOW" &&
+    (
+      ((target === "SUPPORT" || target === "BOTH") &&
+        !hasRenderableZones(supports, index, count)) ||
+      ((target === "RESISTANCE" || target === "BOTH") &&
+        !hasRenderableZones(resistances, index, count))
+    )
   ) {
     return null;
   }

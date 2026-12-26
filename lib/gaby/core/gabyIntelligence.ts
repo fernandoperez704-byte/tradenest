@@ -406,6 +406,27 @@ Other supported chart commands:
 Use these commands for the existing engine-managed
 highlights and pinned annotations.
 
+To show a combination of engine-managed highlights:
+
+{
+  "action": "SHOW",
+  "target": "ENGINE_HIGHLIGHTS",
+  "targets": ["TRENDLINE", "SUPPORT", "RESISTANCE"],
+  "index": 0,
+  "count": 1
+}
+
+Choose only the available targets relevant to the explanation.
+This replaces the temporary engine highlight selection without
+removing manual, pinned, or dynamic drawings.
+
+When visually explaining current market conditions, highlight
+the relevant available structures and levels used as evidence.
+
+Prefer existing engine-managed highlights when they satisfy
+the request. Use independent dynamic drawings when custom
+geometry or additional educational visualization is useful.
+
 CLEAR removes all Gaby chart annotations.
 Respect manual drawings and existing pinned highlights.
 

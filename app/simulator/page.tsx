@@ -5790,6 +5790,56 @@ if (action === "PIN") {
   return;
 }
 
+if (action === "SHOW" && target === "ENGINE_HIGHLIGHTS") {
+  if (
+    !Array.isArray(command.targets) ||
+    command.targets.length < 1 ||
+    command.targets.length > 3 ||
+    !command.targets.every(
+      (item: unknown) =>
+        item === "SUPPORT" ||
+        item === "RESISTANCE" ||
+        item === "TRENDLINE"
+    )
+  ) {
+    return;
+  }
+
+  const selectedTargets = Array.from(
+    new Set<GabyAnnotationKey>(command.targets)
+  );
+
+  const index = command.index ?? 0;
+  const selectedCount = command.count ?? 1;
+
+  if (
+    !Number.isInteger(index) ||
+    index < 0 ||
+    !Number.isInteger(selectedCount) ||
+    selectedCount < 1 ||
+    (selectedTargets.includes("TRENDLINE") && !detectedTrendline) ||
+    (selectedTargets.includes("SUPPORT") &&
+      index + selectedCount >
+        (marketIntelligence?.supportLevels?.length ?? 0)) ||
+    (selectedTargets.includes("RESISTANCE") &&
+      index + selectedCount >
+        (marketIntelligence?.resistanceLevels?.length ?? 0))
+  ) {
+    return;
+  }
+
+  setRemovedGabyHighlightState({
+    chartKey: dynamicChartKey,
+    ids: [],
+  });
+
+  setGabyAnnotationIndex(index);
+  setGabyAnnotationCount(selectedCount);
+  setGabyAnnotations(selectedTargets);
+
+  return;
+}
+
 if (action === "SHOW" && target === "TRENDLINE") {
   setRemovedGabyHighlightState((prev) => ({
     chartKey: dynamicChartKey,
