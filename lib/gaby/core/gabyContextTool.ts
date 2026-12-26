@@ -37,6 +37,31 @@ export const gabyContextTool: OpenAI.ChatCompletionFunctionTool = {
           description:
             "The context categories necessary to answer the question.",
         },
+        engineHighlightPlan: {
+          type: "object",
+          description:
+            "Preserve an explicitly intended native chart highlighting action. " +
+            "Use empty targets when no chart action is intended, including text-only conversations or requests not to draw.",
+          properties: {
+            targets: {
+              type: "array",
+              items: {
+                type: "string",
+                enum: ["TRENDLINE", "SUPPORT", "RESISTANCE"],
+              },
+            },
+            index: {
+              type: "integer",
+              description: "Zero-based level index. Default 0.",
+            },
+            count: {
+              type: "integer",
+              description: "Number of levels. Default 1.",
+            },
+          },
+          required: ["targets", "index", "count"],
+          additionalProperties: false,
+        },
         recentConversationCount: {
           type: ["integer", "null"],
           description:
@@ -60,7 +85,7 @@ export const gabyContextTool: OpenAI.ChatCompletionFunctionTool = {
             "Use null when all supplied chart candles are genuinely necessary or CANDLE_HISTORY is not requested. Supplied history may not include the entire chart history.",
         },
       },
-      required: ["categories", "recentCandleCount", "recentTradeReviewCount", "recentConversationCount"],
+      required: ["categories", "recentCandleCount", "recentTradeReviewCount", "recentConversationCount", "engineHighlightPlan"],
       additionalProperties: false,
     },
   },
@@ -84,6 +109,81 @@ export type GabyContextCategory =
 export type GabyAvailableContext = Partial<
   Record<GabyContextCategory, unknown>
 >;
+
+const ENGINE_HIGHLIGHT_TARGETS = [
+  "TRENDLINE",
+  "SUPPORT",
+  "RESISTANCE",
+] as const;
+
+export type GabyEngineHighlightPlan = {
+  action: "SHOW";
+  target: "ENGINE_HIGHLIGHTS";
+  targets: (typeof ENGINE_HIGHLIGHT_TARGETS)[number][];
+  index: number;
+  count: number;
+};
+
+function normalizeEngineHighlightPlan(
+  value: unknown,
+  retrievedContext: Record<string, unknown>
+): GabyEngineHighlightPlan | null {
+  if (!value || typeof value !== "object") {
+    return null;
+  }
+
+  const plan = value as Record<string, unknown>;
+
+  const requestedTargets = plan.targets;
+  const index = plan.index;
+  const count = plan.count;
+
+  if (
+    !Array.isArray(requestedTargets) ||
+    requestedTargets.length === 0 ||
+    !requestedTargets.every((target) =>
+      ENGINE_HIGHLIGHT_TARGETS.some(
+        (allowed) => allowed === target
+      )
+    ) ||
+    typeof index !== "number" ||
+    !Number.isSafeInteger(index) ||
+    index < 0 ||
+    typeof count !== "number" ||
+    !Number.isSafeInteger(count) ||
+    count < 1
+  ) {
+    return null;
+  }
+
+  const targets = ENGINE_HIGHLIGHT_TARGETS.filter(
+    (target) => requestedTargets.includes(target)
+  );
+
+  const hasContext = (category: string) =>
+    retrievedContext[category] != null;
+
+  const supported = targets.every((target) =>
+    target === "TRENDLINE"
+      ? hasContext("MARKET_DIRECTION") ||
+        hasContext("CURRENT_MARKET")
+      : target === "SUPPORT"
+        ? hasContext("NEAREST_SUPPORT") ||
+          hasContext("CURRENT_MARKET")
+        : hasContext("NEAREST_RESISTANCE") ||
+          hasContext("CURRENT_MARKET")
+  );
+
+  if (!supported) return null;
+
+  return {
+    action: "SHOW",
+    target: "ENGINE_HIGHLIGHTS",
+    targets,
+    index,
+    count,
+  };
+}
 
 export function deferGabyContext<T>(
   load: () => Promise<T>
@@ -298,8 +398,17 @@ export async function executeGabyContextTool(
         : {}),
     };
 
+    const plannedEngineHighlightCommand =
+      normalizeEngineHighlightPlan(
+        args.engineHighlightPlan,
+        result
+      );
+
     const response = JSON.stringify({
       ...result,
+      ...(plannedEngineHighlightCommand
+        ? { plannedEngineHighlightCommand }
+        : {}),
       ...(Object.keys(contextStatus).length
         ? { contextStatus }
         : {}),
@@ -317,6 +426,7 @@ export async function executeGabyContextTool(
         (category) => result[category] !== null && !unavailable.has(category)
       ),
       contextStatus,
+      plannedEngineHighlightCommand,
       retrievedCharacters: response.length,
     });
 

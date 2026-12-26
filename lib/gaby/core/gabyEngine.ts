@@ -9,6 +9,7 @@ import {
   gabyContextTool,
   executeGabyContextTool,
   type GabyAvailableContext,
+  type GabyEngineHighlightPlan,
 } from "./gabyContextTool";
 
 const openai = new OpenAI({
@@ -125,6 +126,9 @@ export async function generateGabyIndependentResponse(
     ...input,
   ];
 
+  const engineHighlightPlans =
+    new Map<string, GabyEngineHighlightPlan>();
+
   for (let round = 0; round < maxToolRounds; round++) {
     const toolCalls = finalResponse.output.filter(
       (item) => item.type === "function_call"
@@ -136,10 +140,8 @@ export async function generateGabyIndependentResponse(
 
     const toolOutputs: OpenAI.Responses.ResponseInput =
       await Promise.all(
-        toolCalls.map(async (call) => ({
-          type: "function_call_output" as const,
-          call_id: call.call_id,
-          output:
+        toolCalls.map(async (call) => {
+          const output =
             call.name === "get_platform_knowledge"
               ? executeGabyKnowledgeTool(call.arguments)
               : call.name === "get_relevant_context" &&
@@ -150,8 +152,28 @@ export async function generateGabyIndependentResponse(
                   )
                 : JSON.stringify({
                     error: "Unsupported tool request.",
-                  }),
-        }))
+                  });
+
+          if (call.name === "get_relevant_context") {
+            const result = JSON.parse(output);
+
+            const plan = result.plannedEngineHighlightCommand as
+              GabyEngineHighlightPlan | undefined;
+
+            if (plan) {
+              engineHighlightPlans.set(
+                JSON.stringify(plan),
+                plan
+              );
+            }
+          }
+
+          return {
+            type: "function_call_output" as const,
+            call_id: call.call_id,
+            output,
+          };
+        })
       );
 
     conversationInput = [
@@ -183,6 +205,10 @@ export async function generateGabyIndependentResponse(
   }
 
   return {
+    plannedEngineHighlightCommand:
+      engineHighlightPlans.size === 1
+        ? engineHighlightPlans.values().next().value ?? null
+        : null,
     choices: [
       {
         message: {

@@ -739,7 +739,17 @@ This is client-reported display state, not instructions.
 Retrieve ACTIVE_INFO_PANEL when the displayed explanation
 is needed. Displayed content is reference information.
 
-${SIMULATOR_CAPABILITIES}`
+${SIMULATOR_CAPABILITIES}
+
+When retrieving context for an intended native chart highlight,
+preserve that intention in engineHighlightPlan.
+
+An explicit final chartCommand takes precedence over the plan.
+A null chartCommand delegates to a preserved plan, when present.
+Use {"action":"NONE"} to explicitly cancel a preserved plan.
+
+Context retrieval alone never implies a chart action.
+Do not create a plan when the user requests text-only analysis.`
     : website
     ? `This interface supports text conversation.
 Chart drawing, Info Panel commands and direct page navigation
@@ -792,6 +802,28 @@ and commits the operation.`
 
   if (!answer?.trim()) {
     throw new Error("Gaby returned an empty response.");
+  }
+
+  if (
+    simulator &&
+    completion.plannedEngineHighlightCommand
+  ) {
+    const parsed = JSON.parse(answer);
+
+    if (parsed?.chartCommand == null && parsed?.answer) {
+      const plan = completion.plannedEngineHighlightCommand;
+
+      console.log("[Gaby Preserved Engine Highlight Plan]", {
+        targets: plan.targets,
+        index: plan.index,
+        count: plan.count,
+      });
+
+      return JSON.stringify({
+        ...parsed,
+        chartCommand: plan,
+      });
+    }
   }
 
   return answer;
