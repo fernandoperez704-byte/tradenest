@@ -363,28 +363,12 @@ type GabyAnnotationKey =
 const [gabyAnnotations, setGabyAnnotations] =
   useState<GabyAnnotationKey[]>([]);
 
- const [pinnedGabyAnnotations, setPinnedGabyAnnotations] =
-  useState<GabyAnnotationKey[]>([]); 
 
 const [pinnedLoaded, setPinnedLoaded] =
   useState(false);
 
 useEffect(() => {
-  const saved = localStorage.getItem(
-    "tradenestx-pinned-gaby-annotations"
-  );
 
-  if (saved) {
-    const parsed = JSON.parse(saved).filter(
-      (x: string) =>
-        x === "SUPPORT" ||
-        x === "RESISTANCE" ||
-        x === "TRENDLINE"
-    );
-
-    setPinnedGabyAnnotations(parsed);
-    setGabyAnnotations(parsed);
-  }
 
   const savedHighlights = localStorage.getItem(
     "tradenestx-pinned-gaby-chart-highlights"
@@ -399,14 +383,7 @@ useEffect(() => {
   setPinnedLoaded(true);
 }, []);
 
-useEffect(() => {
-  if (!pinnedLoaded) return;
 
-  localStorage.setItem(
-    "tradenestx-pinned-gaby-annotations",
-    JSON.stringify(pinnedGabyAnnotations)
-  );
-}, [pinnedGabyAnnotations, pinnedLoaded]);
 
 useEffect(() => {
   if (!pinnedLoaded) return;
@@ -4866,7 +4843,7 @@ const watchlist = marketMode === "STOCKS"
       .map((coin) => ({ ...coin, price: prices[coin.symbol] }));
 
 const clearTemporaryGabyHighlights = () => {
-  setGabyAnnotations(pinnedGabyAnnotations);
+  setGabyAnnotations([]);
   setGabyScenarioArrows([]);
   setGabyAreaHighlights([]);
 
@@ -5435,9 +5412,7 @@ onChartCommand={(command) => {
         prev.filter((item) => item !== "TRENDLINE")
       );
 
-      setPinnedGabyAnnotations((prev) =>
-        prev.filter((item) => item !== "TRENDLINE")
-      );
+
     }
 
     setGabyDynamicDrawingState((prev) =>
@@ -5635,7 +5610,7 @@ onChartCommand={(command) => {
 
     const endTime = startTime + timeframeMs * 5;
 
-    setGabyAnnotations(pinnedGabyAnnotations);
+    setGabyAnnotations([]);
 
     setGabyScenarioArrows([
       {
@@ -5677,7 +5652,6 @@ if (action === "CLEAR") {
   });
 
   setGabyAnnotations([]);
-  setPinnedGabyAnnotations([]);
 
   setPinnedGabyChartHighlights((prev) =>
     prev.filter(
@@ -5706,9 +5680,7 @@ if (action === "REMOVE") {
     prev.filter((item) => !targets.includes(item))
   );
 
-  setPinnedGabyAnnotations((prev) =>
-    prev.filter((item) => !targets.includes(item))
-  );
+
 
 const removeIndex =
   command?.index != null

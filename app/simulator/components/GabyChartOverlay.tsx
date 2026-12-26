@@ -210,12 +210,23 @@ const [showDynamicLegend, setShowDynamicLegend] =
     const container = chartContainerRef.current;
     const chart = chartInstanceRef.current;
 
-    if (!series || !container) {
+    if (!series || !container || highlights.length === 0) {
       setItems([]);
       return;
     }
 
+    let disposed = false;
+    let frame: number | null = null;
+
     const update = () => {
+      if (
+        disposed ||
+        candleSeriesRef.current !== series ||
+        chartInstanceRef.current !== chart
+      ) {
+        return;
+      }
+
       const next: OverlayItem[] = [];
 
       for (const h of highlights) {
@@ -419,21 +430,51 @@ const [showDynamicLegend, setShowDynamicLegend] =
       });
     };
 
-    update();
+    const scheduleUpdate = () => {
+      if (disposed || frame !== null) return;
 
-    const observer = new ResizeObserver(update);
-    observer.observe(container);
+      frame = requestAnimationFrame(() => {
+        frame = null;
 
-    const handleChartChange = () => {
-      update();
+        if (!disposed) {
+          update();
+        }
+      });
     };
 
+    // Observe the chart's own rendering lifecycle.
+    // Actual drawings continue to use the existing overlay.
+    const renderObserver = {
+      updateAllViews: scheduleUpdate,
+    };
+
+    series.attachPrimitive(renderObserver);
+    series.subscribeDataChanged(scheduleUpdate);
+
+    const observer = new ResizeObserver(scheduleUpdate);
+    observer.observe(container);
+
     const timeScale = chart?.timeScale();
-    timeScale?.subscribeVisibleLogicalRangeChange(handleChartChange);
+    timeScale?.subscribeVisibleLogicalRangeChange(scheduleUpdate);
+
+    scheduleUpdate();
 
     return () => {
+      disposed = true;
+
+      if (frame !== null) {
+        cancelAnimationFrame(frame);
+      }
+
       observer.disconnect();
-      timeScale?.unsubscribeVisibleLogicalRangeChange(handleChartChange);
+
+      try {
+        timeScale?.unsubscribeVisibleLogicalRangeChange(scheduleUpdate);
+        series.unsubscribeDataChanged(scheduleUpdate);
+        series.detachPrimitive(renderObserver);
+      } catch {
+        // The chart or series may already have been destroyed.
+      }
     };
   }, [
     highlights,
