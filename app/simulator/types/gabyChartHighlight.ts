@@ -14,7 +14,7 @@ export type GabyChartPoint = {
   futureBars?: number;
 };
 
-export type GabyChartDrawing =
+export type GabyChartDrawing = (
   | {
       kind: "PATH";
       points: GabyChartPoint[];
@@ -55,7 +55,10 @@ export type GabyChartDrawing =
       point: GabyChartPoint;
       color: GabyDrawingColor;
       label?: string;
-    };
+    }
+) & {
+  role?: "GENERAL" | "SUPPORT" | "RESISTANCE";
+};
 
 export type GabyChartHighlight =
   | {

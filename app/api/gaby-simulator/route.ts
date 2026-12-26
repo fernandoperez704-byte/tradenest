@@ -324,6 +324,8 @@ function validateDynamicChartDrawings(
     const color: GabyDrawingColor =
       isSupport ? "green" : "red";
 
+    const role = isSupport ? "SUPPORT" : "RESISTANCE";
+
     const name = isSupport
       ? "Engine support"
       : "Engine resistance";
@@ -371,6 +373,7 @@ function validateDynamicChartDrawings(
         low: zone.low,
         high: zone.high,
         color,
+        role,
         label: `${name}: ${zone.low} – ${zone.high}`,
       };
     }
@@ -380,6 +383,7 @@ function validateDynamicChartDrawings(
         kind: "LEVEL",
         price: referencePrice,
         color,
+        role,
         dashed: true,
         label: `${name}: ${referencePrice}`,
       };
@@ -404,11 +408,30 @@ function validateDynamicChartDrawings(
       continue;
     }
 
-    if (!colors.includes(raw.color)) {
+    const requestedColor = raw.color ?? "white";
+
+    if (!colors.includes(requestedColor)) {
       return null;
     }
 
-    const color = raw.color as GabyDrawingColor;
+    const role = raw.role ?? "GENERAL";
+
+    if (
+      role !== "GENERAL" &&
+      role !== "SUPPORT" &&
+      role !== "RESISTANCE"
+    ) {
+      return null;
+    }
+
+    const color: GabyDrawingColor =
+      role === "SUPPORT"
+        ? "green"
+        : role === "RESISTANCE"
+          ? "red"
+          : requestedColor === "green" || requestedColor === "red"
+            ? "white"
+            : requestedColor;
     const label = cleanLabel(raw.label);
 
     switch (raw.kind) {
@@ -439,6 +462,7 @@ function validateDynamicChartDrawings(
           kind: "PATH",
           points,
           color,
+          role,
           dashed: hypothetical || raw.dashed === true,
           arrow: raw.arrow === true,
           label: hypothetical
@@ -464,6 +488,7 @@ function validateDynamicChartDrawings(
           start,
           end,
           color,
+          role,
           label: hypothetical
             ? hypotheticalLabel(label)
             : label,
@@ -479,6 +504,7 @@ function validateDynamicChartDrawings(
           kind: "LEVEL",
           price: raw.price,
           color,
+          role,
           dashed: raw.dashed === true,
           label,
         });
@@ -496,6 +522,7 @@ function validateDynamicChartDrawings(
           kind: "LABEL",
           point,
           color,
+          role,
           text:
             (point.futureBars ?? 0) > 0
               ? hypotheticalLabel(text)
@@ -514,6 +541,7 @@ function validateDynamicChartDrawings(
           kind: "MARKER",
           point,
           color,
+          role,
           label:
             (point.futureBars ?? 0) > 0
               ? hypotheticalLabel(label)

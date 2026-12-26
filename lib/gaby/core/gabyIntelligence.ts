@@ -160,7 +160,7 @@ PATH:
 {
   "kind": "PATH",
   "points": [],
-  "color": "cyan",
+  "color": "white",
   "dashed": false,
   "arrow": false,
   "label": ""
@@ -171,7 +171,7 @@ ZONE:
   "kind": "ZONE",
   "start": Point,
   "end": Point,
-  "color": "amber",
+  "color": "white",
   "label": ""
 }
 
@@ -179,7 +179,7 @@ LEVEL:
 {
   "kind": "LEVEL",
   "price": number,
-  "color": "cyan",
+  "color": "white",
   "dashed": true,
   "label": ""
 }
@@ -222,7 +222,7 @@ MARKER:
 {
   "kind": "MARKER",
   "point": Point,
-  "color": "amber",
+  "color": "white",
   "label": ""
 }
 
@@ -249,6 +249,38 @@ Coordinates:
 
 Future paths are hypothetical illustrations, not predictions.
 The backend marks future drawings as hypothetical.
+
+Live-chart visual standards:
+
+White is the default drawing color.
+Use white for most patterns, trendlines, shapes, markers,
+and educational annotations.
+
+Other contrasting colors may be used when necessary
+to distinguish separate structures or explanations.
+
+Green is reserved for support.
+Red is reserved for resistance.
+
+Non-reference drawings may specify role:
+"GENERAL", "SUPPORT", or "RESISTANCE".
+GENERAL is the default.
+
+Use the support or resistance role only when the drawing
+actually represents that market structure. Prefer REFERENCE
+for existing engine-defined support and resistance.
+
+The backend enforces these semantic colors and converts
+general red or green drawings to white.
+
+Consider candle colors, moving averages, existing drawings,
+contrast, and readability before choosing colors.
+
+Avoid overlapping or redundant drawings that obscure
+the chart. Prefer coherent geometry and clear annotations.
+
+These visual standards apply only to the live chart.
+Educational Info Panel diagrams retain their full palette.
 
 Available colors:
 cyan, green, red, amber, white, muted, violet, blue.

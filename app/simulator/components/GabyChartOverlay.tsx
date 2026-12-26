@@ -939,7 +939,7 @@ const [showDynamicLegend, setShowDynamicLegend] =
         ) : item.type === "AREA" ? (
           <div
             key={item.id}
-            className="absolute border border-cyan-400/70 bg-cyan-400/10"
+            className="absolute border border-zinc-100/70 bg-white/10"
             style={{
               left: item.left,
               top: item.top,
@@ -948,7 +948,7 @@ const [showDynamicLegend, setShowDynamicLegend] =
             }}
           >
             {item.label && (
-              <span className="absolute bottom-full left-0 mb-1 whitespace-nowrap text-xs font-semibold text-cyan-400">
+              <span className="absolute bottom-full left-0 mb-1 whitespace-nowrap text-xs font-semibold text-zinc-100">
                 {item.label}
               </span>
             )}
@@ -956,11 +956,7 @@ const [showDynamicLegend, setShowDynamicLegend] =
         ) : item.type === "CANDLE" ? (
           <div
             key={item.id}
-            className={`absolute flex items-center justify-center text-2xl font-bold ${
-              item.reason === "Resistance rejection"
-                ? "text-red-400"
-                : "text-yellow-400"
-            }`}
+            className="absolute flex items-center justify-center text-2xl font-bold text-zinc-100"
             style={{
               left: item.left + item.width / 2 - 12,
               top:
@@ -976,11 +972,11 @@ const [showDynamicLegend, setShowDynamicLegend] =
         ) : item.type === "TRENDLINE" ? (
           <div key={item.id}>
             <div
-              className="absolute h-[2px] bg-cyan-400"
+              className="absolute h-[2px] bg-zinc-100"
               style={lineStyle(item.upper)}
             />
             <div
-              className="absolute h-[2px] bg-cyan-400"
+              className="absolute h-[2px] bg-zinc-100"
               style={lineStyle(item.lower)}
             />
           </div>
@@ -1001,7 +997,7 @@ const [showDynamicLegend, setShowDynamicLegend] =
               >
                 <path
                   d="M0,0 L0,10 L12,5 z"
-                  fill={item.direction === "DOWN" ? "#fb7185" : "#34d399"}
+                  fill={DRAWING_COLORS.white}
                 />
               </marker>
             </defs>
@@ -1011,7 +1007,7 @@ const [showDynamicLegend, setShowDynamicLegend] =
               y1={item.y1}
               x2={item.x2}
               y2={item.y2}
-              stroke={item.direction === "DOWN" ? "#fb7185" : "#34d399"}
+              stroke={DRAWING_COLORS.white}
               strokeWidth="3"
               strokeDasharray="8 5"
               markerEnd={`url(#arrowhead-${item.id})`}
@@ -1022,7 +1018,7 @@ const [showDynamicLegend, setShowDynamicLegend] =
                 x={(item.x1 + item.x2) / 2}
                 y={(item.y1 + item.y2) / 2 - 12}
                 textAnchor="middle"
-                fill={item.direction === "DOWN" ? "#fb7185" : "#34d399"}
+                fill={DRAWING_COLORS.white}
                 fontSize="12"
                 fontWeight="bold"
               >
