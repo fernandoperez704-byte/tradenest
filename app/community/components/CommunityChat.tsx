@@ -1402,8 +1402,8 @@ export default function CommunityChat() {
   }
 
   return (
-    <section className="mt-3 flex h-[calc(100dvh-210px)] min-h-[320px] flex-col overflow-hidden rounded-lg border border-zinc-800 sm:h-[calc(100dvh-220px)]">
-      <div className="flex shrink-0 items-center gap-2 px-4 py-1.5">
+    <section className="flex h-[calc(100dvh-198px)] min-h-[320px] flex-col overflow-hidden sm:h-[calc(100dvh-208px)] xl:mt-3 xl:h-[calc(100dvh-220px)] xl:rounded-lg xl:border xl:border-zinc-800">
+      <div className="flex shrink-0 items-center gap-2 px-3 py-1.5 xl:px-4">
         <span
           className={`h-2 w-2 rounded-full ${
             authStatus === "Connected"
@@ -1438,7 +1438,7 @@ export default function CommunityChat() {
             void handleLoadOlderMessages();
           }
         }}
-        className="flex-1 overflow-y-auto p-4 education-scrollbar"
+        className="flex-1 overflow-y-auto p-3 education-scrollbar xl:p-4"
       >
         {!messagingEnabled ? (
           <p className="text-center text-sm text-zinc-500">

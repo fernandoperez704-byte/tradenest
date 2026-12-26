@@ -36,7 +36,7 @@ export default async function CommunityPage() {
       <Navbar />
 
       <BitcoinMarketProvider>
-      <div className="relative mx-auto max-w-5xl px-4 py-8 sm:px-6">
+      <div className="relative mx-auto max-w-5xl py-8 xl:px-6">
         {dailyTopic && brief && (
           <aside className="absolute bottom-8 right-full top-6 -mr-3 hidden w-[296px] overflow-hidden rounded-xl border border-zinc-800 p-4 2xl:block">
             <GabyDailyTopicSlider
@@ -53,7 +53,7 @@ export default async function CommunityPage() {
           />
         </aside>
 
-        <header className="border-b border-zinc-800 pb-1 2xl:pb-6">
+        <header className="mx-4 border-b border-zinc-800 pb-1 sm:mx-6 xl:mx-0 2xl:pb-6">
           <CommunityHeaderSlider
             topic={dailyTopic}
             headline={dailyTopicHeadline}
