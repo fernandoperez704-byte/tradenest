@@ -65,6 +65,8 @@ export type VolumeAnalysis = {
     | "FALLING_VOLUME"
     | "LOW_VOLUME";
   summary: string;
+  recent10AverageVolume: number;
+  prior20AverageVolume: number;
 };
 
 export type RSIAnalysis = {
@@ -544,25 +546,34 @@ function getVolumeAnalysis(candles: Candle[]): VolumeAnalysis | null {
 
   if (previousVolume === 0) return null;
 
+  const volumeAverages = {
+    recent10AverageVolume: recentVolume,
+    prior20AverageVolume: previousVolume,
+  };
+
   if (latestVolume > previousVolume * 2) {
     return {
+      ...volumeAverages,
       volume: "VOLUME_SPIKE",
       summary: "Volume is spiking compared to recent candles, which may indicate stronger market participation.",
     };
   }
   if (recentVolume > previousVolume * 1.2) {
     return {
+      ...volumeAverages,
       volume: "RISING_VOLUME",
       summary: "Volume is rising, which may indicate stronger participation behind the recent move.",
     };
   }
   if (recentVolume < previousVolume * 0.8) {
     return {
+      ...volumeAverages,
       volume: "FALLING_VOLUME",
       summary: "Volume is falling, which may indicate weaker participation behind the recent move.",
     };
   }
   return {
+    ...volumeAverages,
     volume: "LOW_VOLUME",
     summary: "Volume is normal to low, which may indicate limited participation right now.",
   };

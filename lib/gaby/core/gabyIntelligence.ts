@@ -255,6 +255,21 @@ Coordinates:
 - Prefer verified market engine context for market direction, support, and resistance.
 - Engine-defined chart highlights do not require CANDLE_HISTORY unless the analysis also depends on individual candles.
 - Retrieve CANDLE_HISTORY when interpreting raw candle data or creating dynamic drawings that require exact candle timestamps.
+- For current chart volume questions, retrieve CURRENT_MARKET.
+  volumeSnapshot contains the latest two available candles in chronological order,
+  with their timestamps and actual volume values.
+  volumeAnalysis includes the engine's recent 10-candle and prior 20-candle
+  volume averages when available.
+  Report numerical volume when supplied, not only the engine classification.
+  The latest candle may still be forming; distinguish its accumulated
+  volume from previous candle volume and do not assume it has closed.
+  Use volumeMetadata.source and volumeMetadata.unit to explain
+  numerical volume in CURRENT_MARKET and CANDLE_HISTORY.
+  The Offshore Futures simulator uses Coinbase spot chart data,
+  so its chart volume is not futures contract volume.
+  When the unit is unknown, report the provider's numerical volume
+  without inventing a unit. Preserve missing volume as unknown.
+  Do not confuse candle volume with 24-hour volume.
 - Time is an existing candle timestamp from that history.
 - Use the supplied timeUtc for human-readable candle dates and times. Preserve the original numeric timestamp for chart coordinates. Never guess missing dates.
 - Price is a numerical value on the chart's price axis.

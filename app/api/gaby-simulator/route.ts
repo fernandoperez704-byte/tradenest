@@ -49,6 +49,7 @@ import {
 
 import { adminDb } from "@/lib/firebaseAdmin";
 import { validateGabyDiagram } from "@/lib/gaby/core/gabyDiagram";
+import { getCoinbaseSpotVolumeUnit } from "@/lib/market/coinbaseCandles";
 
 import type {
   GabyChartDrawing,
@@ -1202,6 +1203,28 @@ export async function POST(req: Request) {
         ? market.history
         : [];
 
+      const volumeMetadata =
+        market.marketMode === "STOCKS"
+          ? {
+              source: "ALPACA_STOCKS",
+              unit: "shares",
+            }
+          : market.marketMode === "COINBASE_FUTURES"
+            ? {
+                source: "COINBASE_FUTURES",
+                unit: null,
+              }
+            : typeof market.marketMode === "string" &&
+                typeof market.selectedCoin === "string"
+              ? {
+                  source: "COINBASE_SPOT",
+                  unit: getCoinbaseSpotVolumeUnit(market.selectedCoin),
+                }
+              : {
+                  source: null,
+                  unit: null,
+                };
+
       const timeframeMinutes: Record<string, number> = {
         "1M": 1,
         "5M": 5,
@@ -1286,6 +1309,16 @@ export async function POST(req: Request) {
           rsiAnalysis: market.rsiAnalysis ?? null,
           momentumAnalysis: market.momentumAnalysis ?? null,
           volumeAnalysis: market.volumeAnalysis ?? null,
+          volumeMetadata,
+          volumeSnapshot: chartHistory.slice(-2).map((candle: any) => ({
+            time: candle?.time ?? null,
+            volume:
+              typeof candle?.volume === "number" &&
+              Number.isFinite(candle.volume) &&
+              candle.volume >= 0
+                ? candle.volume
+                : null,
+          })),
           marketAnalysisSummary: market.marketAnalysisSummary ?? null,
           detectedTrendline: market.detectedTrendline ?? null,
           marketState: market.marketState ?? null,
@@ -1317,6 +1350,7 @@ export async function POST(req: Request) {
 
         CANDLE_HISTORY: {
           ...chartContext,
+          volumeMetadata,
           history: chartHistory.map((candle: any) => {
             const time = Number(candle?.time);
 

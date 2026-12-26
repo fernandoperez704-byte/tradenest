@@ -29,6 +29,14 @@ const productMap: Record<string, string> = {
   ARB: "ARB-USD",
 };
 
+export function getCoinbaseSpotVolumeUnit(symbol: string): string | null {
+  const productId = productMap[symbol];
+
+  return typeof productId === "string"
+    ? productId.split("-")[0] || null
+    : null;
+}
+
 const granularityMap: Record<string, string> = {
   "1M": "ONE_MINUTE",
   "5M": "FIVE_MINUTE",
