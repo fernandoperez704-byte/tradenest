@@ -565,6 +565,8 @@ const dynamicChartKey = JSON.stringify([
   selectedTimeframe,
 ]);
 
+const liveTrendlineId = `trendline-${dynamicChartKey}`;
+
 const gabyDynamicHighlights = useMemo(
   () =>
     gabyDynamicDrawingState.chartKey === dynamicChartKey
@@ -624,6 +626,61 @@ useEffect(() => {
       });
     });
   });
+
+  if (
+    gabyAnnotations.includes("TRENDLINE") &&
+    detectedTrendline &&
+    history.length > 0 &&
+    candlesReadyFor ===
+      `${marketMode}-${selectedSymbol}-${selectedTimeframe}`
+  ) {
+    const latestTime = Number(history.at(-1)?.time);
+
+    const extendLine = (line: typeof detectedTrendline.upper) => {
+      const start = Number(line.startTime);
+      const end = Number(line.endTime);
+
+      if (
+        !Number.isFinite(start) ||
+        !Number.isFinite(end) ||
+        !Number.isFinite(latestTime) ||
+        start <= 0 ||
+        end <= start ||
+        latestTime < end
+      ) {
+        return null;
+      }
+
+      const slope =
+        (line.endPrice - line.startPrice) / (end - start);
+
+      const endPrice =
+        line.endPrice + slope * (latestTime - end);
+
+      if (!Number.isFinite(endPrice) || endPrice <= 0) {
+        return null;
+      }
+
+      return {
+        ...line,
+        endTime: latestTime,
+        endPrice,
+      };
+    };
+
+    const upper = extendLine(detectedTrendline.upper);
+    const lower = extendLine(detectedTrendline.lower);
+
+    if (upper && lower) {
+      highlights.push({
+        id: liveTrendlineId,
+        type: "TRENDLINE",
+        direction: detectedTrendline.direction,
+        upper,
+        lower,
+      });
+    }
+  }
 
 const supports =
   marketIntelligence?.supportLevels?.slice(
@@ -722,6 +779,10 @@ const resistances =
   marketIntelligence?.supportLevels,
   marketIntelligence?.resistanceLevels,
   detectedTrendline,
+  liveTrendlineId,
+  history,
+  candlesReadyFor,
+  marketMode,
   selectedSymbol,
   selectedTimeframe,
 ]);
@@ -1667,8 +1728,6 @@ const indicatorPanelRef =
 const ma7SeriesRef = useRef<any>(null);
 const ma25SeriesRef = useRef<any>(null);
 const ma99SeriesRef = useRef<any>(null);
-const gabyUpperTrendlineSeriesRef = useRef<any>(null);
-const gabyLowerTrendlineSeriesRef = useRef<any>(null);
 
 const liquidationLinesRef = useRef<any[]>([]);
 const entryLinesRef = useRef<any[]>([]);
@@ -2610,52 +2669,6 @@ selectedTimeframe,
 ]);
 
 useEffect(() => {
-  const upper = gabyUpperTrendlineSeriesRef.current;
-  const lower = gabyLowerTrendlineSeriesRef.current;
-
-  if (
-    !upper ||
-    !lower ||
-    !gabyAnnotations.includes("TRENDLINE") ||
-    !detectedTrendline ||
-    !history.length
-  ) {
-    upper?.setData([]);
-    lower?.setData([]);
-    return;
-  }
-
-  const latestTime = Number(history.at(-1)?.time);
-
-  const draw = (series: any, line: typeof detectedTrendline.upper) => {
-    const start = Number(line.startTime);
-    const end = Number(line.endTime);
-
-    if (!start || !end || end <= start) {
-      series.setData([]);
-      return;
-    }
-
-    const slope =
-      (line.endPrice - line.startPrice) / (end - start);
-
-    series.setData([
-      {
-        time: Math.floor(start / 1000) as any,
-        value: line.startPrice,
-      },
-      {
-        time: Math.floor(latestTime / 1000) as any,
-        value: line.endPrice + slope * (latestTime - end),
-      },
-    ]);
-  };
-
-  draw(upper, detectedTrendline.upper);
-  draw(lower, detectedTrendline.lower);
-}, [gabyAnnotations, detectedTrendline, history]);
-
-useEffect(() => {
   const container = chartRef.current;
 
   if (!container) return;
@@ -2824,17 +2837,6 @@ handleScale: {
     lastValueVisible: false,
   });
 
-const gabyUpperTrendlineSeries = chart.addSeries(LineSeries, {
-  lineWidth: 2,
-  priceLineVisible: false,
-  lastValueVisible: false,
-});
-
-const gabyLowerTrendlineSeries = chart.addSeries(LineSeries, {
-  lineWidth: 2,
-  priceLineVisible: false,
-  lastValueVisible: false,
-});
 
   chartInstanceRef.current = chart;
   candleSeriesRef.current = candleSeries;
@@ -2843,8 +2845,6 @@ const gabyLowerTrendlineSeries = chart.addSeries(LineSeries, {
   ma7SeriesRef.current = ma7Series;
   ma25SeriesRef.current = ma25Series;
   ma99SeriesRef.current = ma99Series;
-  gabyUpperTrendlineSeriesRef.current = gabyUpperTrendlineSeries;
-gabyLowerTrendlineSeriesRef.current = gabyLowerTrendlineSeries;
 
   chart.subscribeCrosshairMove((param) => {
     if (!param.time) {
@@ -2894,8 +2894,6 @@ gabyLowerTrendlineSeriesRef.current = gabyLowerTrendlineSeries;
     ma7SeriesRef.current = null;
     ma25SeriesRef.current = null;
     ma99SeriesRef.current = null;
-    gabyUpperTrendlineSeriesRef.current = null;
-gabyLowerTrendlineSeriesRef.current = null;
 
   };
 }, []);
@@ -4879,41 +4877,48 @@ const clearTemporaryGabyHighlights = () => {
   });
 };
 
+const activeAnnotationTypes = Array.from(
+  new Set<GabyAnnotationKey>(
+    gabyChartHighlights.flatMap(({ type }) =>
+      type === "SUPPORT" ||
+      type === "RESISTANCE" ||
+      type === "TRENDLINE"
+        ? [type]
+        : []
+    )
+  )
+);
+
+const visiblePinnedIds = new Set(
+  activePinnedGabyChartHighlights.map(
+    (highlight) => highlight.id
+  )
+);
+
 const chartHighlightState = {
-  visible:
-    gabyChartHighlights.length > 0 ||
-    gabyAnnotations.includes("TRENDLINE"),
+  visible: gabyChartHighlights.length > 0,
 
   engineHighlights: gabyChartHighlights
     .filter((highlight) => highlight.type !== "DYNAMIC")
     .map((highlight) => ({
       ...highlight,
-      pinned: activePinnedGabyChartHighlights.some(
-        (pinned) => pinned.id === highlight.id
-      ),
+      pinned: visiblePinnedIds.has(highlight.id),
     })),
 
-  dynamicDrawings: [
-    ...gabyDynamicHighlights.map((highlight) => ({
+  dynamicDrawings: gabyChartHighlights
+    .filter((highlight) => highlight.type === "DYNAMIC")
+    .map((highlight) => ({
       ...highlight,
-      pinned: false,
+      pinned: visiblePinnedIds.has(highlight.id),
     })),
 
-    ...activePinnedGabyChartHighlights
-      .filter(
-        (highlight) => highlight.type === "DYNAMIC"
-      )
-      .map((highlight) => ({
-        ...highlight,
-        pinned: true,
-      })),
-  ],
-
-  pinned: activePinnedGabyChartHighlights.length > 0,
+  pinned: gabyChartHighlights.some(
+    (highlight) => visiblePinnedIds.has(highlight.id)
+  ),
 
   type:
-    gabyAnnotations.length === 1
-      ? gabyAnnotations[0]
+    activeAnnotationTypes.length === 1
+      ? activeAnnotationTypes[0]
       : null,
 
   price: null,
@@ -5421,6 +5426,16 @@ onChartCommand={(command) => {
       return;
     }
 
+    if (ids.has(liveTrendlineId)) {
+      setGabyAnnotations((prev) =>
+        prev.filter((item) => item !== "TRENDLINE")
+      );
+
+      setPinnedGabyAnnotations((prev) =>
+        prev.filter((item) => item !== "TRENDLINE")
+      );
+    }
+
     setGabyDynamicDrawingState((prev) =>
       prev.chartKey !== dynamicChartKey
         ? prev
@@ -5775,6 +5790,24 @@ if (action === "PIN") {
   return;
 }
 
+if (action === "SHOW" && target === "TRENDLINE") {
+  setRemovedGabyHighlightState((prev) => ({
+    chartKey: dynamicChartKey,
+    ids:
+      prev.chartKey === dynamicChartKey
+        ? prev.ids.filter((id) => id !== liveTrendlineId)
+        : [],
+  }));
+
+  setGabyAnnotations((prev) =>
+    prev.includes("TRENDLINE")
+      ? prev
+      : [...prev, "TRENDLINE"]
+  );
+
+  return;
+}
+
 if (action === "SHOW") {
   setRemovedGabyHighlightState({
     chartKey: dynamicChartKey,
@@ -5805,19 +5838,7 @@ setGabyAnnotationIndex(
   Math.max(0, Number(command?.index) || 0)
 );
 
-setGabyAnnotations((prev) => {
-  if (target === "TRENDLINE") {
-    const next: GabyAnnotationKey[] = [...prev];
-
-    if (!next.includes("SUPPORT")) next.push("SUPPORT");
-    if (!next.includes("RESISTANCE")) next.push("RESISTANCE");
-    if (!next.includes("TRENDLINE")) next.push("TRENDLINE");
-
-    return next;
-  }
-
-  return targets;
-});
+setGabyAnnotations(targets);
 }
 }}
 
