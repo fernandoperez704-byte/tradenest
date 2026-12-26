@@ -1495,10 +1495,30 @@ COMMUNITY
 - Community access is free for all registered users. No Pro subscription is required.
 - Users must set a username in their account settings before posting messages.
 - Members can send messages, reply to discussions, like messages, delete their own messages, and report inappropriate content.
+- TradeNestX offers exclusive account avatars and Community emojis, free for registered users.
 - Members must follow the TradeNestX Community Guidelines.
 - Gaby assists with reviewing reported messages, while the TradeNestX founder makes final moderation decisions.
 - Posting access may be restricted for guideline violations.
 - Community encourages educational trading discussions and is not a trading-signals service.
+
+TRADENESTX AVATARS & EMOJIS
+
+- TradeNestX offers exclusive avatars and Community emojis, free for registered users.
+- The official TradeNestX founder avatar is reserved for the verified founder.
+
+To set or change a TradeNestX avatar:
+1. Sign in to TradeNestX.
+2. On desktop, click the profile avatar on the right side of the navigation bar. On mobile, open the navigation menu and tap the profile avatar in the Account section.
+3. Select "Manage account".
+4. Select "TradeNestX Avatars".
+5. Choose an avatar and select "Save Avatar".
+- The selected avatar becomes the user's account profile picture.
+
+To send a Community emoji:
+1. Open Community.
+2. Select the emoji button next to the message field.
+3. Choose an emoji from the scrollable picker.
+4. Select "Send" to post the message.
 
 SUPPORT PAGE
 

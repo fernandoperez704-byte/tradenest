@@ -626,7 +626,7 @@ const [showDynamicLegend, setShowDynamicLegend] =
     <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
       {annotations.length > 0 && legendWidth > 0 && (
         <div
-          className="pointer-events-auto absolute top-2 z-30 rounded-lg border border-white/10 bg-[#0b1120]/95 shadow-lg"
+          className="pointer-events-auto absolute top-2 z-30 hidden rounded-lg border border-white/10 bg-[#0b1120]/95 shadow-lg xl:block"
           style={{
             width: legendWidth,
             left: plotWidth - legendWidth - 8,
@@ -648,7 +648,7 @@ const [showDynamicLegend, setShowDynamicLegend] =
           </button>
 
           {showDynamicLegend && (
-            <div className="max-h-[160px] space-y-2 overflow-y-auto border-t border-white/10 px-3 py-2">
+            <div className="max-h-[160px] space-y-2 overflow-y-auto border-t border-white/10 px-3 py-2 education-scrollbar">
               {annotations.map((annotation) => (
                 <div
                   key={annotation.id}
