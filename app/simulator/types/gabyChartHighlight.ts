@@ -60,12 +60,11 @@ export type GabyChartDrawing = (
   role?: "GENERAL" | "SUPPORT" | "RESISTANCE";
 };
 
-export type GabyChartHighlight =
+export type GabyChartHighlight = (
   | {
       id: string;
       type: "DYNAMIC";
       drawing: GabyChartDrawing;
-      chartKey?: string;
     }
   | {
       id: string;
@@ -116,4 +115,7 @@ export type GabyChartHighlight =
       low: number;
       high: number;
       label?: string;
-    };
+    }
+) & {
+  chartKey?: string;
+};

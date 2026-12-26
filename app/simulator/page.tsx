@@ -579,7 +579,6 @@ const activePinnedGabyChartHighlights = useMemo(
   () =>
     pinnedGabyChartHighlights.filter(
       (highlight) =>
-        highlight.type !== "DYNAMIC" ||
         highlight.chartKey === dynamicChartKey
     ),
   [pinnedGabyChartHighlights, dynamicChartKey]
@@ -4923,7 +4922,7 @@ const chartHighlightState = {
 
   price: null,
 
-pinnedHighlights: pinnedGabyChartHighlights
+pinnedHighlights: activePinnedGabyChartHighlights
   .filter(
     (
       highlight
@@ -5203,7 +5202,12 @@ onChartCommand={(command) => {
 
     setPinnedGabyChartHighlights((prev) => {
       const existingIds = new Set(
-        prev.map((highlight) => highlight.id)
+        prev
+          .filter(
+            (highlight) =>
+              highlight.chartKey === dynamicChartKey
+          )
+          .map((highlight) => highlight.id)
       );
 
       return [
@@ -5450,10 +5454,8 @@ onChartCommand={(command) => {
     setPinnedGabyChartHighlights((prev) =>
       prev.filter(
         (highlight) =>
-          !ids.has(highlight.id) ||
-          !activePinnedGabyChartHighlights.some(
-            (active) => active.id === highlight.id
-          )
+          highlight.chartKey !== dynamicChartKey ||
+          !ids.has(highlight.id)
       )
     );
 
@@ -5680,7 +5682,6 @@ if (action === "CLEAR") {
   setPinnedGabyChartHighlights((prev) =>
     prev.filter(
       (highlight) =>
-        highlight.type === "DYNAMIC" &&
         highlight.chartKey !== dynamicChartKey
     )
   );
@@ -5716,17 +5717,21 @@ const removeIndex =
 
 setPinnedGabyChartHighlights((prev) =>
   prev.filter((highlight) => {
+    if (highlight.chartKey !== dynamicChartKey) {
+      return true;
+    }
+
     if (target === "SUPPORT") {
       return (
         highlight.id !==
-        `pinned-support-${selectedCoin}-${selectedTimeframe}-${removeIndex}`
+        `pinned-support-${dynamicChartKey}-${removeIndex}`
       );
     }
 
     if (target === "RESISTANCE") {
       return (
         highlight.id !==
-        `pinned-resistance-${selectedCoin}-${selectedTimeframe}-${removeIndex}`
+        `pinned-resistance-${dynamicChartKey}-${removeIndex}`
       );
     }
 
@@ -5752,12 +5757,13 @@ if (action === "PIN") {
 
       if (zone) {
         const id =
-          `pinned-support-${selectedCoin}-${selectedTimeframe}-${pinIndex}`;
+          `pinned-support-${dynamicChartKey}-${pinIndex}`;
 
         if (!next.some((item) => item.id === id)) {
           next.push({
             id,
             type: "SUPPORT",
+            chartKey: dynamicChartKey,
             low: zone.low,
             high: zone.high,
           });
@@ -5771,12 +5777,13 @@ if (action === "PIN") {
 
       if (zone) {
         const id =
-          `pinned-resistance-${selectedCoin}-${selectedTimeframe}-${pinIndex}`;
+          `pinned-resistance-${dynamicChartKey}-${pinIndex}`;
 
         if (!next.some((item) => item.id === id)) {
           next.push({
             id,
             type: "RESISTANCE",
+            chartKey: dynamicChartKey,
             low: zone.low,
             high: zone.high,
           });
