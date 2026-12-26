@@ -1,3 +1,4 @@
+import { getGlobalFuturesProductId } from "@/lib/market/globalFuturesAssets";
 import type { AssetSymbol } from "../types/simulator";
 import type { StockSymbol } from "../data/stockWatchlist";
 
@@ -38,9 +39,9 @@ priceChanges24h: Partial<Record<AssetSymbol, number | null>>;
 searchTerm: string;
 setSearchTerm: (value: string) => void;
 
-marketMode: "SPOT" | "FUTURES" | "COINBASE_FUTURES" | "STOCKS";
+marketMode: "SPOT" | "FUTURES" | "COINBASE_FUTURES" | "STOCKS" | "GLOBAL_FUTURES";
 setMarketMode: (
-  mode: "SPOT" | "FUTURES" | "COINBASE_FUTURES" | "STOCKS"
+  mode: "SPOT" | "FUTURES" | "COINBASE_FUTURES" | "STOCKS" | "GLOBAL_FUTURES"
 ) => void;
 
 showMarketMenu: boolean;
@@ -87,8 +88,12 @@ showGabyHint,
 onAskGaby,
 }: WatchlistPanelProps) {
 
+  const isScaledGlobalContract = (symbol: string) =>
+    marketMode === "GLOBAL_FUTURES" &&
+    (symbol === "SHIB" || symbol === "PEPE");
+
   const marketButtonClass = (
-    mode: "SPOT" | "FUTURES" | "COINBASE_FUTURES" | "STOCKS"
+    mode: "SPOT" | "FUTURES" | "COINBASE_FUTURES" | "STOCKS" | "GLOBAL_FUTURES"
   ) =>
     `block w-full px-4 py-3 text-left text-sm font-bold ${
       marketMode === mode
@@ -118,8 +123,10 @@ onAskGaby,
     ? "Crypto Spot"
     : marketMode === "FUTURES"
     ? "Offshore Futures"
+: marketMode === "GLOBAL_FUTURES"
+? "Global Futures"
 : marketMode === "COINBASE_FUTURES"
-? "US Coinbase Futures"
+? "US Futures"
 : "US Stocks"}
 </span>
 
@@ -154,6 +161,20 @@ className={marketButtonClass("FUTURES")}
   Offshore Futures
       </button>
 
+      {process.env.NODE_ENV === "development" && (
+        <button
+          onClick={() => {
+            setMarketMode("GLOBAL_FUTURES");
+            setSelectedCoin("BTC");
+            setActiveBottomTab("POSITIONS");
+            setShowMarketMenu(false);
+          }}
+          className={marketButtonClass("GLOBAL_FUTURES")}
+        >
+          Global Futures
+        </button>
+      )}
+
 <button
   onClick={() => {
     setMarketMode("COINBASE_FUTURES");
@@ -163,7 +184,7 @@ className={marketButtonClass("FUTURES")}
   }}
 className={marketButtonClass("COINBASE_FUTURES")}
 >
-  US Coinbase Futures
+  US Futures
 </button>
 
       <div className="border-t border-zinc-800" />
@@ -223,15 +244,19 @@ if (window.innerWidth < 1280) {
 }
 
 }}
-                  className={`w-full rounded-xl border border-zinc-800 bg-[#0f172a] p-3 text-left transition-all duration-200 hover:border-cyan-500/40 hover:bg-[#111827] ${
+                  className={`w-full rounded-xl border border-zinc-800 bg-[#0f172a] ${isScaledGlobalContract(coin.symbol) ? "px-2 py-3" : "p-3"} text-left transition-all duration-200 hover:border-cyan-500/40 hover:bg-[#111827] ${
                     selectedCoin === coin.symbol
 ? "border-cyan-500 bg-cyan-500/10 text-cyan-400"
 : "border-zinc-800 bg-[#0f172a] hover:bg-[#111827]"
                   }`}
                 >
-<div className="flex items-start justify-between">
+<div className={isScaledGlobalContract(coin.symbol)
+  ? "flex flex-wrap items-start justify-between gap-1"
+  : "flex items-start justify-between"}>
 
-<div className="flex items-center gap-2">
+<div className={isScaledGlobalContract(coin.symbol)
+  ? "flex min-w-0 items-center gap-1"
+  : "flex items-center gap-2"}>
 
 <img
   src={
@@ -250,7 +275,9 @@ if (window.innerWidth < 1280) {
       : `https://cdn.jsdelivr.net/gh/prasangapokharel/crypto-icons@v1.0.0/crypto/${coin.symbol.replace("USDT", "").toLowerCase()}.svg`
   }
   alt=""
-  className="h-7 w-7 shrink-0 rounded-full"
+  className={`shrink-0 rounded-full ${
+    isScaledGlobalContract(coin.symbol) ? "h-6 w-6" : "h-7 w-7"
+  }`}
 onError={(e) => {
   const img = e.currentTarget;
 
@@ -280,14 +307,22 @@ onError={(e) => {
 <div className="hidden h-7 w-7 shrink-0 rounded-full bg-zinc-600" />
 
   <div>
-    <p className="text-sm font-black tracking-wide text-white">
-      {coin.symbol}
+    <p className={`font-black text-white ${
+      isScaledGlobalContract(coin.symbol)
+        ? "text-[11px] tracking-normal"
+        : "text-sm tracking-wide"
+    }`}>
+      {marketMode === "GLOBAL_FUTURES"
+        ? getGlobalFuturesProductId(coin.symbol)?.split("_")[0] ?? coin.symbol
+        : coin.symbol}
     </p>
     <p className="text-xs text-zinc-500">{coin.name}</p>
   </div>
 </div>
 
-<div className="flex flex-col items-end gap-1">
+<div className={isScaledGlobalContract(coin.symbol)
+  ? "ml-auto flex shrink-0 flex-col items-end gap-1 whitespace-nowrap"
+  : "flex flex-col items-end gap-1"}>
 <p
 className={`text-xs font-bold ${
   previousPrices[coin.symbol] != null && coin.price != null

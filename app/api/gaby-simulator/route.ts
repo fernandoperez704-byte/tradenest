@@ -49,6 +49,11 @@ import {
 
 import { adminDb } from "@/lib/firebaseAdmin";
 import { validateGabyDiagram } from "@/lib/gaby/core/gabyDiagram";
+import {
+  buildSpotOrderPreview,
+  getSpotOrderFeeRate,
+  isPositiveOrderNumber,
+} from "@/app/simulator/data/spotOrderEconomics";
 import { getCoinbaseSpotVolumeUnit } from "@/lib/market/coinbaseCandles";
 
 import type {
@@ -1461,6 +1466,104 @@ export async function POST(req: Request) {
         );
       }
 
+      let spotOrderPreview: Record<string, unknown> | null = null;
+
+      const draft = position.spotOrderDraft;
+
+      const isSpotDraftNumber = (
+        value: unknown
+      ): value is number | "" =>
+        value === "" ||
+        (
+          typeof value === "number" &&
+          Number.isFinite(value)
+        );
+
+      if (
+        market?.marketMode === "SPOT" &&
+        typeof market.selectedCoin === "string" &&
+        draft &&
+        typeof draft === "object" &&
+        !Array.isArray(draft) &&
+        (draft.side === "BUY" || draft.side === "SELL") &&
+        (draft.orderType === "MARKET" || draft.orderType === "LIMIT") &&
+        typeof draft.sellAll === "boolean" &&
+        isSpotDraftNumber(draft.amount) &&
+        isSpotDraftNumber(draft.limitPrice) &&
+        isSpotDraftNumber(draft.takeProfit) &&
+        isSpotDraftNumber(draft.stopLoss)
+      ) {
+        const ownedValue = position.positions?.[market.selectedCoin];
+
+        const ownedQuantity =
+          isPositiveOrderNumber(ownedValue) ? ownedValue : 0;
+
+        const balance =
+          typeof position.balance === "number" &&
+          Number.isFinite(position.balance)
+            ? position.balance
+            : Number.NaN;
+
+        const preview = buildSpotOrderPreview({
+          side: draft.side,
+          orderType: draft.orderType,
+          amount: draft.amount,
+          currentPrice:
+            isPositiveOrderNumber(market.currentPrice)
+              ? market.currentPrice
+              : null,
+          limitPrice: draft.limitPrice,
+          balance,
+          ownedQuantity,
+          sellAll: draft.sellAll,
+          takeProfit: draft.takeProfit,
+          stopLoss: draft.stopLoss,
+        });
+
+        const buy = preview.isBuy ? preview.buyOrder : null;
+        const sale = preview.isBuy ? null : preview.sale;
+
+        spotOrderPreview = {
+          status: "DRAFT",
+          source: "Client-reported simulator order inputs",
+          asset: market.selectedCoin,
+          side: draft.side,
+          orderType: draft.orderType,
+          amountUsd:
+            preview.displayedAmount === ""
+              ? null
+              : preview.displayedAmount,
+          sellAll: !preview.isBuy && draft.sellAll,
+          limitPrice:
+            draft.orderType === "LIMIT" &&
+            isPositiveOrderNumber(draft.limitPrice)
+              ? draft.limitPrice
+              : null,
+          availableCash:
+            Number.isFinite(balance) ? balance : null,
+          ownedQuantity,
+          maxBuyAmount: preview.isBuy ? preview.maxBuy : null,
+          maxSellValue: preview.isBuy ? null : preview.maxSell,
+          estimatedPrice: preview.estimatedExecutionPrice,
+          estimatedQuantity: buy?.quantity ?? sale?.quantity ?? null,
+          orderValue: buy?.notional ?? sale?.grossProceeds ?? null,
+          feeRate: getSpotOrderFeeRate(draft.orderType),
+          estimatedFee: buy?.entryFee ?? sale?.exitFee ?? null,
+          totalRequired: buy?.totalRequired ?? null,
+          netProceeds: sale?.netProceeds ?? null,
+          breakEvenPriceMarketExit: buy?.breakEvenPrice ?? null,
+          takeProfit:
+            preview.isBuy && draft.takeProfit !== ""
+              ? draft.takeProfit
+              : null,
+          stopLoss:
+            preview.isBuy && draft.stopLoss !== ""
+              ? draft.stopLoss
+              : null,
+          canSubmit: preview.canSubmit,
+        };
+      }
+
       availableContext = {
         ...availableContext,
 
@@ -1473,6 +1576,7 @@ export async function POST(req: Request) {
           currentPrice: market?.currentPrice ?? null,
           positions: position.positions ?? null,
           spotPositionFacts: position.spotPositionFacts ?? null,
+          spotOrderPreview,
           futuresPositions: position.futuresPositions ?? null,
           futuresPositionManagement:
             position.futuresPositionManagement ?? null,

@@ -1,4 +1,9 @@
 import { useEffect, useState } from "react";
+
+import {
+  getCoinbaseFuturesEntryEconomics,
+  calculateCoinbaseFuturesExitEconomics,
+} from "../data/coinbaseFuturesEconomics";
 import {
   buildCoinbaseFuturesPosition,
   getCoinbaseFuturesLiveMarginDetails,
@@ -90,7 +95,18 @@ const position =
     ? buildCoinbaseFuturesPosition(symbol, contracts, orderPrice)
     : null;
 
-const notional = position?.positionSize ?? 0;
+const quantity = position?.quantity ?? 0;
+
+const entryEconomics =
+  position && orderPrice != null
+    ? getCoinbaseFuturesEntryEconomics({
+        side: selectedSide,
+        entryPrice: orderPrice,
+        quantity,
+      })
+    : null;
+
+const notional = entryEconomics?.notional ?? 0;
 
 const marginDetails = getCoinbaseFuturesLiveMarginDetails(
   marginRates,
@@ -105,13 +121,12 @@ const effectiveLeverage = marginDetails?.effectiveLeverage ?? null;
 const marginRequired = marginDetails?.marginRequired ?? null;
 const marginRate = marginDetails?.marginRate ?? null;
 
-const estimatedFee = notional * 0.001;
+const estimatedFee = entryEconomics?.entryFee ?? null;
+
 const totalRequired =
-  marginRequired !== null
+  marginRequired !== null && estimatedFee !== null
     ? marginRequired + estimatedFee
     : null;
-
-const quantity = position?.quantity ?? 0;
 
 const formatFuturesPrice = (price: number | null) => {
   if (price == null || !Number.isFinite(price)) return "—";
@@ -126,19 +141,29 @@ const formatFuturesPrice = (price: number | null) => {
 };
 
 const estimatePnl = (target: number | "") => {
-  if (!currentPrice || target === "" || quantity <= 0) return null;
-  const targetPrice = Number(target);
-  if (!Number.isFinite(targetPrice)) return null;
-  const direction = selectedSide === "LONG" ? 1 : -1;
-  return (targetPrice - currentPrice) * quantity * direction;
+  if (
+    orderPrice == null ||
+    !entryEconomics ||
+    marginRequired === null ||
+    target === ""
+  ) {
+    return null;
+  }
+
+  const economics = calculateCoinbaseFuturesExitEconomics({
+    side: selectedSide,
+    entryPrice: orderPrice,
+    exitPrice: target,
+    quantity,
+    margin: marginRequired,
+    entryFee: entryEconomics.entryFee,
+  });
+
+  return economics?.netPnl ?? null;
 };
 
-const tpPnl = estimatePnl(
-  takeProfitInput === "" ? "" : Number(takeProfitInput)
-);
-const slPnl = estimatePnl(
-  stopLossInput === "" ? "" : Number(stopLossInput)
-);
+const tpPnl = estimatePnl(takeProfit);
+const slPnl = estimatePnl(stopLoss);
 
   return (
     <div className="rounded-2xl border border-zinc-700 bg-[#111827] p-4 md:max-h-[calc(100dvh-240px)] md:overflow-y-auto education-scrollbar">
@@ -274,58 +299,17 @@ inputMode="decimal"
   ))}
 </div>
 
-<div className="mt-3 rounded-xl border border-zinc-700 bg-[#0f172a] p-3 text-sm">
-  <div className="flex justify-between">
-    <span className="text-zinc-500">Margin Session</span>
-    <span className="font-bold text-cyan-400">
-      {marginSession === "INTRADAY" ? "Intraday" : "Overnight"}
-    </span>
-  </div>
-
-  <div className="mt-2 flex justify-between">
-    <span className="text-zinc-500">Notional Value</span>
-    <span className="font-bold text-cyan-400">
-      ${notional.toFixed(2)}
-    </span>
-  </div>
-
-  <div className="mt-2 flex justify-between">
-    <span className="text-zinc-500">Margin Required</span>
-    <span className="font-bold text-orange-400">
-      {marginRequired !== null ? `$${marginRequired.toFixed(2)}` : "—"}
-    </span>
-  </div>
-
-  <div className="mt-2 flex justify-between">
-    <span className="text-zinc-500">Effective Leverage</span>
-    <span className="font-bold text-white">
-      {effectiveLeverage !== null ? `${effectiveLeverage.toFixed(2)}x` : "—"}
-    </span>
-  </div>
-
-  <div className="mt-2 flex justify-between">
-    <span className="text-zinc-500">Initial Margin Rate</span>
-    <span className="font-bold text-white">
-      {marginRate !== null ? `${(marginRate * 100).toFixed(2)}%` : "—"}
-    </span>
-  </div>
-
-  <div className="mt-2 flex justify-between">
-    <span className="text-zinc-500">Estimated Fee</span>
-    <span className="font-bold text-white">
-      ${estimatedFee.toFixed(2)}
-    </span>
-  </div>
-
-  <div className="mt-2 flex justify-between border-t border-zinc-700 pt-2">
-    <span className="font-bold text-zinc-300">
-      Total Required
-    </span>
-    <span className="font-black text-cyan-400">
-      {totalRequired !== null ? `$${totalRequired.toFixed(2)}` : "—"}
-    </span>
-  </div>
-</div>
+<button
+  disabled={!marginDetails || !position || !entryEconomics}
+  onClick={() => openFuturesPosition(selectedSide)}
+  className={`mt-3 w-full rounded-xl px-5 py-2.5 text-sm font-black disabled:cursor-not-allowed disabled:opacity-50 ${
+    selectedSide === "LONG"
+      ? "bg-green-500 text-black hover:bg-green-400"
+      : "bg-red-500 text-white hover:bg-red-400"
+  }`}
+>
+  Open {selectedSide === "LONG" ? "Long" : "Short"}
+</button>
 
 <div className="mt-3 grid grid-cols-2 gap-2">
   <div>
@@ -336,15 +320,22 @@ inputMode="decimal"
       placeholder="Take Profit"
 
       onFocus={() => {
-        if (takeProfitInput !== "" || !currentPrice) return;
+        if (
+          takeProfitInput !== "" ||
+          orderPrice == null ||
+          !Number.isFinite(orderPrice) ||
+          orderPrice <= 0
+        ) return;
+
         const price =
           selectedSide === "LONG"
-            ? currentPrice * 1.01
-            : currentPrice * 0.99;
+            ? orderPrice * 1.01
+            : orderPrice * 0.99;
+
         const decimals =
-          currentPrice < 1 ? 5 :
-          currentPrice < 10 ? 4 :
-          currentPrice < 100 ? 3 : 2;
+          orderPrice < 1 ? 5 :
+          orderPrice < 10 ? 4 :
+          orderPrice < 100 ? 3 : 2;
         const value = price.toFixed(decimals);
         setTakeProfitInput(value);
         setTakeProfit(Number(value));
@@ -368,7 +359,7 @@ onChange={(e) => {
     />
     {tpPnl != null && (
       <p className={`mt-1 text-center text-xs font-bold ${tpPnl >= 0 ? "text-green-400" : "text-red-400"}`}>
-        Est. P/L {tpPnl >= 0 ? "+" : ""}${tpPnl.toFixed(2)}
+        Est. Net P/L {tpPnl >= 0 ? "+" : ""}${tpPnl.toFixed(2)}
       </p>
     )}
   </div>
@@ -381,15 +372,22 @@ onChange={(e) => {
       placeholder="Stop Loss"
 
       onFocus={() => {
-        if (stopLossInput !== "" || !currentPrice) return;
+        if (
+          stopLossInput !== "" ||
+          orderPrice == null ||
+          !Number.isFinite(orderPrice) ||
+          orderPrice <= 0
+        ) return;
+
         const price =
           selectedSide === "LONG"
-            ? currentPrice * 0.99
-            : currentPrice * 1.01;
+            ? orderPrice * 0.99
+            : orderPrice * 1.01;
+
         const decimals =
-          currentPrice < 1 ? 5 :
-          currentPrice < 10 ? 4 :
-          currentPrice < 100 ? 3 : 2;
+          orderPrice < 1 ? 5 :
+          orderPrice < 10 ? 4 :
+          orderPrice < 100 ? 3 : 2;
         const value = price.toFixed(decimals);
         setStopLossInput(value);
         setStopLoss(Number(value));
@@ -413,23 +411,87 @@ onChange={(e) => {
     />
     {slPnl != null && (
       <p className={`mt-1 text-center text-xs font-bold ${slPnl >= 0 ? "text-green-400" : "text-red-400"}`}>
-        Est. P/L {slPnl >= 0 ? "+" : ""}${slPnl.toFixed(2)}
+        Est. Net P/L {slPnl >= 0 ? "+" : ""}${slPnl.toFixed(2)}
       </p>
     )}
   </div>
 </div>
 
-<button
-  disabled={!marginDetails || !position}
-  onClick={() => openFuturesPosition(selectedSide)}
-  className={`mt-3 w-full rounded-xl px-5 py-2.5 text-sm font-black disabled:cursor-not-allowed disabled:opacity-50 ${
-    selectedSide === "LONG"
-      ? "bg-green-500 text-black hover:bg-green-400"
-      : "bg-red-500 text-white hover:bg-red-400"
-  }`}
->
-  Open {selectedSide === "LONG" ? "Long" : "Short"}
-</button>
+<div className="mt-3 divide-y divide-zinc-700 rounded-xl border border-zinc-700 bg-[#0f172a] px-3">
+
+  <details className="py-3">
+    <summary className="cursor-pointer text-xs text-zinc-400">
+      Order details
+    </summary>
+
+    <div className="mt-3 space-y-2 text-xs">
+      <div className="flex justify-between gap-2">
+        <span className="text-zinc-400">Notional value</span>
+        <span className="font-bold text-cyan-400">
+          ${notional.toFixed(2)}
+        </span>
+      </div>
+
+      <div className="flex justify-between gap-2">
+        <span className="text-zinc-400">Margin required</span>
+        <span className="font-bold text-orange-400">
+          {marginRequired !== null ? `$${marginRequired.toFixed(2)}` : "—"}
+        </span>
+      </div>
+
+      <div className="flex justify-between gap-2">
+        <span className="text-zinc-400">Estimated entry fee</span>
+        <span className="font-bold text-white">
+          {estimatedFee !== null ? `$${estimatedFee.toFixed(2)}` : "—"}
+        </span>
+      </div>
+    </div>
+  </details>
+
+  <div className="flex items-center justify-between gap-2 py-3 text-xs">
+    <span className="text-zinc-400">Total required</span>
+    <span className="font-bold text-cyan-400">
+      {totalRequired !== null ? `$${totalRequired.toFixed(2)}` : "—"}
+    </span>
+  </div>
+
+  <details className="py-3">
+    <summary className="cursor-pointer text-xs text-zinc-400">
+      Position details
+    </summary>
+
+    <div className="mt-3 space-y-2 text-xs">
+      <div className="flex justify-between gap-2">
+        <span className="text-zinc-400">Margin session</span>
+        <span className="font-bold text-cyan-400">
+          {marginSession === "INTRADAY" ? "Intraday" : "Overnight"}
+        </span>
+      </div>
+
+      <div className="flex justify-between gap-2">
+        <span className="text-zinc-400">Effective leverage</span>
+        <span className="font-bold text-white">
+          {effectiveLeverage !== null ? `${effectiveLeverage.toFixed(2)}x` : "—"}
+        </span>
+      </div>
+
+      <div className="flex justify-between gap-2">
+        <span className="text-zinc-400">Initial margin rate</span>
+        <span className="font-bold text-white">
+          {marginRate !== null ? `${(marginRate * 100).toFixed(2)}%` : "—"}
+        </span>
+      </div>
+
+      <div className="flex justify-between gap-2">
+        <span className="text-zinc-400">Est. break-even price</span>
+        <span className="font-bold text-white">
+          {formatFuturesPrice(entryEconomics?.breakEvenPrice ?? null)}
+        </span>
+      </div>
+    </div>
+  </details>
+
+</div>
 
 <button
   onClick={resetAccount}

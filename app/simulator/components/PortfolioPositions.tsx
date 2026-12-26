@@ -240,12 +240,119 @@ setMessage,
     {marketMode === "COINBASE_FUTURES" ? "Margin Status" : "Margin"}
   </p>
 
-{marketMode === "COINBASE_FUTURES" && (
-  <p className="mt-1 text-sm font-bold text-white">
-    Used: ${position.margin.toFixed(2)}
-  </p>
-)}
+{marketMode === "COINBASE_FUTURES" ? (() => {
+  const allocated =
+    typeof position.margin === "number" &&
+    Number.isFinite(position.margin) &&
+    position.margin >= 0
+      ? position.margin
+      : null;
 
+  const required =
+    typeof position.requiredMargin === "number" &&
+    Number.isFinite(position.requiredMargin) &&
+    position.requiredMargin > 0
+      ? position.requiredMargin
+      : null;
+
+  const shortfall =
+    allocated !== null && required !== null
+      ? Math.max(0, required - allocated)
+      : null;
+
+  const coverage =
+    allocated !== null && required !== null
+      ? Math.min(100, allocated / required * 100)
+      : null;
+
+  const management =
+    futuresPositionManagement[position.id];
+
+  const observedAt = management?.marginHealthUpdatedAt;
+
+  const healthMaximumAge =
+    management?.marginHealthSource === "LIVE"
+      ? 5_000
+      : 120_000;
+
+  const healthFresh =
+    (
+      management?.marginHealthSource === "LIVE" ||
+      management?.marginHealthSource === "SNAPSHOT"
+    ) &&
+    typeof observedAt === "number" &&
+    Number.isFinite(observedAt) &&
+    Date.now() >= observedAt &&
+    Date.now() - observedAt <= healthMaximumAge &&
+    typeof management?.marginHealth === "number" &&
+    Number.isFinite(management.marginHealth);
+
+  const hasShortfall =
+    position.marginCall === true ||
+    (shortfall !== null && shortfall > 0.00000001);
+
+  const status =
+    healthFresh &&
+    management?.marginStatus === "LIQUIDATION_DANGER"
+      ? "LIQUIDATION DANGER"
+      : hasShortfall
+        ? "MARGIN CALL"
+        : !healthFresh ||
+            required === null ||
+            allocated === null ||
+            !management?.marginStatus
+          ? "RISK DATA UNAVAILABLE"
+          : management.marginStatus === "MARGIN_CALL"
+            ? "MARGIN CALL"
+            : management.marginStatus;
+
+  const money = (value: number | null) =>
+    value !== null
+      ? `$${value.toFixed(2)}`
+      : "—";
+
+  return (
+    <div className="mt-1 space-y-0.5 text-xs">
+      <p className="font-bold text-white">
+        Allocated: {money(allocated)}
+      </p>
+      <p className="text-zinc-300">
+        Required: {money(required)}
+      </p>
+      <p className={
+        hasShortfall
+          ? "font-bold text-orange-400"
+          : "text-zinc-400"
+      }>
+        Shortfall: {money(shortfall)}
+      </p>
+      <p className="text-zinc-300">
+        Coverage: {coverage !== null
+          ? `${coverage.toFixed(0)}%`
+          : "—"}
+      </p>
+      <p className="text-zinc-300">
+        Health (est.): {healthFresh
+          ? `${management.marginHealth.toFixed(0)}%`
+          : "—"}
+      </p>
+      <p className={`pt-1 font-black ${
+        status === "LIQUIDATION DANGER"
+          ? "text-red-400"
+          : status === "MARGIN CALL"
+            ? "text-orange-400"
+            : status === "CAUTION"
+              ? "text-yellow-400"
+              : status === "SAFE"
+                ? "text-green-400"
+                : "text-zinc-500"
+      }`}>
+        {status}
+      </p>
+    </div>
+  );
+})() : (
+  <>
   <p
     className={`mt-1 text-sm font-bold ${
       (futuresPositionManagement[position.id]?.marginHealth ?? 100) > 50
@@ -277,6 +384,8 @@ setMessage,
   >
     {futuresPositionManagement[position.id]?.marginStatus ?? "SAFE"}
   </p>
+  </>
+)}
 </div>
 
               <div className="col-span-full mt-2 flex shrink-0 justify-end xl:col-span-1 xl:mt-0">
@@ -285,21 +394,33 @@ setMessage,
                     const current =
                       prices[position.coin as AssetSymbol];
 
-                    if (!current) {
+                    if (
+                      !current &&
+                      marketMode !== "COINBASE_FUTURES"
+                    ) {
                       setMessage("Loading real market price...");
                       return;
                     }
 
-                    closeFuturesPosition({
+                    const closing = closeFuturesPosition({
                       position,
                       exitPrice: current,
                       reason: "MANUAL",
                       index,
                     });
 
-                    setMessage(
-                      `Closed ${position.side} ${position.coin} manually`
-                    );
+                    if (marketMode === "COINBASE_FUTURES") {
+                      void closing.catch((error: unknown) => {
+                        console.error(
+                          "US Futures manual close failed:",
+                          error
+                        );
+                      });
+                    } else {
+                      setMessage(
+                        `Closed ${position.side} ${position.coin} manually`
+                      );
+                    }
                   }}
                   className="h-[34px] w-full rounded-lg bg-red-500 px-3 text-xs font-bold text-white transition-all hover:bg-red-400 xl:h-auto xl:w-auto xl:py-1.5"
                 >

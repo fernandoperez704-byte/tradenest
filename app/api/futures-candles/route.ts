@@ -47,7 +47,7 @@ export async function GET(request: Request) {
 
     if (!productId) {
       return NextResponse.json(
-        { error: "Unsupported Coinbase futures contract" },
+        { error: "Unsupported US futures contract" },
         { status: 400 }
       );
     }

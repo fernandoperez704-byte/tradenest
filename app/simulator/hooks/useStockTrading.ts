@@ -11,6 +11,7 @@ type Props = {
   tradeAmount: number | "";
   requireSignIn: () => boolean;
   setBalance: React.Dispatch<React.SetStateAction<number>>;
+  reservePracticeCash: (amount: number) => boolean;
   setTradeAmount: React.Dispatch<React.SetStateAction<number | "">>;
   setMessage: React.Dispatch<React.SetStateAction<string>>;
   getStockTradeContext?: () => any;
@@ -52,6 +53,7 @@ export function useStockTrading({
   tradeAmount,
   requireSignIn,
   setBalance,
+  reservePracticeCash,
   setTradeAmount,
 setMessage,
 getStockTradeContext,
@@ -88,6 +90,10 @@ function buyStock() {
       ? (previousQty * previousAvg + quantity * currentPrice) / totalQty
       : currentPrice;
 
+  if (!reservePracticeCash(amount)) {
+    return setMessage("Insufficient balance.");
+  }
+
   if (previousQty <= 0) {
     setStockTradeContexts((prev) => ({
       ...prev,
@@ -95,7 +101,7 @@ function buyStock() {
     }));
   }
 
-  setBalance((prev) => prev - amount);
+
   setStockPositions((prev) => ({ ...prev, [selectedStock]: totalQty }));
   setStockAveragePrices((prev) => ({
     ...prev,

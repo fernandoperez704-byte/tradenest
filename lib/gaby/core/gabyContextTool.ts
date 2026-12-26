@@ -12,6 +12,7 @@ export const gabyContextTool: OpenAI.ChatCompletionFunctionTool = {
       "When a category contains sharedFieldsFrom and sharedFields, " +
       "read those identical fields from the named source category. " +
       "Referenced fields are available, not missing. " +
+      "CURRENT_POSITION includes current simulator holdings and any supplied order preview. " +
       "General trading education may not require additional context.",
     strict: true,
     parameters: {

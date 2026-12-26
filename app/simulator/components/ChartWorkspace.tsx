@@ -1,4 +1,5 @@
 
+import { getGlobalFuturesProductId } from "@/lib/market/globalFuturesAssets";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { EngineSelector, EngineType } from "./EngineSelector";
 import { buildTrendAnalysis } from "../../../lib/traderDevelopment/trendAnalysis";
@@ -34,7 +35,7 @@ setSelectedCoin: (coin: any) => void;
   priceChange24h?: number | null;
   priceHigh24h?: number | null;
   priceLow24h?: number | null;
-  marketMode: "SPOT" | "FUTURES" | "COINBASE_FUTURES" | "STOCKS";
+  marketMode: "SPOT" | "FUTURES" | "COINBASE_FUTURES" | "STOCKS" | "GLOBAL_FUTURES";
   selectedTimeframe: string;
   setSelectedTimeframe: (timeframe: string) => void;
   now: Date | null;
@@ -486,7 +487,11 @@ return (
   <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] grid-rows-[auto_auto_auto] items-center gap-x-2 gap-y-0.5">
     <div className="flex items-center gap-2 whitespace-nowrap">
       <h2 className="text-base font-black text-white">
-        {marketMode === "STOCKS" ? selectedCoin : `${selectedCoin}/USD`}
+        {marketMode === "STOCKS"
+  ? selectedCoin
+  : marketMode === "GLOBAL_FUTURES"
+  ? `${getGlobalFuturesProductId(selectedCoin)?.split("_")[0] ?? selectedCoin}/USDC`
+  : `${selectedCoin}/USD`}
       </h2>
 
       {priceChange24h != null && (
@@ -540,6 +545,8 @@ return (
         ? "US Stock Market"
         : marketMode === "SPOT"
         ? "Spot Market"
+        : marketMode === "GLOBAL_FUTURES"
+        ? "Global Futures"
         : "Futures Market"}{" "}
       · {selectedTimeframe} ·{" "}
       {now ? now.toLocaleTimeString() : "--:--:--"}
@@ -551,7 +558,11 @@ return (
 
   <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
 <h2 className="text-xl font-black text-white sm:text-2xl xl:text-2xl">
-  {marketMode === "STOCKS" ? selectedCoin : `${selectedCoin}/USD`}
+  {marketMode === "STOCKS"
+  ? selectedCoin
+  : marketMode === "GLOBAL_FUTURES"
+  ? `${getGlobalFuturesProductId(selectedCoin)?.split("_")[0] ?? selectedCoin}/USDC`
+  : `${selectedCoin}/USD`}
 </h2>
 
 <p className="text-xl font-black text-white sm:text-2xl xl:text-3xl">
@@ -622,7 +633,9 @@ return (
       ? "US Stock Market"
       : marketMode === "SPOT"
       ? "Spot Market"
-      : "Futures Market"}{" "}
+      : marketMode === "GLOBAL_FUTURES"
+        ? "Global Futures"
+        : "Futures Market"}{" "}
     · {selectedTimeframe}
   </p>
 

@@ -1,10 +1,11 @@
 type AccountSummaryCardProps = {
-  marketMode: "SPOT" | "FUTURES" | "COINBASE_FUTURES" | "STOCKS";
+  marketMode: "SPOT" | "FUTURES" | "COINBASE_FUTURES" | "STOCKS" | "GLOBAL_FUTURES";
 balance: number;
 
 spotUnrealizedPnl: number;
 stockUnrealizedPnl: number;
 futuresUnrealizedPnl: number;
+globalFuturesUnrealizedPnl?: number;
 totalPnlPercent: number;
   tourStep: number | null;
 };
@@ -16,6 +17,7 @@ balance,
 spotUnrealizedPnl,
 stockUnrealizedPnl,
 futuresUnrealizedPnl,
+globalFuturesUnrealizedPnl = 0,
 totalPnlPercent,
   tourStep,
 }: AccountSummaryCardProps) {
@@ -51,6 +53,8 @@ totalPnlPercent,
         ? spotUnrealizedPnl
         : marketMode === "STOCKS"
         ? stockUnrealizedPnl
+        : marketMode === "GLOBAL_FUTURES"
+        ? globalFuturesUnrealizedPnl
         : futuresUnrealizedPnl;
 
     return (

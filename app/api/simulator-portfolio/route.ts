@@ -45,6 +45,45 @@ export async function POST(req: Request) {
     if (body.action === "SAVE_PORTFOLIO") {
       const portfolio = body.portfolio;
 
+      const spotRiskSettings =
+        portfolio?.spotRiskSettings === undefined
+          ? {}
+          : portfolio.spotRiskSettings;
+
+      const isValidRiskPrice = (value: unknown) =>
+        value === null ||
+        (
+          typeof value === "number" &&
+          Number.isFinite(value) &&
+          value > 0
+        );
+
+      const validSpotRiskSettings =
+        spotRiskSettings !== null &&
+        typeof spotRiskSettings === "object" &&
+        !Array.isArray(spotRiskSettings) &&
+        Object.entries(spotRiskSettings).every(([coin, risk]) => {
+          if (
+            !/^[A-Z0-9]+$/.test(coin) ||
+            !risk ||
+            typeof risk !== "object" ||
+            Array.isArray(risk)
+          ) {
+            return false;
+          }
+
+          const settings = risk as {
+            takeProfit?: unknown;
+            stopLoss?: unknown;
+          };
+
+          return (
+            Object.keys(settings).length === 2 &&
+            isValidRiskPrice(settings.takeProfit) &&
+            isValidRiskPrice(settings.stopLoss)
+          );
+        });
+
       const isNumberRecord = (value: unknown) =>
         value !== null &&
         typeof value === "object" &&
@@ -61,6 +100,7 @@ export async function POST(req: Request) {
         !Number.isFinite(portfolio.balance) ||
         !isNumberRecord(portfolio.positions) ||
         !isNumberRecord(portfolio.averagePrices) ||
+        !validSpotRiskSettings ||
         !portfolio.spotPositionFacts ||
         typeof portfolio.spotPositionFacts !== "object" ||
         Array.isArray(portfolio.spotPositionFacts) ||
@@ -89,6 +129,12 @@ export async function POST(req: Request) {
         positions: portfolio.positions,
         averagePrices: portfolio.averagePrices,
         spotPositionFacts: portfolio.spotPositionFacts,
+        spotRiskSettings: Object.fromEntries(
+          Object.entries(spotRiskSettings).filter(([coin]) =>
+            Object.prototype.hasOwnProperty.call(portfolio.positions, coin) &&
+            portfolio.positions[coin] > 0
+          )
+        ),
         updated: new Date(),
       });
 

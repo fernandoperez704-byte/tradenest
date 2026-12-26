@@ -79,7 +79,7 @@ const activePendingOrder =
   <p className="text-zinc-500 text-xs">Market</p>
   <p className="text-sm font-bold text-white">
     {marketMode === "COINBASE_FUTURES"
-      ? "Coinbase Futures"
+      ? "US Futures"
       : activePendingOrder.mode}
   </p>
 </div>

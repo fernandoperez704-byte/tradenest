@@ -1,0 +1,81 @@
+export const GLOBAL_FUTURES_PRODUCT_IDS = {
+  BTC: "BTC_USDC-PERPETUAL",
+  ETH: "ETH_USDC-PERPETUAL",
+  SOL: "SOL_USDC-PERPETUAL",
+  XRP: "XRP_USDC-PERPETUAL",
+  DOGE: "DOGE_USDC-PERPETUAL",
+  ADA: "ADA_USDC-PERPETUAL",
+  BNB: "BNB_USDC-PERPETUAL",
+  LINK: "LINK_USDC-PERPETUAL",
+  AVAX: "AVAX_USDC-PERPETUAL",
+  SUI: "SUI_USDC-PERPETUAL",
+  HBAR: "HBAR_USDC-PERPETUAL",
+  LTC: "LTC_USDC-PERPETUAL",
+  BCH: "BCH_USDC-PERPETUAL",
+  DOT: "DOT_USDC-PERPETUAL",
+  UNI: "UNI_USDC-PERPETUAL",
+  AAVE: "AAVE_USDC-PERPETUAL",
+  ATOM: "ATOM_USDC-PERPETUAL",
+  NEAR: "NEAR_USDC-PERPETUAL",
+  SHIB: "1000SHIB_USDC-PERPETUAL",
+  PEPE: "1000PEPE_USDC-PERPETUAL",
+  OP: "OP_USDC-PERPETUAL",
+  RENDER: "RENDER_USDC-PERPETUAL",
+  INJ: "INJ_USDC-PERPETUAL",
+  ARB: "ARB_USDC-PERPETUAL",
+  HYPE: "HYPE_USDC-PERPETUAL",
+  ZEC: "ZEC_USDC-PERPETUAL",
+  XLM: "XLM_USDC-PERPETUAL",
+  TAO: "TAO_USDC-PERPETUAL",
+  ENA: "ENA_USDC-PERPETUAL",
+  QNT: "QNT_USDC-PERPETUAL",
+  VVV: "VVV_USDC-PERPETUAL",
+  PAXG: "PAXG_USDC-PERPETUAL",
+  MORPHO: "MORPHO_USDC-PERPETUAL",
+  PUMP: "PUMP_USDC-PERPETUAL",
+  ASTER: "ASTER_USDC-PERPETUAL",
+  WLD: "WLD_USDC-PERPETUAL",
+  ALGO: "ALGO_USDC-PERPETUAL",
+  ICP: "ICP_USDC-PERPETUAL",
+  ETC: "ETC_USDC-PERPETUAL",
+  ONDO: "ONDO_USDC-PERPETUAL",
+  PEARL: "PEARL_USDC-PERPETUAL",
+  POL: "POL_USDC-PERPETUAL",
+  STRK: "STRK_USDC-PERPETUAL",
+  ZRO: "ZRO_USDC-PERPETUAL",
+  DASH: "DASH_USDC-PERPETUAL",
+} as const;
+
+export type GlobalFuturesSymbol =
+  keyof typeof GLOBAL_FUTURES_PRODUCT_IDS;
+
+export const GLOBAL_FUTURES_SYMBOLS =
+  Object.keys(
+    GLOBAL_FUTURES_PRODUCT_IDS
+  ) as GlobalFuturesSymbol[];
+
+export function isGlobalFuturesSymbol(
+  symbol: string
+): symbol is GlobalFuturesSymbol {
+  return Object.prototype.hasOwnProperty.call(
+    GLOBAL_FUTURES_PRODUCT_IDS,
+    symbol
+  );
+}
+
+export function getGlobalFuturesProductId(
+  symbol: string
+): string | null {
+  return isGlobalFuturesSymbol(symbol)
+    ? GLOBAL_FUTURES_PRODUCT_IDS[symbol]
+    : null;
+}
+
+export function getGlobalFuturesSymbol(
+  instrumentName: unknown
+): GlobalFuturesSymbol | null {
+  return GLOBAL_FUTURES_SYMBOLS.find(
+    (symbol) =>
+      GLOBAL_FUTURES_PRODUCT_IDS[symbol] === instrumentName
+  ) ?? null;
+}

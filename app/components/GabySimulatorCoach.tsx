@@ -93,6 +93,15 @@ experimentFuturesHistory: any[];
 experimentPortfolioContext: {
   positions: any;
   spotPositionFacts: any;
+  spotOrderDraft?: {
+    side: "BUY" | "SELL";
+    orderType: "MARKET" | "LIMIT";
+    amount: number | "";
+    limitPrice: number | "";
+    sellAll: boolean;
+    takeProfit: number | "";
+    stopLoss: number | "";
+  } | null;
   futuresPositions: any[];
   futuresPositionManagement: any;
   stockPositions: Record<string, number>;

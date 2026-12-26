@@ -1,3 +1,5 @@
+import { buildSpotOrderPreview } from "../data/spotOrderEconomics";
+
 type SpotTradingPanelProps = {
   setMobileView: (view: "WATCHLIST" | "TRADE" | "ORDER") => void;
   tourStep: number | null;
@@ -24,7 +26,13 @@ type SpotTradingPanelProps = {
   message: string;
 
   buyCoin: () => void;
-  sellCoin: () => void;
+  sellCoin: (sellAll: boolean) => void;
+
+  orderSide: "BUY" | "SELL";
+  setOrderSide: (side: "BUY" | "SELL") => void;
+  ownedQuantity: number;
+  sellAll: boolean;
+  setSellAll: (value: boolean) => void;
 
   setShowResetModal: (value: boolean) => void;
 };
@@ -48,9 +56,88 @@ export default function SpotTradingPanel({
   message,
   buyCoin,
   sellCoin,
+  orderSide,
+  setOrderSide,
+  ownedQuantity,
+  sellAll,
+  setSellAll,
   setShowResetModal,
 }: SpotTradingPanelProps) {
-  const spotFeeRate = orderType === "MARKET" ? 0.009 : 0.005;
+  const {
+    isBuy,
+    orderPrice,
+    estimatedExecutionPrice,
+    buyOrder,
+    sale,
+    maxBuy,
+    maxSell,
+    displayedAmount,
+    canSubmit,
+  } = buildSpotOrderPreview({
+    side: orderSide,
+    orderType,
+    amount: tradeAmount,
+    currentPrice,
+    limitPrice,
+    balance,
+    ownedQuantity,
+    sellAll,
+    takeProfit,
+    stopLoss,
+  });
+
+  function formatUsd(value: number | null | undefined) {
+    if (value == null || !Number.isFinite(value)) return "—";
+
+    return `$${value.toLocaleString(undefined, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits:
+        value !== 0 && Math.abs(value) < 0.01 ? 8 : 2,
+    })}`;
+  }
+
+  function formatPrice(value: number | null | undefined) {
+    if (value == null || !Number.isFinite(value)) return "—";
+
+    return `$${value.toLocaleString(undefined, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits:
+        value >= 1000 ? 2 : value >= 1 ? 4 : 8,
+    })}`;
+  }
+
+  function formatQuantity(value: number | null | undefined) {
+    if (value == null || !Number.isFinite(value)) return "—";
+
+    return value.toLocaleString(undefined, {
+      maximumFractionDigits: 12,
+    });
+  }
+
+  function changeAmount(value: number | "") {
+    setSellAll(false);
+    setTradeAmount(value);
+  }
+
+  function changeSide(side: "BUY" | "SELL") {
+    if (side === orderSide) return;
+
+    setOrderSide(side);
+    setSellAll(false);
+    setTradeAmount("");
+  }
+
+  function handleMax() {
+    if (isBuy) {
+      changeAmount(maxBuy);
+      return;
+    }
+
+    if (maxSell > 0) {
+      setTradeAmount("");
+      setSellAll(true);
+    }
+  }
 
   return (
     <div
@@ -99,61 +186,99 @@ export default function SpotTradingPanel({
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
-        <div className="col-span-2">
-          <p className="mb-1 text-sm font-black text-white">
-            {selectedCoin}
-          </p>
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={() => changeSide("BUY")}
+          className={`rounded-xl border px-4 py-2 text-sm font-black transition-all ${
+            isBuy
+              ? "border-green-500 bg-green-500/15 text-green-400"
+              : "border-zinc-700 bg-[#0f172a] text-zinc-400"
+          }`}
+        >
+          BUY
+        </button>
 
-          <p className="mb-1 text-xs font-bold text-zinc-500">
-            AMOUNT (USD)
-          </p>
-
-          <div>
-            <input
-              type="text"
-              inputMode="decimal"
-              step="any"
-              value={tradeAmount}
-              placeholder="Enter"
-              onChange={(e) => {
-                const value = e.target.value;
-                setTradeAmount(value === "" ? "" : Number(value));
-              }}
-              className="h-[34px] w-full rounded-xl border border-zinc-700 bg-[#0f172a] px-3 text-center text-lg text-white focus:border-green-500 focus:outline-none"
-            />
-          </div>
-        </div>
+        <button
+          type="button"
+          onClick={() => changeSide("SELL")}
+          className={`rounded-xl border px-4 py-2 text-sm font-black transition-all ${
+            !isBuy
+              ? "border-red-500 bg-red-500/15 text-red-400"
+              : "border-zinc-700 bg-[#0f172a] text-zinc-400"
+          }`}
+        >
+          SELL
+        </button>
       </div>
 
       <div className="mt-3">
-        <p className="mb-1 text-xs font-bold text-zinc-500">
-          ORDER TYPE
-        </p>
+        {!isBuy && (
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-zinc-500">
+              Available
+            </span>
+            <span className="text-xs font-bold text-cyan-400">
+              {`${formatQuantity(ownedQuantity)} ${selectedCoin}`}
+            </span>
+          </div>
+        )}
 
-        <div className="flex items-center gap-2">
-          <div className="inline-flex shrink-0 overflow-hidden rounded-xl border border-zinc-700">
-            <button
-              onClick={() => setOrderType("MARKET")}
-              className={`border-r border-zinc-700 px-2.5 py-2 text-xs font-bold ${
-                orderType === "MARKET"
-                  ? "bg-cyan-500/10 text-cyan-400"
-                  : "bg-[#0f172a] text-zinc-400"
-              }`}
-            >
-              MARKET
-            </button>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
+          <div className="min-w-0">
+            <label className="mb-1 block whitespace-nowrap text-[11px] font-bold text-zinc-500">
+              AMOUNT (USD)
+            </label>
 
-            <button
-              onClick={() => setOrderType("LIMIT")}
-              className={`px-2.5 py-2 text-xs font-bold ${
-                orderType === "LIMIT"
-                  ? "bg-orange-500/10 text-orange-400"
-                  : "bg-[#0f172a] text-zinc-400"
-              }`}
-            >
-              LIMIT
-            </button>
+            <input
+              type="text"
+              inputMode="decimal"
+              value={displayedAmount}
+              placeholder="Amount"
+              onChange={(e) => {
+                const value = e.target.value;
+                const number = Number(value);
+
+                changeAmount(
+                  value === "" || !Number.isFinite(number)
+                    ? ""
+                    : number
+                );
+              }}
+              className="h-10 w-full min-w-0 rounded-xl border border-zinc-700 bg-[#0f172a] px-2 text-center text-base text-white focus:border-cyan-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <p className="mb-1 whitespace-nowrap text-[11px] font-bold text-zinc-500">
+              ORDER TYPE
+            </p>
+
+            <div className="flex h-10 overflow-hidden rounded-xl border border-zinc-700">
+              <button
+                type="button"
+                onClick={() => setOrderType("MARKET")}
+                className={`border-r border-zinc-700 px-2.5 text-xs font-bold ${
+                  orderType === "MARKET"
+                    ? "bg-cyan-500/10 text-cyan-400"
+                    : "bg-[#0f172a] text-zinc-400"
+                }`}
+              >
+                MARKET
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setOrderType("LIMIT")}
+                className={`px-2.5 text-xs font-bold ${
+                  orderType === "LIMIT"
+                    ? "bg-orange-500/10 text-orange-400"
+                    : "bg-[#0f172a] text-zinc-400"
+                }`}
+              >
+                LIMIT
+              </button>
+            </div>
           </div>
 
           {orderType === "LIMIT" && (
@@ -167,7 +292,7 @@ export default function SpotTradingPanel({
                   e.target.value === "" ? "" : Number(e.target.value)
                 )
               }
-              className="min-w-0 flex-1 rounded-xl border border-zinc-700 bg-[#0f172a] px-2 py-2 text-center text-xs text-white focus:border-orange-500 focus:outline-none"
+              className="col-span-2 h-10 w-full rounded-xl border border-zinc-700 bg-[#0f172a] px-3 text-center text-sm text-white focus:border-orange-500 focus:outline-none"
             />
           )}
         </div>
@@ -177,8 +302,9 @@ export default function SpotTradingPanel({
         {[100, 500, 1000].map((amount) => (
           <button
             key={amount}
-            onClick={() => setTradeAmount(amount)}
-            className="flex h-10 items-center justify-center rounded-lg border border-zinc-700 bg-[#0f172a] text-sm font-bold text-white transition-all hover:border-cyan-500 hover:text-cyan-400"
+            type="button"
+            onClick={() => changeAmount(amount)}
+            className="h-10 rounded-lg border border-zinc-700 bg-[#0f172a] text-sm font-bold text-white transition-all hover:border-cyan-500 hover:text-cyan-400"
           >
             ${amount}
           </button>
@@ -186,46 +312,72 @@ export default function SpotTradingPanel({
 
         <button
           type="button"
-          onClick={() => {
-            const rawMax = balance / (1 + spotFeeRate);
-            const safeMax = Math.floor(rawMax * 100) / 100;
-
-            setTradeAmount(safeMax);
-          }}
-          className="flex h-10 items-center justify-center rounded-lg bg-orange-500 text-sm font-bold text-white hover:bg-orange-600"
+          onClick={handleMax}
+          disabled={isBuy ? maxBuy <= 0 : maxSell <= 0}
+          className={`h-10 rounded-lg text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40 ${
+            !isBuy && sellAll
+              ? "bg-cyan-600"
+              : "bg-orange-500 hover:bg-orange-600"
+          }`}
         >
           MAX
         </button>
       </div>
 
-      <div className="mt-2 rounded-xl border border-zinc-700 bg-[#0f172a] p-2">
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-zinc-500">Trade Amount</span>
+      <div className="mt-3 space-y-2 rounded-xl border border-zinc-700 bg-[#0f172a] p-3 text-xs">
 
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-zinc-400">Estimated price</span>
           <span className="font-bold text-white">
-            ${tradeAmount || 0}
+            {formatPrice(estimatedExecutionPrice)}
           </span>
         </div>
 
-        <div className="mt-2 flex items-center justify-between text-sm">
-          <span className="text-zinc-500">Order Value</span>
-
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-zinc-400">Estimated quantity</span>
           <span className="font-bold text-cyan-400">
-            ${(Number(tradeAmount) || 0).toFixed(2)}
+            {formatQuantity(isBuy ? buyOrder?.quantity : sale?.quantity)}
+            {" "}{selectedCoin}
           </span>
         </div>
 
-        <div className="mt-2 flex items-center justify-between text-sm">
-          <span className="text-zinc-500">Estimated Fee</span>
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-zinc-400">Order value</span>
+          <span className="font-bold text-white">
+            {formatUsd(isBuy ? buyOrder?.notional : sale?.grossProceeds)}
+          </span>
+        </div>
 
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-zinc-400">Estimated fee</span>
           <span className="font-bold text-zinc-300">
-            ${((Number(tradeAmount) || 0) * spotFeeRate).toFixed(2)}
+            {formatUsd(isBuy ? buyOrder?.entryFee : sale?.exitFee)}
           </span>
         </div>
+
+        <div className="flex items-center justify-between gap-2 border-t border-zinc-700 pt-2">
+          <span className="font-bold text-white">
+            {isBuy ? "Total required" : "Net proceeds"}
+          </span>
+          <span className="font-black text-cyan-400">
+            {formatUsd(isBuy ? buyOrder?.totalRequired : sale?.netProceeds)}
+          </span>
+        </div>
+
+        {isBuy && (
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-zinc-400">
+              Break-even (market exit)
+            </span>
+            <span className="font-bold text-white">
+              {formatPrice(buyOrder?.breakEvenPrice)}
+            </span>
+          </div>
+        )}
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <div>
+      {isBuy && (
+        <div className="mt-3 grid grid-cols-2 gap-2">
           <input
             type="text"
             inputMode="decimal"
@@ -238,9 +390,7 @@ export default function SpotTradingPanel({
             }
             className="w-full rounded-xl border border-zinc-700 bg-[#0f172a] px-3 py-2.5 text-center text-sm text-white focus:border-green-500 focus:outline-none"
           />
-        </div>
 
-        <div>
           <input
             type="text"
             inputMode="decimal"
@@ -254,23 +404,39 @@ export default function SpotTradingPanel({
             className="w-full rounded-xl border border-zinc-700 bg-[#0f172a] px-3 py-2.5 text-center text-sm text-white focus:border-red-500 focus:outline-none"
           />
         </div>
-      </div>
+      )}
 
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <button
-          onClick={buyCoin}
-          className="rounded-xl bg-green-500 px-5 py-2 text-sm font-black text-black hover:bg-green-400"
-        >
-          BUY
-        </button>
+      {displayedAmount !== "" && !canSubmit && (
+        <p className="mt-2 text-xs text-amber-400">
+          {!orderPrice
+            ? "Enter a valid order price."
+            : isBuy && buyOrder && balance < buyOrder.totalRequired
+            ? "Insufficient balance, including fees."
+            : !isBuy && !sale
+            ? "Insufficient holdings or invalid sell amount."
+            : "Check the order amount and prices."}
+        </p>
+      )}
 
-        <button
-          onClick={sellCoin}
-          className="rounded-xl bg-red-500 px-5 py-2 text-sm font-black text-white hover:bg-red-400"
-        >
-          SELL
-        </button>
-      </div>
+      <button
+        type="button"
+        disabled={!canSubmit}
+        onClick={() => {
+          if (isBuy) {
+            buyCoin();
+          } else {
+            sellCoin(sellAll);
+            setSellAll(false);
+          }
+        }}
+        className={`mt-3 w-full rounded-xl px-5 py-3 text-sm font-black transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 ${
+          isBuy
+            ? "bg-green-500 text-black hover:bg-green-400"
+            : "bg-red-500 text-white hover:bg-red-400"
+        }`}
+      >
+        {isBuy ? "Buy" : "Sell"} {selectedCoin}
+      </button>
 
       <div className="mt-3 flex justify-center">
         <button
