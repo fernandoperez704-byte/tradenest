@@ -1,5 +1,4 @@
 import { adminDb } from "@/lib/firebaseAdmin";
-import { filterGabyMemory } from "@/lib/gaby/memory/gabyMemoryFilter";
 import {
   validCategories,
   noMemory,
@@ -194,40 +193,4 @@ export async function commitGabyMemoryAction(
       longTermMemory: memory,
     };
   });
-}
-
-export async function processGabyLongTermMemory(
-  userId: string,
-  userMessage: string,
-  gabyMessage: string
-): Promise<{
-  memoryAction: MemoryAction;
-  longTermMemory: GabyLongTermMemory;
-}> {
-  const existingMemory = await getGabyLongTermMemory(userId);
-
-  if (!userMessage.trim()) {
-    return {
-      memoryAction: noMemory,
-      longTermMemory: existingMemory,
-    };
-  }
-
-  const memoryAction = await filterGabyMemory(
-    userMessage,
-    gabyMessage,
-    existingMemory
-  );
-
-  if (memoryAction.action === "NONE") {
-    return {
-      memoryAction: noMemory,
-      longTermMemory: existingMemory,
-    };
-  }
-
-  return await commitGabyMemoryAction(
-    userId,
-    memoryAction
-  );
 }

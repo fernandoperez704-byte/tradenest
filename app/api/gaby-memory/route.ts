@@ -1,7 +1,6 @@
 
 import {
   applyGabyMemoryAction,
-  processGabyLongTermMemory,
 } from "@/lib/gaby/memory/gabyMemoryStorage";
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
@@ -227,26 +226,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ conversations });
     }
 
-    const userMessage =
-      typeof body?.userMessage === "string"
-        ? body.userMessage.trim()
-        : "";
-
-    const gabyMessage =
-      typeof body?.gabyMessage === "string"
-        ? body.gabyMessage.trim()
-        : "";
-
-    const result = await processGabyLongTermMemory(
-      userId,
-      userMessage,
-      gabyMessage
+    return NextResponse.json(
+      { error: "Unsupported memory action" },
+      { status: 400 }
     );
-
-    return NextResponse.json({
-      memoryAction: result.memoryAction,
-      longTermMemory: result.longTermMemory,
-    });
 
   } catch (error) {
     console.error("Gaby memory route failed:", error);

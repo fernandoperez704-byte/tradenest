@@ -1,4 +1,3 @@
-import { generateGabyResponse } from "@/lib/gaby/core/gabyEngine";
 import {
   validCategories,
   noMemory,
@@ -206,60 +205,6 @@ For NONE:
 - category, value, and oldValue must all be null.
 - explicitRequest must be false.
 `.trim();
-
-export async function filterGabyMemory(
-  userMessage: string,
-  gabyMessage: string,
-  longTermMemory: Record<string, unknown>
-): Promise<MemoryAction> {
-  if (!userMessage) {
-    return noMemory;
-  }
-
-  const completion = await generateGabyResponse({
-    response_format: {
-      type: "json_object",
-    },
-    messages: [
-      {
-        role: "system",
-        content: `
-You are the long-term memory filter for Gaby, the TradeNestX trading coach.
-
-Your job is NOT to answer the user.
-
-${GABY_MEMORY_RULES}
-
-Return only the memory action as a JSON object.
-        `.trim(),
-      },
-      {
-        role: "user",
-        content: JSON.stringify({
-          userMessage,
-          gabyMessage,
-          existingLongTermMemory: longTermMemory,
-        }),
-      },
-    ],
-  });
-
-  const raw = completion.choices[0]?.message?.content;
-
-  if (!raw) {
-    return noMemory;
-  }
-
-  let parsed: any;
-
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return noMemory;
-  }
-
-  return validateGabyMemoryAction(parsed, longTermMemory);
-}
 
 export function validateGabyMemoryAction(
   parsed: any,
