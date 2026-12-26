@@ -24,6 +24,12 @@ import {
   type GabyAutoTradeScannerSymbol,
 } from "@/app/simulator/autoTrade/gabyAutoTradeScanner";
 
+import {
+  isValidCoinbaseFuturesMarginRates,
+  getCoinbaseFuturesLiveMarginDetails,
+  getCoinbaseFuturesLiquidationPrice,
+} from "@/app/simulator/data/coinbaseFutures";
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -65,7 +71,7 @@ const coinbaseProductMap: Record<string, string> = {
   PEPE: "PEP-20DEC30-CDE",
 };
 
-async function getCoinbaseFuturesPrice(
+async function getCoinbaseFuturesQuote(
   symbol: string
 ) {
   const productId =
@@ -109,7 +115,25 @@ async function getCoinbaseFuturesPrice(
     );
   }
 
-  return price;
+  const details = product?.future_product_details;
+
+  const marginRates = {
+    INTRADAY: {
+      LONG: Number(details?.intraday_margin_rate?.long_margin_rate),
+      SHORT: Number(details?.intraday_margin_rate?.short_margin_rate),
+    },
+    OVERNIGHT: {
+      LONG: Number(details?.overnight_margin_rate?.long_margin_rate),
+      SHORT: Number(details?.overnight_margin_rate?.short_margin_rate),
+    },
+  };
+
+  return {
+    price,
+    marginRates: isValidCoinbaseFuturesMarginRates(marginRates)
+      ? marginRates
+      : null,
+  };
 }
 
 const granularityMap: Record<string, string> = {
@@ -387,14 +411,17 @@ async function getAutoTradeMarketAnalysis(
       )
     );
 
-  const currentPrice =
-    await getCoinbaseFuturesPrice(symbol);
+  const quote =
+    await getCoinbaseFuturesQuote(symbol);
+
+  const currentPrice = quote.price;
 
 
 
   return {
     currentPrice,
-
+    marginRates: quote.marginRates,
+    marginFetchedAt: Date.now(),
     daily: {
       candles: dailyCandles,
       supportLevels:
@@ -432,7 +459,7 @@ async function analyzeAutoTradeSymbol(
       mode: "COINBASE_FUTURES",
       symbol,
       price: marketAnalysis.currentPrice,
-      selectedLeverage: 1,
+
 
       daily: marketAnalysis.daily,
       weekly: marketAnalysis.weekly,
@@ -444,7 +471,7 @@ async function analyzeAutoTradeSymbol(
       decision,
       GABY_AUTO_TRADE_CONFIG.startingBalance,
       symbol,
-      1
+      marketAnalysis.marginRates
     );
 
   return {
@@ -674,8 +701,23 @@ if (shouldRunScanner) {
     decision =
       scannerResult.decision;
 
-    validation =
-      scannerResult.validation;
+    validation = scannerResult.validation;
+
+    if (Date.now() - marketAnalysis.marginFetchedAt > 60_000) {
+      const quote = await getCoinbaseFuturesQuote(
+        scannerResult.symbol
+      );
+
+      marketAnalysis.marginRates = quote.marginRates;
+      marketAnalysis.marginFetchedAt = Date.now();
+
+      validation = validateGabyAutoTradeDecision(
+        decision,
+        GABY_AUTO_TRADE_CONFIG.startingBalance,
+        scannerResult.symbol,
+        quote.marginRates
+      );
+    }
 
     console.log(
       "GABY SERVER AUTO TRADE SELECTED:",
@@ -801,10 +843,35 @@ if (shouldRunScanner) {
 }
 
 if (openTrade) {
-  currentPrice =
-    await getCoinbaseFuturesPrice(
-      String((openTrade as any).symbol)
-    );
+  const quote = await getCoinbaseFuturesQuote(
+    String((openTrade as any).symbol)
+  );
+
+  currentPrice = quote.price;
+
+  const position =
+    openTrade as unknown as GabyAutoTradePosition;
+
+  const marginDetails = getCoinbaseFuturesLiveMarginDetails(
+    quote.marginRates,
+    position.side,
+    position.positionSize
+  );
+
+  const marginUpdate = marginDetails
+    ? {
+        marginRequired: marginDetails.marginRequired,
+        effectiveLeverage: marginDetails.effectiveLeverage,
+        marginSession: marginDetails.session,
+        liquidationPrice: getCoinbaseFuturesLiquidationPrice(
+          position.side,
+          position.entryPrice,
+          marginDetails.marginRate
+        ),
+      }
+    : {};
+
+  Object.assign(position, marginUpdate);
 
   await db
     .collection("gabyAutoTrades")
@@ -813,10 +880,8 @@ if (openTrade) {
       lastScanPrice: currentPrice,
       lastPriceUpdate:
         FieldValue.serverTimestamp(),
+      ...marginUpdate,
     });
-
-  const position =
-    openTrade as unknown as GabyAutoTradePosition;
 
   // Existing trades may not have initialStopLoss yet.
   const originalStop =

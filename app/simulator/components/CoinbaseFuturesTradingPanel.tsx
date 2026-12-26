@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import {
   buildCoinbaseFuturesPosition,
-  getCoinbaseFuturesLeverageRange,
-  getCoinbaseFuturesMarginDetails,
+  getCoinbaseFuturesLiveMarginDetails,
+  getCoinbaseFuturesMarginSession,
+  type CoinbaseFuturesMarginRates,
   getCoinbaseFuturesPriceFormat,
 } from "../data/coinbaseFutures";
 type CoinbaseFuturesTradingPanelProps = {
@@ -12,8 +13,7 @@ type CoinbaseFuturesTradingPanelProps = {
   currentPrice?: number;
   tradeAmount: number | "";
   setTradeAmount: (value: number | "") => void;
-  leverage: number;
-  setLeverage: (value: number) => void;
+  marginRates: CoinbaseFuturesMarginRates | null;
   orderType: "MARKET" | "LIMIT";
   setOrderType: (value: "MARKET" | "LIMIT") => void;
   limitPrice: number | "";
@@ -38,8 +38,7 @@ export default function CoinbaseFuturesTradingPanel({
   currentPrice,
   tradeAmount,
   setTradeAmount,
-  leverage,
-  setLeverage,
+  marginRates,
   orderType,
   setOrderType,
   limitPrice,
@@ -70,26 +69,47 @@ useEffect(() => {
   setStopLoss("");
 }, [selectedCoin, setTakeProfit, setStopLoss]);
 
-const symbol = selectedCoin as Parameters<typeof getCoinbaseFuturesLeverageRange>[0];
-const leverageRange = getCoinbaseFuturesLeverageRange(symbol);
+const symbol = selectedCoin as Parameters<typeof buildCoinbaseFuturesPosition>[0];
+
 const contracts = Math.max(0, Math.floor(Number(tradeAmount) || 0));
-const position = currentPrice && contracts >= 1
-  ? buildCoinbaseFuturesPosition(symbol, contracts, currentPrice)
-  : null;
+
+const orderPrice =
+  orderType === "LIMIT"
+    ? limitPrice !== ""
+      ? Number(limitPrice)
+      : null
+    : selectedSide === "LONG"
+      ? bestAsk ?? currentPrice
+      : bestBid ?? currentPrice;
+
+const position =
+  orderPrice != null &&
+  Number.isFinite(orderPrice) &&
+  orderPrice > 0 &&
+  contracts >= 1
+    ? buildCoinbaseFuturesPosition(symbol, contracts, orderPrice)
+    : null;
+
 const notional = position?.positionSize ?? 0;
-const {
-  session: marginSession,
-  effectiveLeverage,
-  marginRequired,
-  marginRate,
-} = getCoinbaseFuturesMarginDetails(
-  symbol,
-  notional,
-  leverage
+
+const marginDetails = getCoinbaseFuturesLiveMarginDetails(
+  marginRates,
+  selectedSide,
+  notional
 );
 
+const marginSession =
+  marginDetails?.session ?? getCoinbaseFuturesMarginSession();
+
+const effectiveLeverage = marginDetails?.effectiveLeverage ?? null;
+const marginRequired = marginDetails?.marginRequired ?? null;
+const marginRate = marginDetails?.marginRate ?? null;
+
 const estimatedFee = notional * 0.001;
-const totalRequired = marginRequired + estimatedFee;
+const totalRequired =
+  marginRequired !== null
+    ? marginRequired + estimatedFee
+    : null;
 
 const quantity = position?.quantity ?? 0;
 
@@ -181,11 +201,11 @@ const slPnl = estimatePnl(
 
   <div>
     <p className="mb-1 text-xs font-bold text-zinc-500">LEVERAGE</p>
-    <select value={effectiveLeverage} onChange={(e) => setLeverage(Number(e.target.value))}
-      className="h-[34px] w-full rounded-xl border border-zinc-700 bg-[#0f172a] px-3 text-center font-bold text-cyan-400 focus:border-cyan-500 focus:outline-none">
-      {Array.from({ length: leverageRange.max - leverageRange.min + 1 }, (_, i) => leverageRange.min + i)
-        .map((lev) => <option key={lev} value={lev}>{lev}x</option>)}
-    </select>
+    <div className="flex h-[34px] w-full items-center justify-center rounded-xl border border-zinc-700 bg-[#0f172a] px-3 font-bold text-cyan-400">
+      {effectiveLeverage !== null
+        ? `${effectiveLeverage.toFixed(2)}x`
+        : "—"}
+    </div>
   </div>
 </div>
    
@@ -272,21 +292,21 @@ inputMode="decimal"
   <div className="mt-2 flex justify-between">
     <span className="text-zinc-500">Margin Required</span>
     <span className="font-bold text-orange-400">
-      ${marginRequired.toFixed(2)}
+      {marginRequired !== null ? `$${marginRequired.toFixed(2)}` : "—"}
     </span>
   </div>
 
   <div className="mt-2 flex justify-between">
     <span className="text-zinc-500">Effective Leverage</span>
     <span className="font-bold text-white">
-      {effectiveLeverage}x
+      {effectiveLeverage !== null ? `${effectiveLeverage.toFixed(2)}x` : "—"}
     </span>
   </div>
 
   <div className="mt-2 flex justify-between">
     <span className="text-zinc-500">Initial Margin Rate</span>
     <span className="font-bold text-white">
-      {(marginRate * 100).toFixed(0)}%
+      {marginRate !== null ? `${(marginRate * 100).toFixed(2)}%` : "—"}
     </span>
   </div>
 
@@ -302,7 +322,7 @@ inputMode="decimal"
       Total Required
     </span>
     <span className="font-black text-cyan-400">
-      ${totalRequired.toFixed(2)}
+      {totalRequired !== null ? `$${totalRequired.toFixed(2)}` : "—"}
     </span>
   </div>
 </div>
@@ -400,8 +420,9 @@ onChange={(e) => {
 </div>
 
 <button
+  disabled={!marginDetails || !position}
   onClick={() => openFuturesPosition(selectedSide)}
-  className={`mt-3 w-full rounded-xl px-5 py-2.5 text-sm font-black ${
+  className={`mt-3 w-full rounded-xl px-5 py-2.5 text-sm font-black disabled:cursor-not-allowed disabled:opacity-50 ${
     selectedSide === "LONG"
       ? "bg-green-500 text-black hover:bg-green-400"
       : "bg-red-500 text-white hover:bg-red-400"

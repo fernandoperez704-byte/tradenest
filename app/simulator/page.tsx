@@ -32,9 +32,10 @@ import {
   COINBASE_FUTURES_PRODUCT_IDS,
   COINBASE_FUTURES_CONTRACT_SIZES,
   buildCoinbaseFuturesPosition,
-  clampCoinbaseFuturesLeverage,
-  getCoinbaseFuturesLeverageRange,
-  getCoinbaseFuturesMarginDetails,
+  getCoinbaseFuturesLiveMarginDetails,
+  getCoinbaseFuturesLiquidationPrice,
+  isValidCoinbaseFuturesMarginRates,
+  type CoinbaseFuturesMarginRates,
   getCoinbaseFuturesPriceFormat,
 } from "./data/coinbaseFutures";
 import { createCoinbaseFuturesOrderBook } from "./data/coinbaseFuturesOrderBook";
@@ -1030,7 +1031,13 @@ const [now, setNow] = useState<Date | null>(null);
 const [takeProfit, setTakeProfit] = useState<number | "">("");
 const [stopLoss, setStopLoss] = useState<number | "">("");
 const [orderType, setOrderType] = useState<"MARKET" | "LIMIT">("MARKET");
-const [leverage, setLeverage] = useState(1);
+
+const [coinbaseMarginSnapshot, setCoinbaseMarginSnapshot] =
+  useState<{
+    receivedAt: number;
+    rates: Partial<Record<AssetSymbol, CoinbaseFuturesMarginRates>>;
+    referencePrices: Partial<Record<AssetSymbol, number>>;
+  } | null>(null);
 const [offshoreLeverage, setOffshoreLeverage] = useState(1);
 
 useEffect(() => {
@@ -1043,119 +1050,84 @@ useEffect(() => {
   setLimitPrice("");
 }, [marketMode]);
 
-useEffect(() => {
-  if (marketMode !== "COINBASE_FUTURES") return;
 
-  const range = getCoinbaseFuturesLeverageRange(
-    selectedCoin as keyof typeof COINBASE_FUTURES_PRODUCT_IDS
-  );
-
-  setLeverage(range.max);
-}, [marketMode, selectedCoin]);
 
 useEffect(() => {
   if (!now) return;
 
-  const currentSession =
-    getCoinbaseFuturesMarginDetails(
-      "BTC",
-      0,
-      1,
+  let marginDifference = 0;
+  const updates = new Map<string, any>();
+
+  for (const position of futuresPositions) {
+    if (
+      position.marketMode !== "COINBASE_FUTURES" ||
+      !position.id ||
+      (position.side !== "LONG" && position.side !== "SHORT")
+    ) {
+      continue;
+    }
+
+    const marginDetails = getCoinbaseFuturesLiveMarginDetails(
+      getFreshCoinbaseMarginRates(position.coin as AssetSymbol),
+      position.side,
+      position.positionSize,
       now
-    ).session;
+    );
 
-  if (coinbaseMarginSessionRef.current === null) {
-    coinbaseMarginSessionRef.current = currentSession;
-    return;
-  }
+    if (!marginDetails) continue;
 
-  if (
-    coinbaseMarginSessionRef.current === currentSession
-  ) {
-    return;
-  }
+    const liquidationPrice = getCoinbaseFuturesLiquidationPrice(
+      position.side,
+      position.entryPrice,
+      marginDetails.marginRate
+    );
 
-  coinbaseMarginSessionRef.current = currentSession;
+    if (
+      position.marginSession === marginDetails.session &&
+      Math.abs(position.margin - marginDetails.marginRequired) < 0.00000001 &&
+      Math.abs(position.leverage - marginDetails.effectiveLeverage) < 0.00000001 &&
+      position.liquidationPrice === liquidationPrice
+    ) {
+      continue;
+    }
 
-const coinbasePositions =
-  futuresPositions.filter(
-    (position) =>
-      position.marketMode === "COINBASE_FUTURES"
-  );
-
-let sessionMarginDifference = 0;
-
-const updatedCoinbasePositions =
-  coinbasePositions.map((position) => {
-    const marginDetails =
-      getCoinbaseFuturesMarginDetails(
-        position.coin as keyof typeof COINBASE_FUTURES_PRODUCT_IDS,
-        position.positionSize,
-        position.selectedLeverage ?? position.leverage,
-        now
-      );
-
-    sessionMarginDifference +=
+    marginDifference +=
       marginDetails.marginRequired - position.margin;
 
-    const maintenanceBuffer = 0.005;
-
-    const liquidationPrice =
-      marginDetails.effectiveLeverage > 1
-        ? position.side === "LONG"
-          ? position.entryPrice *
-            (1 -
-              1 / marginDetails.effectiveLeverage +
-              maintenanceBuffer)
-          : position.entryPrice *
-            (1 +
-              1 / marginDetails.effectiveLeverage -
-              maintenanceBuffer)
-        : null;
-
-    return {
+    updates.set(position.id, {
       ...position,
       margin: marginDetails.marginRequired,
       leverage: marginDetails.effectiveLeverage,
+      selectedLeverage: marginDetails.effectiveLeverage,
       marginSession: marginDetails.session,
       liquidationPrice,
-    };
-  });
+    });
+  }
 
-setFuturesPositions((prev) =>
-  prev.map((position) => {
-    if (position.marketMode !== "COINBASE_FUTURES") {
-      return position;
+  if (updates.size === 0) return;
+
+  setFuturesPositions((previous) =>
+    previous.map((position) =>
+      updates.get(position.id) ?? position
+    )
+  );
+
+  if (marginDifference !== 0) {
+    setBalance((previous) => previous - marginDifference);
+    setMarginUsed((previous) => previous + marginDifference);
+
+    if (marginDifference > 0 && balance < marginDifference) {
+      setMessage("Coinbase margin requirement exceeds available balance.");
     }
-
-    return (
-      updatedCoinbasePositions.find(
-        (updatedPosition) =>
-          updatedPosition.id === position.id
-      ) ?? position
-    );
-  })
-);
-
-if (sessionMarginDifference !== 0) {
-  setBalance((currentBalance) =>
-    currentBalance - sessionMarginDifference
-  );
-
-  setMarginUsed((currentMarginUsed) =>
-    currentMarginUsed + sessionMarginDifference
-  );
-}
-
-}, [now]);
+  }
+}, [now, coinbaseMarginSnapshot]);
 
 const [showLeverageMenu, setShowLeverageMenu] = useState(false);
 const [positionType, setPositionType] = useState<"LONG" | "SHORT">("LONG");
 const [marginUsed, setMarginUsed] = useState(0);
 const [futuresPositions, setFuturesPositions] = useState<any[]>([]);
 
-const coinbaseMarginSessionRef =
-  useRef<"INTRADAY" | "OVERNIGHT" | null>(null);
+
 
 const [futuresPositionManagement, setFuturesPositionManagement] =
   useState<
@@ -1219,7 +1191,13 @@ const [pendingCoinbaseFuturesLimitOrder, setPendingCoinbaseFuturesLimitOrder] =
     leverage?: number;
     contractSize?: number;
     positionSize?: number;
+    placedAt?: number;
+    stopLoss?: number | "";
+    takeProfit?: number | "";
   } | null>(null);
+
+const coinbasePendingFillRef =
+  useRef<typeof pendingCoinbaseFuturesLimitOrder>(null);
 
 const [trades, setTrades] = useState<Trade[]>([]);
 const [sessionLoaded, setSessionLoaded] = useState(false);
@@ -1353,7 +1331,6 @@ if (data.offshoreLeverage) setOffshoreLeverage(data.offshoreLeverage);
   if (data.stopLoss !== undefined) setStopLoss(data.stopLoss);
   if (data.limitPrice !== undefined) setLimitPrice(data.limitPrice);
   if (data.orderType) setOrderType(data.orderType);
-  if (data.leverage) setLeverage(data.leverage);
   if (data.marketMode) setMarketMode(data.marketMode);
   if (data.selectedTimeframe) setSelectedTimeframe(data.selectedTimeframe);
   if (data.activeBottomTab) setActiveBottomTab(data.activeBottomTab);
@@ -1392,7 +1369,6 @@ takeProfit,
 stopLoss,
 limitPrice,
 orderType,
-leverage,
 marketMode,
 selectedTimeframe,
 activeBottomTab,
@@ -1423,7 +1399,6 @@ takeProfit,
 stopLoss,
   limitPrice,
   orderType,
-  leverage,
 marketMode,
 selectedTimeframe,
 activeBottomTab,
@@ -1794,6 +1769,61 @@ function getCurrentCandleStart(timeframe: string) {
   return Math.floor(now / timeframeMs) * timeframeMs;
 }
 
+function applyCoinbaseMarginSnapshot(
+  data: any[],
+  receivedAt: number
+) {
+  const rates: Partial<
+    Record<AssetSymbol, CoinbaseFuturesMarginRates>
+  > = {};
+
+  const referencePrices: Partial<Record<AssetSymbol, number>> = {};
+
+  for (const item of data) {
+    if (typeof item?.symbol !== "string") continue;
+
+    const symbol = item.symbol.replace(
+      /USDT$/,
+      ""
+    ) as AssetSymbol;
+
+    if (
+      Object.prototype.hasOwnProperty.call(
+        COINBASE_FUTURES_PRODUCT_IDS,
+        symbol
+      ) &&
+      isValidCoinbaseFuturesMarginRates(item.marginRates)
+    ) {
+      rates[symbol] = item.marginRates;
+
+      if (
+        typeof item.price === "number" &&
+        Number.isFinite(item.price) &&
+        item.price > 0
+      ) {
+        referencePrices[symbol] = item.price;
+      }
+    }
+  }
+
+  setCoinbaseMarginSnapshot((previous) =>
+    previous && previous.receivedAt > receivedAt
+      ? previous
+      : { receivedAt, rates, referencePrices }
+  );
+}
+
+function getFreshCoinbaseMarginRates(symbol: AssetSymbol) {
+  if (
+    !coinbaseMarginSnapshot ||
+    Date.now() - coinbaseMarginSnapshot.receivedAt > 120_000
+  ) {
+    return null;
+  }
+
+  return coinbaseMarginSnapshot.rates[symbol] ?? null;
+}
+
 async function updatePrices() {
   try {
 const priceUrl =
@@ -1801,11 +1831,16 @@ const priceUrl =
     ? "/api/futures-prices"
     : "/api/prices";
 
+    const requestStartedAt = Date.now();
     const response = await fetch(priceUrl);
     const data = await response.json();
 
     if (!Array.isArray(data)) {
       throw new Error("Invalid price data");
+    }
+
+    if (priceUrl === "/api/futures-prices") {
+      applyCoinbaseMarginSnapshot(data, requestStartedAt);
     }
 
     const changes24h = data.reduce(
@@ -1950,6 +1985,67 @@ return position.side === "LONG"
 
 
 
+const needsCoinbaseMarginData =
+  marketMode === "COINBASE_FUTURES" ||
+  futuresPositions.some(
+    (position) => position.marketMode === "COINBASE_FUTURES"
+  );
+
+useEffect(() => {
+  if (!needsCoinbaseMarginData) return;
+
+  const controller = new AbortController();
+  let refreshing = false;
+
+  async function refreshCoinbaseMarginRates() {
+    if (refreshing) return;
+    refreshing = true;
+
+    const receivedAt = Date.now();
+
+    try {
+      const response = await fetch("/api/futures-prices", {
+        cache: "no-store",
+        signal: controller.signal,
+      });
+
+      if (!response.ok) {
+        throw new Error("Coinbase margin refresh failed");
+      }
+
+      const data = await response.json();
+
+      if (!Array.isArray(data)) {
+        throw new Error("Invalid Coinbase margin data");
+      }
+
+      if (!controller.signal.aborted) {
+        applyCoinbaseMarginSnapshot(data, receivedAt);
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        console.error("Coinbase margin refresh failed:", error);
+      }
+    } finally {
+      refreshing = false;
+    }
+  }
+
+  if (marketMode !== "COINBASE_FUTURES") {
+    void refreshCoinbaseMarginRates();
+  }
+
+  const interval = setInterval(
+    refreshCoinbaseMarginRates,
+    60_000
+  );
+
+  return () => {
+    clearInterval(interval);
+    controller.abort();
+  };
+}, [needsCoinbaseMarginData, marketMode]);
+
   useEffect(() => {
     setNow(new Date());
     updatePrices();
@@ -2028,10 +2124,69 @@ setTimeout(() => {
 }, [prices]);
 
 useEffect(() => {
-  const pendingOrder =
-    marketMode === "COINBASE_FUTURES"
-      ? pendingCoinbaseFuturesLimitOrder
-      : pendingFuturesLimitOrder;
+  if (marketMode === "COINBASE_FUTURES") {
+    const order = pendingCoinbaseFuturesLimitOrder;
+
+    if (
+      !order ||
+      coinbasePendingFillRef.current === order ||
+      !getFreshCoinbaseMarginRates(order.coin)
+    ) {
+      return;
+    }
+
+    const referencePrice =
+      coinbaseMarginSnapshot &&
+      coinbaseMarginSnapshot.receivedAt >= (order.placedAt ?? 0)
+        ? coinbaseMarginSnapshot.referencePrices[order.coin]
+        : undefined;
+
+    const price =
+      order.coin === selectedCoin
+        ? (
+            order.side === "LONG"
+              ? topOfBook.bestAsk
+              : topOfBook.bestBid
+          ) ?? referencePrice
+        : referencePrice;
+
+    if (
+      typeof price !== "number" ||
+      !Number.isFinite(price) ||
+      price <= 0
+    ) {
+      return;
+    }
+
+    const reachedLimit =
+      order.side === "LONG"
+        ? price <= order.limitPrice
+        : price >= order.limitPrice;
+
+    if (!reachedLimit) return;
+
+    coinbasePendingFillRef.current = order;
+
+    setPendingCoinbaseFuturesLimitOrder(null);
+
+    openFuturesPosition(
+      order.side,
+      1,
+      order.amount,
+      {
+        coin: order.coin,
+        price,
+        stopLoss: order.stopLoss,
+        takeProfit: order.takeProfit,
+      }
+    );
+
+    return;
+  }
+
+  if (marketMode !== "FUTURES") return;
+
+  const pendingOrder = pendingFuturesLimitOrder;
 
   if (!pendingOrder) return;
 
@@ -2045,13 +2200,8 @@ if (!current) return;
 
 setSelectedCoin(savedOrder.coin);
 
-if (savedOrder.mode === "COINBASE_FUTURES") {
-  setCoinbaseContracts(savedOrder.amount);
-  setLeverage(savedOrder.leverage || 1);
-} else {
-  setOffshoreTradeAmount(savedOrder.amount);
-  setOffshoreLeverage(savedOrder.leverage || 1);
-}
+setOffshoreTradeAmount(savedOrder.amount);
+setOffshoreLeverage(savedOrder.leverage || 1);
 
 setLimitPrice("");
     if (savedOrder.mode === "COINBASE_FUTURES") {
@@ -2078,13 +2228,8 @@ setTimeout(() => {
 
 setSelectedCoin(savedOrder.coin);
 
-if (savedOrder.mode === "COINBASE_FUTURES") {
-  setCoinbaseContracts(savedOrder.amount);
-  setLeverage(savedOrder.leverage || 1);
-} else {
-  setOffshoreTradeAmount(savedOrder.amount);
-  setOffshoreLeverage(savedOrder.leverage || 1);
-}
+setOffshoreTradeAmount(savedOrder.amount);
+setOffshoreLeverage(savedOrder.leverage || 1);
 
 setLimitPrice("");
     if (savedOrder.mode === "COINBASE_FUTURES") {
@@ -2107,6 +2252,10 @@ setTimeout(() => {
   marketMode,
   pendingFuturesLimitOrder,
   pendingCoinbaseFuturesLimitOrder,
+  selectedCoin,
+  topOfBook.bestAsk,
+  topOfBook.bestBid,
+  coinbaseMarginSnapshot,
 ]);
 
 useEffect(() => {
@@ -4100,11 +4249,7 @@ const spotEntryFee =
     return;
   }
 
-    const effectiveTradeSize =
-  marketMode === "FUTURES" ||
-  marketMode === "COINBASE_FUTURES"
-    ? executionAmount * leverage
-    : executionAmount;
+    const effectiveTradeSize = executionAmount;
 
 const quantity =
   effectiveTradeSize / executionPrice;
@@ -4327,17 +4472,52 @@ if (user && isPaid) {
 function openFuturesPosition(
   side: "LONG" | "SHORT",
   orderLeverage =
-    marketMode === "FUTURES" ? offshoreLeverage : leverage,
-  orderAmount?: number
+    marketMode === "FUTURES" ? offshoreLeverage : 1,
+  orderAmount?: number,
+  coinbaseFill?: {
+    coin: AssetSymbol;
+    price: number;
+    stopLoss?: number | "";
+    takeProfit?: number | "";
+  }
 ) {
   if (!requireSignIn()) return;
 
+  if (coinbaseFill && marketMode !== "COINBASE_FUTURES") {
+    return;
+  }
+
+  const orderCoin = coinbaseFill?.coin ?? selectedCoin;
+
+  const positionStopLoss =
+    coinbaseFill ? coinbaseFill.stopLoss ?? "" : stopLoss;
+
+  const positionTakeProfit =
+    coinbaseFill ? coinbaseFill.takeProfit ?? "" : takeProfit;
+
+if (
+  marketMode === "COINBASE_FUTURES" &&
+  !coinbaseFill &&
+  orderType === "LIMIT" &&
+  (
+    limitPrice === "" ||
+    !Number.isFinite(Number(limitPrice)) ||
+    Number(limitPrice) <= 0
+  )
+) {
+  setMessage("Enter a valid limit price.");
+  return;
+}
+
 const executionPrice =
-  marketMode === "COINBASE_FUTURES"
-    ? side === "LONG"
-      ? topOfBook.bestAsk ?? currentPrice
-      : topOfBook.bestBid ?? currentPrice
-    : currentPrice;
+  coinbaseFill?.price ??
+  (marketMode === "COINBASE_FUTURES"
+    ? orderType === "LIMIT" && limitPrice !== ""
+      ? Number(limitPrice)
+      : side === "LONG"
+        ? topOfBook.bestAsk ?? currentPrice
+        : topOfBook.bestBid ?? currentPrice
+    : currentPrice);
 
 if (!executionPrice) {
   setMessage("Loading real market price...");
@@ -4361,13 +4541,7 @@ if (!activeTradeAmount || Number(activeTradeAmount) <= 0) {
 
 const margin = Number(activeTradeAmount);
 
-const effectiveLeverage =
-  marketMode === "COINBASE_FUTURES"
-    ? clampCoinbaseFuturesLeverage(
-        selectedCoin as keyof typeof COINBASE_FUTURES_PRODUCT_IDS,
-        orderLeverage
-      )
-    : orderLeverage;
+const effectiveLeverage = orderLeverage;
 
 const contractCount =
   marketMode === "COINBASE_FUTURES"
@@ -4383,7 +4557,7 @@ const coinbasePosition =
   marketMode === "COINBASE_FUTURES" &&
   contractCount >= 1
     ? buildCoinbaseFuturesPosition(
-        selectedCoin as keyof typeof COINBASE_FUTURES_PRODUCT_IDS,
+        orderCoin as keyof typeof COINBASE_FUTURES_PRODUCT_IDS,
         contractCount,
         executionPrice
       )
@@ -4394,7 +4568,7 @@ if (
   !coinbasePosition
 ) {
 setMessage(
-  `Enter at least 1 ${selectedCoin} futures contract.`
+  `Enter at least 1 ${orderCoin} futures contract.`
 );
   return;
 }
@@ -4405,12 +4579,20 @@ const positionSize =
 
 const coinbaseMarginDetails =
   marketMode === "COINBASE_FUTURES"
-    ? getCoinbaseFuturesMarginDetails(
-        selectedCoin as keyof typeof COINBASE_FUTURES_PRODUCT_IDS,
-        positionSize,
-        effectiveLeverage
+    ? getCoinbaseFuturesLiveMarginDetails(
+        getFreshCoinbaseMarginRates(orderCoin),
+        side,
+        positionSize
       )
     : null;
+
+if (
+  marketMode === "COINBASE_FUTURES" &&
+  !coinbaseMarginDetails
+) {
+  setMessage("Waiting for current Coinbase margin data.");
+  return;
+}
 
 const actualMargin =
   coinbaseMarginDetails?.marginRequired ?? margin;
@@ -4434,13 +4616,13 @@ if (balance < actualMargin + entryFee) {
   return;
 }
 
-if (orderType === "LIMIT" && limitPrice !== "") {
+if (!coinbaseFill && orderType === "LIMIT" && limitPrice !== "") {
   const pendingOrder = {
-    coin: selectedCoin,
+    coin: orderCoin,
     amount: margin,
     limitPrice: Number(limitPrice),
     side,
-    leverage: effectiveLeverage,
+    leverage: executionLeverage,
     contractSize: coinbasePosition?.contractSize,
     positionSize: coinbasePosition?.positionSize,
   };
@@ -4449,6 +4631,9 @@ if (orderType === "LIMIT" && limitPrice !== "") {
     setPendingCoinbaseFuturesLimitOrder({
       ...pendingOrder,
       mode: "COINBASE_FUTURES",
+      placedAt: Date.now(),
+      stopLoss,
+      takeProfit,
     });
   } else {
     setPendingFuturesLimitOrder({
@@ -4458,7 +4643,7 @@ if (orderType === "LIMIT" && limitPrice !== "") {
   }
 
   setMessage(
-    `Limit ${side} placed for ${selectedCoin} at $${Number(limitPrice).toFixed(2)}`
+    `Limit ${side} placed for ${orderCoin} at $${Number(limitPrice).toFixed(2)}`
   );
 
   return;
@@ -4491,16 +4676,37 @@ const requiredMovePercent =
 
 const positionId = crypto.randomUUID();
 
-const tradeContext = buildTradeContext();
+const tradeContext =
+  coinbaseFill && orderCoin !== selectedCoin
+    ? {
+        market: {
+          coin: orderCoin,
+          timeframe: null,
+          entryPrice: executionPrice,
+        },
+        account: {
+          balanceAtEntry: balance,
+          marginUsedAtEntry: marginUsed,
+          marketMode,
+        },
+        createdAt: new Date().toISOString(),
+      }
+    : buildTradeContext();
 
 const maintenanceBuffer = 0.005;
 
 const liquidation =
-  executionLeverage > 1
-    ? side === "LONG"
-      ? executionPrice * (1 - 1 / executionLeverage + maintenanceBuffer)
-      : executionPrice * (1 + 1 / executionLeverage - maintenanceBuffer)
-    : null;
+  coinbaseMarginDetails
+    ? getCoinbaseFuturesLiquidationPrice(
+        side,
+        executionPrice,
+        coinbaseMarginDetails.marginRate
+      )
+    : executionLeverage > 1
+      ? side === "LONG"
+        ? executionPrice * (1 - 1 / executionLeverage + maintenanceBuffer)
+        : executionPrice * (1 + 1 / executionLeverage - maintenanceBuffer)
+      : null;
 
   setBalance((prev) => prev - actualMargin - entryFee);
   setMarginUsed((prev) => prev + actualMargin);
@@ -4509,11 +4715,11 @@ setFuturesPositions((prev) => [
   {
     id: positionId,
     marketMode,
-    coin: selectedCoin,
+    coin: orderCoin,
     side,
 margin: actualMargin,
 leverage: executionLeverage,
-selectedLeverage: effectiveLeverage,
+selectedLeverage: executionLeverage,
 marginSession:
   coinbaseMarginDetails?.session ?? null,
 entryFee,
@@ -4543,13 +4749,13 @@ liquidationPrice: liquidation,
     balanceAtEntry: balance,
 
     stopLoss:
-      stopLoss !== ""
-        ? Number(stopLoss)
+      positionStopLoss !== ""
+        ? Number(positionStopLoss)
         : null,
 
     takeProfit:
-      takeProfit !== ""
-        ? Number(takeProfit)
+      positionTakeProfit !== ""
+        ? Number(positionTakeProfit)
         : null,
 
 tradeContext,
@@ -4576,7 +4782,7 @@ setFuturesHistory((prev) => [
   {
     id: positionId,
     marketMode,
-    coin: selectedCoin,
+    coin: orderCoin,
     side,
     margin: actualMargin,
     leverage: executionLeverage,
@@ -4602,13 +4808,13 @@ entryPrice: executionPrice,
     balanceAtEntry: balance,
 
     stopLoss:
-      stopLoss !== ""
-        ? Number(stopLoss)
+      positionStopLoss !== ""
+        ? Number(positionStopLoss)
         : null,
 
     takeProfit:
-      takeProfit !== ""
-        ? Number(takeProfit)
+      positionTakeProfit !== ""
+        ? Number(positionTakeProfit)
         : null,
 
 tradeContext,
@@ -4623,7 +4829,7 @@ tradeContext,
 ]);
 
   setMessage(
-  `${side} ${selectedCoin} opened with ${effectiveLeverage}x leverage`
+  `${side} ${orderCoin} opened with ${marketMode === "COINBASE_FUTURES" ? executionLeverage.toFixed(2) : executionLeverage}x leverage`
 );
 
 
@@ -4690,7 +4896,6 @@ setPendingLimitOrder(null);
 setPendingFuturesLimitOrder(null);
 setPendingCoinbaseFuturesLimitOrder(null);
 setOrderType("MARKET");
-  setLeverage(1);
 setOffshoreLeverage(1);
 
   setMessage("Practice account reset.");
@@ -5896,7 +6101,7 @@ futuresUnrealizedPnl={futuresUnrealizedPnl}
     selectedCoin={selectedCoin} currentPrice={currentPrice}
     tradeAmount={coinbaseContracts}
 setTradeAmount={setCoinbaseContracts}
-    leverage={leverage} setLeverage={setLeverage}
+    marginRates={getFreshCoinbaseMarginRates(selectedCoin)}
     orderType={orderType} setOrderType={setOrderType}
     limitPrice={limitPrice} setLimitPrice={setLimitPrice}
     takeProfit={takeProfit} setTakeProfit={setTakeProfit}

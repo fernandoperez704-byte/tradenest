@@ -56,8 +56,29 @@ export async function GET() {
             ? Number(rawLow24h)
             : NaN;
 
+        const details = product.future_product_details;
+
+        const marginRates = {
+          INTRADAY: {
+            LONG: Number(details?.intraday_margin_rate?.long_margin_rate),
+            SHORT: Number(details?.intraday_margin_rate?.short_margin_rate),
+          },
+          OVERNIGHT: {
+            LONG: Number(details?.overnight_margin_rate?.long_margin_rate),
+            SHORT: Number(details?.overnight_margin_rate?.short_margin_rate),
+          },
+        };
+
+        const validMarginRates = [
+          marginRates.INTRADAY.LONG,
+          marginRates.INTRADAY.SHORT,
+          marginRates.OVERNIGHT.LONG,
+          marginRates.OVERNIGHT.SHORT,
+        ].every((rate) => Number.isFinite(rate) && rate > 0);
+
         return {
           symbol: productMap[product.product_id],
+          marginRates: validMarginRates ? marginRates : null,
           price: currentPrice,
           change24h: Number.isFinite(change24h) ? change24h : null,
           high24h: Number.isFinite(high24h) ? high24h : null,

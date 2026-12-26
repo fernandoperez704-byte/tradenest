@@ -2,7 +2,10 @@ import {
   COINBASE_FUTURES_CONTRACT_SIZES,
   buildCoinbaseFuturesPosition,
   getCoinbaseFuturesContractsFromNotional,
-  getCoinbaseFuturesMarginDetails,
+  getCoinbaseFuturesLiveMarginDetails,
+  getCoinbaseFuturesLiquidationPrice,
+  isValidCoinbaseFuturesMarginRates,
+  type CoinbaseFuturesMarginRates,
 } from "../data/coinbaseFutures";
 
 // ============================================================
@@ -80,7 +83,7 @@ export type GabyAutoTradeMarketInput = {
   mode: string;
   symbol: string;
   price: number;
-  selectedLeverage: number;
+
 
   daily?: AutoTradeTimeframe;
   weekly?: AutoTradeTimeframe;
@@ -745,8 +748,11 @@ export function calculateGabyAutoTradePriceEconomics(
 export function calculateGabyAutoTradePositionSize(
   decision: GabyAutoTradeDecision,
   balance: number,
-  symbol: keyof typeof COINBASE_FUTURES_CONTRACT_SIZES
+  symbol: keyof typeof COINBASE_FUTURES_CONTRACT_SIZES,
+  marginRates: CoinbaseFuturesMarginRates | null,
+  date = new Date()
 ) {
+  if (decision.action === "NO_TRADE") return null;
   const priceEconomics =
     calculateGabyAutoTradePriceEconomics(decision);
 
@@ -779,11 +785,14 @@ const maxMarginAmount =
   (GABY_AUTO_TRADE_CONFIG.maxMarginPercent / 100);
 
 const marginDetails =
-  getCoinbaseFuturesMarginDetails(
-    symbol,
+  getCoinbaseFuturesLiveMarginDetails(
+    marginRates,
+    decision.action,
     riskBasedNotional,
-    1
+    date
   );
+
+if (!marginDetails) return null;
 
 const marginBasedNotional =
   marginDetails.marginRequired > 0
@@ -836,7 +845,8 @@ export function calculateGabyAutoTradeEconomics(
   decision: GabyAutoTradeDecision,
   balance: number,
   symbol: keyof typeof COINBASE_FUTURES_CONTRACT_SIZES,
-  selectedLeverage: number
+  marginRates: CoinbaseFuturesMarginRates | null,
+  date = new Date()
 ) {
   const priceEconomics =
     calculateGabyAutoTradePriceEconomics(decision);
@@ -845,7 +855,9 @@ export function calculateGabyAutoTradeEconomics(
     calculateGabyAutoTradePositionSize(
       decision,
       balance,
-      symbol
+      symbol,
+      marginRates,
+      date
     );
 
   if (!priceEconomics || !sizing) {
@@ -860,12 +872,17 @@ export function calculateGabyAutoTradeEconomics(
     priceEconomics.potentialLossPerUnit *
     sizing.quantity;
 
+  if (decision.action === "NO_TRADE") return null;
+
   const marginDetails =
-    getCoinbaseFuturesMarginDetails(
-      symbol,
+    getCoinbaseFuturesLiveMarginDetails(
+      marginRates,
+      decision.action,
       sizing.positionSize,
-      selectedLeverage
+      date
     );
+
+  if (!marginDetails) return null;
 
   const coinbaseFuturesFeeRate = 0.001;
 
@@ -911,20 +928,13 @@ const netReturnOnMarginPercent =
       ? (potentialLossWithFees / balance) * 100
       : 0;
 
-  const maintenanceBuffer = 0.005;
-
   const liquidationPrice =
-    marginDetails.effectiveLeverage > 1 &&
     decision.entryPrice !== null
-      ? decision.action === "LONG"
-        ? decision.entryPrice *
-          (1 -
-            1 / marginDetails.effectiveLeverage +
-            maintenanceBuffer)
-        : decision.entryPrice *
-          (1 +
-            1 / marginDetails.effectiveLeverage -
-            maintenanceBuffer)
+      ? getCoinbaseFuturesLiquidationPrice(
+          decision.action,
+          decision.entryPrice,
+          marginDetails.marginRate
+        )
       : null;
 
   return {
@@ -968,7 +978,8 @@ export function validateGabyAutoTradeDecision(
   decision: GabyAutoTradeDecision,
   balance: number,
   symbol: keyof typeof COINBASE_FUTURES_CONTRACT_SIZES,
-  selectedLeverage: number
+  marginRates: CoinbaseFuturesMarginRates | null,
+  date = new Date()
 ) {
   if (decision.action === "NO_TRADE") {
     return { valid: false, reason: decision.reason };
@@ -995,12 +1006,20 @@ export function validateGabyAutoTradeDecision(
     };
   }
 
+  if (!isValidCoinbaseFuturesMarginRates(marginRates)) {
+    return {
+      valid: false,
+      reason: "Verified Coinbase margin rates unavailable.",
+    };
+  }
+
   const economics =
     calculateGabyAutoTradeEconomics(
       decision,
       balance,
       symbol,
-      selectedLeverage
+      marginRates,
+      date
     );
 
   if (!economics) {
