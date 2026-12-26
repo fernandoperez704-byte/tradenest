@@ -5098,22 +5098,25 @@ setTrades={setTrades}
   history={history}
   priceLocation={priceLocation}
   detectedTrendline={detectedTrendline}
-  manualHorizontalLines={manualHorizontalLines}
-  manualTrendLines={trendLinesRef.current.map((line) => ({
-    id: line.id,
-    start: line.start,
-    end: line.end,
-  }))}
-  manualFibonacciDrawings={fibonacciDrawingsRef.current.map((drawing) => ({
-    id: drawing.id,
-    start: drawing.start,
-    end: drawing.end,
-    levels: drawing.levels.map((level) => ({
-      ratio: level.ratio,
-      price: level.price,
+  getManualDrawingContext={() => ({
+    selectedDrawingTools: [...selectedDrawingTools],
+    manualHorizontalLines: manualHorizontalLines ?? [],
+    manualTrendLines: trendLinesRef.current.map((line) => ({
+      id: line.id,
+      start: line.start,
+      end: line.end,
     })),
-  }))}
-  manualPriceRangeMeasurements={priceRangeDrawings}
+    manualFibonacciDrawings: fibonacciDrawingsRef.current.map((drawing) => ({
+      id: drawing.id,
+      start: drawing.start,
+      end: drawing.end,
+      levels: drawing.levels.map((level) => ({
+        ratio: level.ratio,
+        price: level.price,
+      })),
+    })),
+    manualPriceRangeMeasurements: priceRangeDrawings ?? [],
+  })}
   chartHighlightState={chartHighlightState}
   infoPanelContent={infoPanelContent}
 

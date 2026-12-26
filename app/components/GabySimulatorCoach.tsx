@@ -28,6 +28,30 @@ import { saveGabyConversation } from "@/lib/gaby/memory/conversationStorage";
 import { latestTradeNestXUpdate } from "@/lib/gaby/core/tradenestxUpdates";
 import { useClerk, useUser } from "@clerk/nextjs";
 
+type GabyManualDrawingContext = {
+  selectedDrawingTools: string[];
+  manualHorizontalLines: Array<{ price: number }>;
+  manualTrendLines: Array<{
+    id: string;
+    start: { time: any; price: number };
+    end: { time: any; price: number };
+  }>;
+  manualFibonacciDrawings: Array<{
+    id: string;
+    start: { time: any; price: number };
+    end: { time: any; price: number };
+    levels: Array<{ ratio: number; price: number }>;
+  }>;
+  manualPriceRangeMeasurements: Array<{
+    id: string;
+    start: { time: any; price: number };
+    end: { time: any; price: number };
+    priceChange: number;
+    percentageChange: number;
+    direction: "UP" | "DOWN" | "FLAT";
+  }>;
+};
+
 type GabySimulatorCoachProps = {
   userId: string;
   isPaid: boolean;
@@ -89,26 +113,7 @@ experimentPortfolioContext: {
   history?: any[];
   priceLocation?: string | null;
   detectedTrendline?: any;
-  manualHorizontalLines?: Array<{ price: number }>;
-  manualTrendLines?: Array<{
-    id: string;
-    start: { time: any; price: number };
-    end: { time: any; price: number };
-  }>;
-  manualFibonacciDrawings?: Array<{
-    id: string;
-    start: { time: any; price: number };
-    end: { time: any; price: number };
-    levels: Array<{ ratio: number; price: number }>;
-  }>;
-  manualPriceRangeMeasurements?: Array<{
-    id: string;
-    start: { time: any; price: number };
-    end: { time: any; price: number };
-    priceChange: number;
-    percentageChange: number;
-    direction: "UP" | "DOWN" | "FLAT";
-  }>;
+  getManualDrawingContext: () => GabyManualDrawingContext;
   onAnalysisComplete?: (
   subject: string | null
 ) => void;
@@ -170,10 +175,7 @@ setFuturesHistory,
   history,
   priceLocation,
 detectedTrendline,
-manualHorizontalLines,
-manualTrendLines,
-manualFibonacciDrawings,
-manualPriceRangeMeasurements,
+getManualDrawingContext,
 onAnalysisComplete,
 onChartCommand,
 onInfoPanelCommand,
@@ -844,11 +846,7 @@ function selectTradingExperience(
             marketConviction: marketIntelligence?.marketConviction,
             patternAnalysis: marketIntelligence?.patternAnalysis,
 
-            manualHorizontalLines: manualHorizontalLines ?? [],
-            manualTrendLines: manualTrendLines ?? [],
-            manualFibonacciDrawings: manualFibonacciDrawings ?? [],
-            manualPriceRangeMeasurements:
-              manualPriceRangeMeasurements ?? [],
+            ...getManualDrawingContext(),
 
             chartHighlightState: chartHighlightState ?? {
               visible: false,

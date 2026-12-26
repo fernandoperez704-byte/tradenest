@@ -1297,6 +1297,12 @@ export async function POST(req: Request) {
           momentumStage: market.momentumStage ?? null,
           marketConviction: market.marketConviction ?? null,
           patternAnalysis: market.patternAnalysis ?? null,
+          selectedDrawingTools: Array.isArray(market.selectedDrawingTools)
+            ? market.selectedDrawingTools
+                .filter((tool: unknown) => typeof tool === "string")
+                .slice(0, 4)
+                .map((tool: string) => tool.slice(0, 80))
+            : null,
           manualHorizontalLines:
             market.manualHorizontalLines ?? null,
           manualTrendLines:
