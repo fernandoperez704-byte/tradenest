@@ -1,3 +1,5 @@
+import type { AssetSymbol } from "@/lib/market/cryptoAssets";
+
 export type PricePoint = {
   time: string;
   price: number;
@@ -8,32 +10,7 @@ export type PricePoint = {
   volume: number;
 };
 
-export type AssetSymbol =
-  | "BTC"
-  | "ETH"
-  | "SOL"
-  | "XRP"
-  | "DOGE"
-  | "ADA"
-  | "BNB"
-  | "LINK"
-  | "AVAX"
-  | "SUI"
-  | "HBAR"
-  | "LTC"
-  | "BCH"
-  | "DOT"
-  | "UNI"
-  | "AAVE"
-  | "ATOM"
-  | "NEAR"
-  | "SHIB"
-  | "PEPE"
-  | "OP"
-  | "ENS"
-  | "RENDER"
-  | "INJ"
-  | "ARB";
+export type { AssetSymbol };
 
 export type PriceZone = {
   low: number;

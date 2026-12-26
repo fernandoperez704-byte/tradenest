@@ -1,29 +1,12 @@
+import { COINBASE_FUTURES_PRODUCT_IDS } from "@/app/simulator/data/coinbaseFutures";
 import { NextResponse } from "next/server";
+import {
+  fetchFullCoinbaseHigherTimeframeHistory,
+} from "@/lib/market/coinbaseHigherTimeframeHistory";
 
 export const dynamic = "force-dynamic";
 
-const productMap: Record<string, string> = {
-  BTC: "BIP-20DEC30-CDE",
-  ETH: "ETP-20DEC30-CDE",
-  SOL: "SLP-20DEC30-CDE",
-  XRP: "XPP-20DEC30-CDE",
-  DOGE: "DOP-20DEC30-CDE",
-
-  ADA: "ADP-20DEC30-CDE",
-  BNB: "BNB-20DEC30-CDE",
-  LINK: "LNP-20DEC30-CDE",
-  AVAX: "AVP-20DEC30-CDE",
-  SUI: "SUP-20DEC30-CDE",
-  HBAR: "HEP-20DEC30-CDE",
-  LTC: "LCP-20DEC30-CDE",
-  BCH: "BCP-20DEC30-CDE",
-  DOT: "POP-20DEC30-CDE",
-  AAVE: "AVE-20DEC30-CDE",
-  NEAR: "NER-20DEC30-CDE",
-
-  SHIB: "SHP-20DEC30-CDE",
-  PEPE: "PEP-20DEC30-CDE",
-};
+const productMap: Record<string, string> = COINBASE_FUTURES_PRODUCT_IDS;
 
 const granularityMap: Record<string, string> = {
   "1M": "ONE_MINUTE",
@@ -60,7 +43,14 @@ export async function GET(request: Request) {
     const symbol = searchParams.get("symbol") || "BTC";
     const timeframe = searchParams.get("timeframe") || "1M";
 
-    const productId = productMap[symbol] || "BIP-20DEC30-CDE";
+    const productId = productMap[symbol];
+
+    if (!productId) {
+      return NextResponse.json(
+        { error: "Unsupported Coinbase futures contract" },
+        { status: 400 }
+      );
+    }
     const granularity =
   granularityMap[timeframe] || "ONE_MINUTE";
 
@@ -107,7 +97,17 @@ const sparseOneMinute =
   timeframe === "1M" &&
   (symbol === "SHIB" || symbol === "PEPE");
 
-if (sparseOneMinute) {
+const fullHigherTimeframeHistory =
+  !hasCustomRange &&
+  (timeframe === "1W" || timeframe === "1MO");
+
+if (fullHigherTimeframeHistory) {
+  rawCandles = await fetchFullCoinbaseHigherTimeframeHistory(
+    timeframe === "1W" ? "1W" : "1MO",
+    endTime,
+    fetchCandles
+  );
+} else if (sparseOneMinute) {
   const targetCandles = hasCustomRange
     ? Math.ceil((requestedEnd - requestedStart) / timeframeSeconds) + 1
     : 600;
@@ -183,7 +183,9 @@ return NextResponse.json(
             Number(candle.time) / 1000 >= requestedStart &&
             Number(candle.time) / 1000 <= requestedEnd
         )
-    : candles.slice(-600)
+    : fullHigherTimeframeHistory
+      ? candles
+      : candles.slice(-600)
 );
   
   } catch (error) {

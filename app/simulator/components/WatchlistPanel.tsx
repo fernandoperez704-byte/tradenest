@@ -1,6 +1,23 @@
 import type { AssetSymbol } from "../types/simulator";
 import type { StockSymbol } from "../data/stockWatchlist";
 
+const cryptoLogoOverrides: Record<string, string> = {
+  HYPE: "https://coin-images.coingecko.com/coins/images/50882/large/hyperliquid.jpg?1729431300",
+  TAO: "https://coin-images.coingecko.com/coins/images/28452/large/ARUsPeNQ_400x400.jpeg?1696527447",
+  CRO: "https://coin-images.coingecko.com/coins/images/7310/large/CRO.png?1794186148",
+  ENA: "https://coin-images.coingecko.com/coins/images/36530/large/ethena.png?1711701436",
+  VVV: "https://coin-images.coingecko.com/coins/images/54023/large/VVV_Token_Transparent.png?1741856877",
+  MORPHO: "https://coin-images.coingecko.com/coins/images/29837/large/Morpho-token-icon.png?1726771230",
+  PUMP: "https://coin-images.coingecko.com/coins/images/67164/large/pump.jpg?1751949376",
+  ASTER: "https://coin-images.coingecko.com/coins/images/69040/large/_ASTER.png?1757326782",
+  WLD: "https://coin-images.coingecko.com/coins/images/31069/large/worldcoin.jpeg?1696529903",
+  ONDO: "https://coin-images.coingecko.com/coins/images/26580/large/ONDO.png?1696525656",
+  PEARL: "https://coin-images.coingecko.com/coins/images/102173580/large/pearl.png?1780324634",
+  POL: "https://coin-images.coingecko.com/coins/images/32440/large/pol.png?1759114181",
+  STRK: "https://coin-images.coingecko.com/coins/images/26433/large/starknet.png?1696525507",
+  ZRO: "https://coin-images.coingecko.com/coins/images/28206/large/ftxG9_TJ_400x400.jpeg?1696527208",
+};
+
 type WatchlistPanelProps = {
   mobileView: "WATCHLIST" | "TRADE" | "ORDER";
   tourStep: number | null;
@@ -220,6 +237,8 @@ if (window.innerWidth < 1280) {
   src={
     marketMode === "STOCKS"
       ? `https://cdn.jsdelivr.net/gh/webclinic017/ticker-logo-icons@main/ticker_icons/${coin.symbol}.png`
+      : cryptoLogoOverrides[coin.symbol]
+      ? cryptoLogoOverrides[coin.symbol]
       : coin.symbol === "PEPE"
       ? "https://coin-images.coingecko.com/coins/images/29850/large/pepe-token.jpeg?1696528776"
       : coin.symbol === "RENDER"

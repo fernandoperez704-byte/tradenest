@@ -1,33 +1,10 @@
 import "server-only";
+import {
+  fetchFullCoinbaseHigherTimeframeHistory,
+} from "./coinbaseHigherTimeframeHistory";
+import { COINBASE_SPOT_PRODUCT_IDS } from "./cryptoAssets";
 
-const productMap: Record<string, string> = {
-  BTC: "BTC-USD",
-  ETH: "ETH-USD",
-  SOL: "SOL-USD",
-  XRP: "XRP-USD",
-  DOGE: "DOGE-USD",
-
-  ADA: "ADA-USD",
-  BNB: "BNB-USD",
-  LINK: "LINK-USD",
-  AVAX: "AVAX-USD",
-  SUI: "SUI-USD",
-  HBAR: "HBAR-USD",
-  LTC: "LTC-USD",
-  BCH: "BCH-USD",
-  DOT: "DOT-USD",
-  UNI: "UNI-USD",
-  AAVE: "AAVE-USD",
-  ATOM: "ATOM-USD",
-  NEAR: "NEAR-USD",
-  SHIB: "SHIB-USD",
-  PEPE: "PEPE-USD",
-  OP: "OP-USD",
-  ENS: "ENS-USD",
-  RENDER: "RENDER-USD",
-  INJ: "INJ-USD",
-  ARB: "ARB-USD",
-};
+const productMap: Record<string, string> = COINBASE_SPOT_PRODUCT_IDS;
 
 export function getCoinbaseSpotVolumeUnit(symbol: string): string | null {
   const productId = productMap[symbol];
@@ -119,7 +96,17 @@ export async function getCoinbaseCandles(
     timeframe === "1M" &&
     (symbol === "SHIB" || symbol === "PEPE");
 
-  if (sparseOneMinute) {
+  const fullHigherTimeframeHistory =
+    !hasCustomRange &&
+    (timeframe === "1W" || timeframe === "1MO");
+
+  if (fullHigherTimeframeHistory) {
+    rawCandles = await fetchFullCoinbaseHigherTimeframeHistory(
+      timeframe === "1W" ? "1W" : "1MO",
+      endTime,
+      fetchCandles
+    );
+  } else if (sparseOneMinute) {
     const targetCandles = hasCustomRange
       ? Math.ceil(
           (requestedEnd - requestedStart) /
@@ -205,5 +192,7 @@ export async function getCoinbaseCandles(
             Number(candle.time) / 1000 >= requestedStart &&
             Number(candle.time) / 1000 <= requestedEnd
         )
-    : candles.slice(-600);
+    : fullHigherTimeframeHistory
+      ? candles
+      : candles.slice(-600);
 }

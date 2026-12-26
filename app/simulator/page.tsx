@@ -24,12 +24,18 @@ import InfoPanel, {
 import SimulatorTour from "./components/SimulatorTour";
 import { WATCHLIST } from "./data/watchlist";
 import {
+  CRYPTO_ASSETS,
+  COINBASE_SPOT_PRODUCT_IDS,
+  getCryptoPriceFormat,
+} from "@/lib/market/cryptoAssets";
+import {
   COINBASE_FUTURES_PRODUCT_IDS,
   COINBASE_FUTURES_CONTRACT_SIZES,
   buildCoinbaseFuturesPosition,
   clampCoinbaseFuturesLeverage,
   getCoinbaseFuturesLeverageRange,
   getCoinbaseFuturesMarginDetails,
+  getCoinbaseFuturesPriceFormat,
 } from "./data/coinbaseFutures";
 import { createCoinbaseFuturesOrderBook } from "./data/coinbaseFuturesOrderBook";
 import { useCoinbaseFuturesTopOfBook } from "./hooks/useCoinbaseFuturesTopOfBook";
@@ -95,62 +101,11 @@ const spotMakerFeeRate = 0.005;
 const spotTakerFeeRate = 0.009;
 
 
-const COINBASE_PRODUCT_IDS: Record<AssetSymbol, string> = {
-  BTC: "BTC-USD",
-  ETH: "ETH-USD",
-  SOL: "SOL-USD",
-  XRP: "XRP-USD",
-  DOGE: "DOGE-USD",
-  ADA: "ADA-USD",
-  BNB: "BNB-USD",
-  LINK: "LINK-USD",
-  AVAX: "AVAX-USD",
-  SUI: "SUI-USD",
-  HBAR: "HBAR-USD",
-  LTC: "LTC-USD",
-  BCH: "BCH-USD",
-  DOT: "DOT-USD",
-  UNI: "UNI-USD",
-  AAVE: "AAVE-USD",
-  ATOM: "ATOM-USD",
-  NEAR: "NEAR-USD",
-  SHIB: "SHIB-USD",
-  PEPE: "PEPE-USD",
-  OP: "OP-USD",
-  ENS: "ENS-USD",
-  RENDER: "RENDER-USD",
-  INJ: "INJ-USD",
-  ARB: "ARB-USD",
-};
+const COINBASE_PRODUCT_IDS = COINBASE_SPOT_PRODUCT_IDS;
 
-const emptyPositions: Record<AssetSymbol, number> = {
-  BTC: 0,
-  ETH: 0,
-  SOL: 0,
-  XRP: 0,
-  DOGE: 0,
-
-  ADA: 0,
-  BNB: 0,
-  LINK: 0,
-  AVAX: 0,
-  SUI: 0,
-  HBAR: 0,
-  LTC: 0,
-  BCH: 0,
-  DOT: 0,
-  UNI: 0,
-  AAVE: 0,
-  ATOM: 0,
-  NEAR: 0,
-  SHIB: 0,
-  PEPE: 0,
-  OP: 0,
-  ENS: 0,
-  RENDER: 0,
-  INJ: 0,
-  ARB: 0,
-};
+const emptyPositions = Object.fromEntries(
+  CRYPTO_ASSETS.map(({ symbol }) => [symbol, 0])
+) as Record<AssetSymbol, number>;
 
 function buildTradePriceActionContext(history: any[], openedAt?: string) {
   if (!openedAt || history.length < 10) return null;
@@ -932,8 +887,8 @@ useEffect(() => {
         setBalance(data.balance);
       }
 
-      if (data.positions) setPositions(data.positions);
-      if (data.averagePrices) setAveragePrices(data.averagePrices);
+      if (data.positions) setPositions({ ...emptyPositions, ...data.positions });
+      if (data.averagePrices) setAveragePrices({ ...emptyPositions, ...data.averagePrices });
       if (data.spotPositionFacts) {
         setSpotPositionFacts(data.spotPositionFacts);
       }
@@ -1367,8 +1322,8 @@ if (!isPaid || !user?.id) {
   const data = JSON.parse(saved);
 
   if (data.balance !== undefined) setBalance(data.balance);
-  if (data.positions) setPositions(data.positions);
-  if (data.averagePrices) setAveragePrices(data.averagePrices);
+  if (data.positions) setPositions({ ...emptyPositions, ...data.positions });
+  if (data.averagePrices) setAveragePrices({ ...emptyPositions, ...data.averagePrices });
 
 if (data.stockPositions || data.stockAveragePrices || data.stockHistory) {
   restoreStockTrading({
@@ -1711,6 +1666,10 @@ const volumeSeriesRef = useRef<any>(null);
 const rsiSeriesRef = useRef<any>(null);
 
 const initialRangeKeyRef = useRef<string>("");
+
+const loadedHistoryRef = useRef<{
+  chartKey: string;
+} | null>(null);
 
 const indicatorPanelRef =
   useRef<"VOLUME" | "RSI">("VOLUME");
@@ -2242,6 +2201,7 @@ setHistory([]);
 setTimeframeStructures({});
 
 initialRangeKeyRef.current = "";
+loadedHistoryRef.current = null;
 
 if (marketMode === "STOCKS") await updateStockPrices();
 else await updatePrices();
@@ -2265,6 +2225,7 @@ if (!Array.isArray(data)) {
   return;
 }
 
+loadedHistoryRef.current = { chartKey: candleKey };
 setHistory(data);
 
 const intelligence = getMarketIntelligence(data);
@@ -2330,6 +2291,8 @@ for (const timeframe of higherTimeframes) {
 
   const higherData = await higherResponse.json();
 
+  if (cancelled) return;
+
   if (!Array.isArray(higherData)) continue;
 
   const higherIntelligence =
@@ -2354,6 +2317,8 @@ for (const timeframe of higherTimeframes) {
     },
   }));
 }
+
+if (cancelled) return;
 
 setCandlesReadyFor(candleKey);
     } catch (error) {
@@ -2890,7 +2855,18 @@ handleScale: {
 
 
 useEffect(() => {
-  if (!chartRef.current || history.length === 0) return;
+  const rangeKey =
+    `${marketMode}-${selectedSymbol}-${selectedTimeframe}`;
+
+  const loadedHistory = loadedHistoryRef.current;
+
+  if (
+    !chartRef.current ||
+    history.length === 0 ||
+    loadedHistory?.chartKey !== rangeKey
+  ) {
+    return;
+  }
 
 
 const chartData = history
@@ -2907,17 +2883,14 @@ const chartData = history
   });
 
 
-const usesEightDecimals =
-  selectedCoin === "SHIB" ||
-  selectedCoin === "PEPE";
-
 candleSeriesRef.current.applyOptions({
   priceFormat: {
     type: "price",
-    precision: usesEightDecimals ? 8 : 2,
-    minMove: usesEightDecimals
-      ? 0.00000001
-      : 0.01,
+    ...(marketMode === "COINBASE_FUTURES"
+      ? getCoinbaseFuturesPriceFormat(selectedCoin)
+      : marketMode === "SPOT" || marketMode === "FUTURES"
+        ? getCryptoPriceFormat(selectedCoin)
+        : { precision: 2, minMove: 0.01 }),
   },
 });
 
@@ -2931,11 +2904,8 @@ candleSeriesRef.current.applyOptions({
     }))
   );
 
-const rangeKey =
-  `${marketMode}-${selectedSymbol}-${selectedTimeframe}`;
-
 if (
-  chartData.length > 80 &&
+  chartData.length > 0 &&
   initialRangeKeyRef.current !== rangeKey &&
   (window.innerWidth >= 1280 || mobileView === "TRADE")
 ) {
@@ -2947,7 +2917,13 @@ const visibleCandles =
 
 requestAnimationFrame(() => {
   requestAnimationFrame(() => {
-    if (!chartInstanceRef.current) return;
+    if (
+      !chartInstanceRef.current ||
+      loadedHistoryRef.current !== loadedHistory ||
+      initialRangeKeyRef.current === rangeKey
+    ) {
+      return;
+    }
 
 chartInstanceRef.current
   .priceScale("right")
@@ -2955,15 +2931,16 @@ chartInstanceRef.current
     autoScale: true,
   });
 
-    chartInstanceRef.current
-      .timeScale()
-.setVisibleLogicalRange({
-  from: Math.max(
-    chartData.length - visibleCandles,
-    0
-  ),
-  to: chartData.length + 12,
-});
+    const timeScale = chartInstanceRef.current.timeScale();
+
+    timeScale.applyOptions({
+      fixLeftEdge: chartData.length >= visibleCandles,
+    });
+
+    timeScale.setVisibleLogicalRange({
+      from: chartData.length - visibleCandles,
+      to: chartData.length + 12,
+    });
 
     initialRangeKeyRef.current = rangeKey;
   });
@@ -4852,7 +4829,10 @@ const watchlist = marketMode === "STOCKS"
       .filter(
         (coin) =>
           marketMode !== "COINBASE_FUTURES" ||
-          !["UNI", "ATOM", "OP", "ENS", "RENDER", "INJ", "ARB"].includes(coin.symbol)
+          Object.prototype.hasOwnProperty.call(
+            COINBASE_FUTURES_PRODUCT_IDS,
+            coin.symbol
+          )
       )
       .map((coin) => ({ ...coin, price: prices[coin.symbol] }));
 

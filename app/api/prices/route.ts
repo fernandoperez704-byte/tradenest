@@ -1,34 +1,12 @@
+import { CRYPTO_ASSETS } from "@/lib/market/cryptoAssets";
 import { NextResponse } from "next/server";
 
-const productMap = [
-  { symbol: "BTCUSDT", productId: "BTC-USD" },
-  { symbol: "ETHUSDT", productId: "ETH-USD" },
-  { symbol: "SOLUSDT", productId: "SOL-USD" },
-  { symbol: "XRPUSDT", productId: "XRP-USD" },
-  { symbol: "DOGEUSDT", productId: "DOGE-USD" },
-
-  { symbol: "ADAUSDT", productId: "ADA-USD" },
-  { symbol: "BNBUSDT", productId: "BNB-USD" },
-  { symbol: "LINKUSDT", productId: "LINK-USD" },
-  { symbol: "AVAXUSDT", productId: "AVAX-USD" },
-  { symbol: "SUIUSDT", productId: "SUI-USD" },
-  { symbol: "HBARUSDT", productId: "HBAR-USD" },
-  { symbol: "LTCUSDT", productId: "LTC-USD" },
-  { symbol: "BCHUSDT", productId: "BCH-USD" },
-  { symbol: "DOTUSDT", productId: "DOT-USD" },
-  { symbol: "UNIUSDT", productId: "UNI-USD" },
-  { symbol: "AAVEUSDT", productId: "AAVE-USD" },
-  { symbol: "ATOMUSDT", productId: "ATOM-USD" },
-  { symbol: "NEARUSDT", productId: "NEAR-USD" },
-  { symbol: "SHIBUSDT", productId: "SHIB-USD" },
-  { symbol: "PEPEUSDT", productId: "PEPE-USD" },
-
-  { symbol: "OPUSDT", productId: "OP-USD" },
-  { symbol: "ENSUSDT", productId: "ENS-USD" },
-  { symbol: "RENDERUSDT", productId: "RENDER-USD" },
-  { symbol: "INJUSDT", productId: "INJ-USD" },
-  { symbol: "ARBUSDT", productId: "ARB-USD" },
-];
+const productMap = CRYPTO_ASSETS.map(
+  ({ symbol, productId }) => ({
+    symbol: `${symbol}USDT`,
+    productId,
+  })
+);
 
 export async function GET(request: Request) {
   try {
@@ -39,62 +17,65 @@ export async function GET(request: Request) {
       ? productMap.filter((item) => item.symbol === symbol)
       : productMap;
 
-    const prices = await Promise.all(
-      selectedProducts.map(async (item) => {
-const response = await fetch(
-  `https://api.exchange.coinbase.com/products/${item.productId}/ticker`,
-  {
-    next: { revalidate: 1 },
-    headers: {
-      "User-Agent": "TradeNestX",
-    },
-  }
-);
+    if (selectedProducts.length === 0) {
+      return NextResponse.json([]);
+    }
 
-const data = await response.json();
+    const query = new URLSearchParams({
+      product_type: "SPOT",
+      limit: String(selectedProducts.length),
+    });
 
-const currentPrice = Number(data.price);
+    for (const product of selectedProducts) {
+      query.append("product_ids", product.productId);
+    }
 
-const statsResponse = await fetch(
-  `https://api.exchange.coinbase.com/products/${item.productId}/stats`,
-  {
-    next: { revalidate: 60 },
-    headers: {
-      "User-Agent": "TradeNestX",
-    },
-  }
-);
-
-const stats = statsResponse.ok
-  ? await statsResponse.json()
-  : null;
-
-const open24h = stats?.open != null
-  ? Number(stats.open)
-  : NaN;
-
-const change24h =
-  Number.isFinite(currentPrice) &&
-  Number.isFinite(open24h) &&
-  open24h > 0
-    ? ((currentPrice - open24h) / open24h) * 100
-    : null;
-
-return {
-  symbol: item.symbol,
-  price: currentPrice,
-  change24h,
-  high24h:
-    stats?.high != null && Number.isFinite(Number(stats.high))
-      ? Number(stats.high)
-      : null,
-  low24h:
-    stats?.low != null && Number.isFinite(Number(stats.low))
-      ? Number(stats.low)
-      : null,
-};
-      })
+    const response = await fetch(
+      `https://api.coinbase.com/api/v3/brokerage/market/products?${query}`,
+      {
+        next: { revalidate: 1 },
+        headers: {
+          "User-Agent": "TradeNestX",
+        },
+      }
     );
+
+    if (!response.ok) {
+      throw new Error("Coinbase spot prices failed");
+    }
+
+    const data = await response.json();
+
+    if (!Array.isArray(data.products)) {
+      throw new Error("Invalid Coinbase spot price response");
+    }
+
+    const productsById = new Map<string, any>(
+      data.products.map((product: any) => [
+        product.product_id,
+        product,
+      ])
+    );
+
+    const numeric = (value: unknown): number | null => {
+      if (value == null || value === "") return null;
+
+      const number = Number(value);
+      return Number.isFinite(number) ? number : null;
+    };
+
+    const prices = selectedProducts.map((item) => {
+      const product = productsById.get(item.productId);
+      const price = numeric(product?.price);
+
+      return {
+        symbol: item.symbol,
+        price: price !== null && price > 0 ? price : null,
+        change24h: numeric(product?.price_percentage_change_24h),
+        high24h: numeric(product?.high_24h),
+        low24h: numeric(product?.low_24h),
+      };
+    });
 
     return NextResponse.json(prices);
   } catch (error) {

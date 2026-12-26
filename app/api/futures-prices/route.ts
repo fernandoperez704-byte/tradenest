@@ -1,27 +1,17 @@
+import { COINBASE_FUTURES_PRODUCT_IDS } from "@/app/simulator/data/coinbaseFutures";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
-const productMap: Record<string, string> = {
-  "BIP-20DEC30-CDE": "BTCUSDT",
-  "ETP-20DEC30-CDE": "ETHUSDT",
-  "SLP-20DEC30-CDE": "SOLUSDT",
-  "XPP-20DEC30-CDE": "XRPUSDT",
-  "DOP-20DEC30-CDE": "DOGEUSDT",
-  "ADP-20DEC30-CDE": "ADAUSDT",
-  "BNB-20DEC30-CDE": "BNBUSDT",
-  "LNP-20DEC30-CDE": "LINKUSDT",
-  "AVP-20DEC30-CDE": "AVAXUSDT",
-  "SUP-20DEC30-CDE": "SUIUSDT",
-  "HEP-20DEC30-CDE": "HBARUSDT",
-  "LCP-20DEC30-CDE": "LTCUSDT",
-  "BCP-20DEC30-CDE": "BCHUSDT",
-  "POP-20DEC30-CDE": "DOTUSDT",
-  "AVE-20DEC30-CDE": "AAVEUSDT",
-  "NER-20DEC30-CDE": "NEARUSDT",
-  "SHP-20DEC30-CDE": "SHIBUSDT",
-  "PEP-20DEC30-CDE": "PEPEUSDT",
-};
+const productMap: Record<string, string> =
+  Object.fromEntries(
+    Object.entries(COINBASE_FUTURES_PRODUCT_IDS).map(
+      ([symbol, productId]) => [
+        productId,
+        `${symbol}USDT`,
+      ]
+    )
+  );
 
 export async function GET() {
   try {

@@ -3,6 +3,7 @@ import {
   buildCoinbaseFuturesPosition,
   getCoinbaseFuturesLeverageRange,
   getCoinbaseFuturesMarginDetails,
+  getCoinbaseFuturesPriceFormat,
 } from "../data/coinbaseFutures";
 type CoinbaseFuturesTradingPanelProps = {
   mobileView: "WATCHLIST" | "TRADE" | "ORDER";
@@ -93,32 +94,14 @@ const totalRequired = marginRequired + estimatedFee;
 const quantity = position?.quantity ?? 0;
 
 const formatFuturesPrice = (price: number | null) => {
-  if (price == null) return "—";
+  if (price == null || !Number.isFinite(price)) return "—";
 
-  // SHIB / PEPE
-  if (price < 0.01) {
-    return `$${price.toFixed(5)}`;
-  }
+  const { precision } =
+    getCoinbaseFuturesPriceFormat(symbol);
 
-  // DOGE / HBAR
-  if (price < 1) {
-    return `$${price.toFixed(5)}`;
-  }
-
-  // XRP / SUI / DOT / NEAR
-  if (price < 10) {
-    return `$${price.toFixed(4)}`;
-  }
-
-  // LINK
-  if (price < 100) {
-    return `$${price.toFixed(3)}`;
-  }
-
-  // BTC / ETH / SOL / etc.
   return `$${price.toLocaleString(undefined, {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: precision,
+    maximumFractionDigits: precision,
   })}`;
 };
 
