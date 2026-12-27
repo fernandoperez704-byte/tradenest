@@ -9,6 +9,7 @@ export const gabyContextTool: OpenAI.ChatCompletionFunctionTool = {
       "Independently determine which information is necessary " +
       "to answer the user's question accurately. " +
       "Request only relevant context categories. " +
+      "MARKET_DATA retrieves independent market, asset and timeframe analysis, including higher or lower timeframes not visible on the active chart. " +
       "When a category contains sharedFieldsFrom and sharedFields, " +
       "read those identical fields from the named source category. " +
       "Referenced fields are available, not missing. " +
@@ -27,6 +28,7 @@ export const gabyContextTool: OpenAI.ChatCompletionFunctionTool = {
               "ACTIVE_INFO_PANEL",
               "DAILY_MARKET_BRIEF",
               "CANDLE_HISTORY",
+              "MARKET_DATA",
               "REJECTION_ANALYSIS",
               "NEAREST_SUPPORT",
               "NEAREST_RESISTANCE",
@@ -40,6 +42,49 @@ export const gabyContextTool: OpenAI.ChatCompletionFunctionTool = {
           },
           description:
             "The context categories necessary to answer the question.",
+        },
+        marketDataRequests: {
+          type: "array",
+          description:
+            "When requesting MARKET_DATA, select up to four relevant datasets. " +
+            "Use an empty array when MARKET_DATA is not needed.",
+          items: {
+            type: "object",
+            properties: {
+              marketMode: {
+                type: "string",
+                enum: [
+                  "CURRENT",
+                  "SPOT",
+                  "FUTURES",
+                  "COINBASE_FUTURES",
+                  "GLOBAL_FUTURES",
+                  "STOCKS",
+                ],
+              },
+              symbol: {
+                type: ["string", "null"],
+                description:
+                  "Supported asset symbol, or null for the current chart asset.",
+              },
+              timeframe: {
+                type: "string",
+                enum: [
+                  "1M", "5M", "15M", "30M", "1H", "2H",
+                  "4H", "6H", "1D", "1W", "1MO",
+                ],
+              },
+              candleCount: {
+                type: ["integer", "null"],
+                description:
+                  "Use null for analysis only. Request 1 to 100 candles when raw candle history is needed.",
+              },
+            },
+            required: [
+              "marketMode", "symbol", "timeframe", "candleCount",
+            ],
+            additionalProperties: false,
+          },
         },
         engineHighlightPlan: {
           type: "object",
@@ -89,7 +134,7 @@ export const gabyContextTool: OpenAI.ChatCompletionFunctionTool = {
             "Use null when all supplied chart candles are genuinely necessary or CANDLE_HISTORY is not requested. Supplied history may not include the entire chart history.",
         },
       },
-      required: ["categories", "recentCandleCount", "recentTradeReviewCount", "recentConversationCount", "engineHighlightPlan"],
+      required: ["categories", "recentCandleCount", "recentTradeReviewCount", "recentConversationCount", "engineHighlightPlan", "marketDataRequests"],
       additionalProperties: false,
     },
   },
@@ -100,6 +145,7 @@ export type GabyContextCategory =
   | "ACTIVE_INFO_PANEL"
   | "DAILY_MARKET_BRIEF"
   | "CANDLE_HISTORY"
+  | "MARKET_DATA"
   | "REJECTION_ANALYSIS"
   | "NEAREST_SUPPORT"
   | "NEAREST_RESISTANCE"
@@ -411,7 +457,9 @@ export async function executeGabyContextTool(
               ? (await (
                   category === "SAVED_CONVERSATIONS"
                     ? context(conversationLimit)
-                    : context()
+                    : category === "MARKET_DATA"
+                      ? context(args.marketDataRequests)
+                      : context()
                 )) ?? null
               : context ?? null;
 

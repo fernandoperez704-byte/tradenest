@@ -1,3 +1,4 @@
+import { createGabyMarketDataLoader } from "@/lib/gaby/core/gabyMarketDataContext";
 import {
   getGabyRequestedAction,
   getGabyDrawingCount,
@@ -1306,6 +1307,10 @@ export async function POST(req: Request) {
       });
 
       availableContext = {
+        MARKET_DATA: createGabyMarketDataLoader({
+          marketMode: market.marketMode,
+          symbol: market.selectedCoin,
+        }),
         CURRENT_MARKET: {
           recentPriceMovements,
           ...chartContext,
