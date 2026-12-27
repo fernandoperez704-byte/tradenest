@@ -32,6 +32,7 @@ setStopLoss: (value: number | "") => void;
   bestAsk: number | null;
   mid: number | null;
   message: string;
+  clearMessage: () => void;
   openFuturesPosition: (side: "LONG" | "SHORT") => void;
 resetAccount: () => void;
 };
@@ -57,6 +58,7 @@ export default function CoinbaseFuturesTradingPanel({
   bestAsk,
   mid,
 message,
+clearMessage,
 openFuturesPosition,
 resetAccount,
 }: CoinbaseFuturesTradingPanelProps) {
@@ -180,7 +182,7 @@ const slPnl = estimatePnl(stopLoss);
 </span>
 
   <button
-    onClick={() => setSelectedSide("LONG")}
+    onClick={() => { clearMessage(); setSelectedSide("LONG"); }}
     className={`rounded-lg border px-3 py-1.5 text-xs font-black ${
       selectedSide === "LONG"
         ? "border-green-500 bg-green-500/10 text-green-400"
@@ -191,7 +193,7 @@ const slPnl = estimatePnl(stopLoss);
   </button>
 
   <button
-    onClick={() => setSelectedSide("SHORT")}
+    onClick={() => { clearMessage(); setSelectedSide("SHORT"); }}
     className={`rounded-lg border px-3 py-1.5 text-xs font-black ${
       selectedSide === "SHORT"
         ? "border-red-500 bg-red-500/10 text-red-400"
@@ -207,6 +209,7 @@ const slPnl = estimatePnl(stopLoss);
 <div>
   <p className="mb-1 text-xs font-bold text-zinc-500">CONTRACTS</p>
   <input
+    onChangeCapture={clearMessage}
     type="text"
     inputMode="numeric"
     min="0"
@@ -240,7 +243,7 @@ const slPnl = estimatePnl(stopLoss);
   <div className="flex items-center gap-2">
     <div className="inline-flex shrink-0 overflow-hidden rounded-xl border border-zinc-700">
       <button
-        onClick={() => setOrderType("MARKET")}
+        onClick={() => { clearMessage(); setOrderType("MARKET"); }}
         className={`border-r border-zinc-700 px-2.5 py-2 text-xs font-bold ${
           orderType === "MARKET"
             ? "bg-cyan-500/10 text-cyan-400"
@@ -251,7 +254,7 @@ const slPnl = estimatePnl(stopLoss);
       </button>
 
       <button
-        onClick={() => setOrderType("LIMIT")}
+        onClick={() => { clearMessage(); setOrderType("LIMIT"); }}
         className={`px-2.5 py-2 text-xs font-bold ${
           orderType === "LIMIT"
             ? "bg-orange-500/10 text-orange-400"
@@ -264,6 +267,7 @@ const slPnl = estimatePnl(stopLoss);
 
     {orderType === "LIMIT" && (
       <input
+        onChangeCapture={clearMessage}
         type="text"
 inputMode="decimal"
         value={limitPrice}
@@ -281,7 +285,7 @@ inputMode="decimal"
   <div className="mt-2">
     <div className="grid grid-cols-3 gap-2">
       {[["BID", bestBid], ["MID", mid], ["ASK", bestAsk]].map(([label, price]) =>
-        <button key={String(label)} disabled={price == null} onClick={() => price != null && setLimitPrice(Number(price))}
+        <button key={String(label)} disabled={price == null} onClick={() => { if (price != null) { clearMessage(); setLimitPrice(Number(price)); } }}
           className="rounded-lg border border-zinc-700 bg-[#0f172a] py-2 text-xs font-bold text-cyan-400 disabled:opacity-40">{label}</button>
       )}
     </div>
@@ -314,6 +318,7 @@ inputMode="decimal"
 <div className="mt-3 grid grid-cols-2 gap-2">
   <div>
     <input
+      onChangeCapture={clearMessage}
       type="text"
       inputMode="decimal"
       value={takeProfitInput}
@@ -366,6 +371,7 @@ onChange={(e) => {
 
   <div>
     <input
+      onChangeCapture={clearMessage}
       type="text"
       inputMode="decimal"
       value={stopLossInput}
@@ -501,10 +507,10 @@ onChange={(e) => {
 </button>
 
 {message && (
-  <p className="mt-3 rounded-lg border border-cyan-500/20 bg-cyan-500/10 px-3 py-2 text-center text-xs font-bold text-cyan-400">
-    {message}
-  </p>
-)}
+        <p className="mt-3 text-center text-xs text-amber-400">
+          {message}
+        </p>
+      )}
 
 
 

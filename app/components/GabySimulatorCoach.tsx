@@ -93,6 +93,9 @@ experimentFuturesHistory: any[];
 experimentPortfolioContext: {
   positions: any;
   spotPositionFacts: any;
+  globalFuturesMarketFacts?: Record<string, unknown> | null;
+  globalFuturesPendingOrders?: unknown[];
+  globalFuturesRecentHistory?: unknown[];
   spotOrderDraft?: {
     side: "BUY" | "SELL";
     orderType: "MARKET" | "LIMIT";
@@ -819,6 +822,10 @@ function selectTradingExperience(
 
           marketContext: {
             marketMode: mode,
+            globalFuturesMarketFacts:
+              mode === "GLOBAL_FUTURES"
+                ? experimentPortfolioContext.globalFuturesMarketFacts
+                : undefined,
             selectedCoin,
             selectedTimeframe,
             currentPrice,
@@ -869,6 +876,7 @@ function selectTradingExperience(
 
           positionContext: {
             ...experimentPortfolioContext,
+            globalFuturesMarketFacts: undefined,
             balance,
             marginUsed,
           },

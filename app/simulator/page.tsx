@@ -56,6 +56,18 @@ import {
   type CoinbaseFuturesMarginRates,
   getCoinbaseFuturesPriceFormat,
 } from "./data/coinbaseFutures";
+import {
+  prepareGlobalFuturesMarketEntry,
+  prepareGlobalFuturesLimitEntry,
+  prepareGlobalFuturesLimitFill,
+  type GlobalFuturesPendingOrder,
+  prepareGlobalFuturesMarketExit,
+  getGlobalFuturesAutomaticExitReason,
+  type GlobalFuturesExitReason,
+  type GlobalFuturesPosition,
+  type GlobalFuturesMarketRequest,
+} from "@/lib/market/globalFuturesExecution";
+
 import { createCoinbaseFuturesOrderBook } from "./data/coinbaseFuturesOrderBook";
 import { useCoinbaseFuturesTopOfBook } from "./hooks/useCoinbaseFuturesTopOfBook";
 import { STOCK_WATCHLIST, type StockSymbol } from "./data/stockWatchlist";
@@ -256,9 +268,7 @@ useEffect(() => {
   const [globalFuturesResetVersion, setGlobalFuturesResetVersion] =
     useState(0);
 
-  const globalFuturesMarket = useGlobalFuturesMarket(
-    marketMode === "GLOBAL_FUTURES"
-  );
+
 
   useEffect(() => {
     if (marketMode === "GLOBAL_FUTURES") {
@@ -1110,6 +1120,9 @@ useEffect(() => {
 }, [user?.id, subscriptionLoaded, isPaid]);
 
   const [message, setMessage] = useState("");
+
+const [globalFuturesMessage, setGlobalFuturesMessage] =
+  useState("");
   const [showResetModal, setShowResetModal] = useState(false);
 const [tradeAmount, setTradeAmount] = useState<number | "">("");
 
@@ -1164,6 +1177,25 @@ const [positionType, setPositionType] = useState<"LONG" | "SHORT">("LONG");
 const [marginUsed, setMarginUsed] = useState(0);
 const [futuresPositions, setFuturesPositions] = useState<any[]>([]);
 
+const globalFuturesPositions = futuresPositions.filter(
+  (position) => position.marketMode === "GLOBAL_FUTURES"
+) as GlobalFuturesPosition[];
+
+const [globalFuturesPendingOrders, setGlobalFuturesPendingOrders] =
+  useState<GlobalFuturesPendingOrder[]>([]);
+
+const globalFuturesMarket = useGlobalFuturesMarket(
+  marketMode === "GLOBAL_FUTURES" ||
+  globalFuturesPositions.length > 0 ||
+  globalFuturesPendingOrders.length > 0
+);
+
+const globalFuturesExecutionBusyRef = useRef(false);
+
+useEffect(() => {
+  globalFuturesExecutionBusyRef.current = false;
+}, [futuresPositions]);
+
 
 
 const [futuresPositionManagement, setFuturesPositionManagement] =
@@ -1197,6 +1229,9 @@ const [futuresPositionManagement, setFuturesPositionManagement] =
   >({});
 
 const [futuresHistory, setFuturesHistory] = useState<any[]>([]);
+
+const [restoredSessionOwner, setRestoredSessionOwner] =
+  useState<string | null>(null);
 const [tradeReviews, setTradeReviews] = useState<any[]>([]);
 const [tradeReviewsLoaded, setTradeReviewsLoaded] = useState(false);
 
@@ -1280,6 +1315,135 @@ const {
 });
 
 const globalSnapshot = globalFuturesMarket.snapshot;
+
+useEffect(() => {
+  if (
+    !simulatorReady ||
+    !user?.id ||
+    restoredSessionOwner !== user.id ||
+    !globalSnapshot ||
+    globalFuturesExecutionBusyRef.current
+  ) {
+    return;
+  }
+
+  const exits: {
+    positionId: string;
+    reason: GlobalFuturesExitReason;
+  }[] = [];
+
+  for (const position of globalFuturesPositions) {
+    if (!isGlobalFuturesSymbol(position.symbol)) continue;
+
+    const market = globalSnapshot.quotes[position.symbol];
+
+    if (!market) continue;
+
+    const reason = getGlobalFuturesAutomaticExitReason({
+      position,
+      market,
+      nowMs: Date.now(),
+    });
+
+    if (reason) {
+      exits.push({
+        positionId: position.id,
+        reason,
+      });
+    }
+  }
+
+  const priority: Record<GlobalFuturesExitReason, number> = {
+    LIQUIDATION: 0,
+    SL: 1,
+    TP: 2,
+    MANUAL: 3,
+  };
+
+  exits.sort(
+    (a, b) => priority[a.reason] - priority[b.reason]
+  );
+
+  for (const exit of exits) {
+    const result = closeGlobalFuturesMarket(
+      exit.positionId,
+      exit.reason
+    );
+
+    if (result.ok) return;
+  }
+
+  // Process limit entries only after existing position risk.
+  if (exits.length > 0) return;
+
+  for (const order of [...globalFuturesPendingOrders].reverse()) {
+    if (!isGlobalFuturesSymbol(order.symbol)) continue;
+
+    const market = globalSnapshot.quotes[order.symbol];
+
+    if (!market) continue;
+
+    const existing = globalFuturesPositions.filter(
+      position => position.instrumentName === order.instrumentName
+    );
+
+    const execution = prepareGlobalFuturesLimitFill({
+      order,
+      market,
+      availableBalance: practiceCashBalanceRef.current,
+      existingQuantity: existing.reduce(
+        (sum, position) => sum + position.quantity, 0
+      ),
+      existingMargin: existing.reduce(
+        (sum, position) => sum + position.margin, 0
+      ),
+      nowMs: Date.now(),
+    });
+
+    if (!execution) continue;
+
+    if (!execution.ok) {
+      setGlobalFuturesPendingOrders(previous =>
+        previous.filter(item => item.id !== order.id)
+      );
+
+      setGlobalFuturesMessage(
+        `${order.symbol} limit order cancelled: ${execution.error}`
+      );
+
+      continue;
+    }
+
+    if (!reservePracticeCash(execution.cashRequired)) {
+      setGlobalFuturesPendingOrders(previous =>
+        previous.filter(item => item.id !== order.id)
+      );
+
+      setGlobalFuturesMessage(
+        `${order.symbol} limit order cancelled: insufficient balance.`
+      );
+
+      continue;
+    }
+
+    recordGlobalFuturesEntry(execution.position);
+
+    setGlobalFuturesPendingOrders(previous =>
+      previous.filter(item => item.id !== order.id)
+    );
+
+    setGlobalFuturesMessage(`${order.symbol} limit order filled.`);
+
+    break;
+  }
+}, [
+  globalSnapshot,
+  globalFuturesPendingOrders,
+  futuresPositions,
+  simulatorReady,
+  user?.id,
+  restoredSessionOwner,
+]);
 
 const globalQuote = isGlobalFuturesSymbol(selectedCoin)
   ? globalSnapshot?.quotes[selectedCoin] ?? null
@@ -1396,17 +1560,22 @@ stockHistoryRef.current = stockHistory;
 useEffect(() => {
   if (!subscriptionLoaded) return;
 
-if (!isPaid || !user?.id) {
+if (
+  !user?.id ||
+  (!isPaid && process.env.NODE_ENV !== "development")
+) {
+  setRestoredSessionOwner(user?.id ?? null);
   setSessionLoaded(true);
   setSimulatorReady(true);
   return;
 }
 
-  if (!portfolioLoaded) return;
+  if (isPaid && !portfolioLoaded) return;
 
   const saved = localStorage.getItem(`tradenestx-simulator-session-${user?.id}`);
 
   if (!saved) {
+    setRestoredSessionOwner(user.id);
     setSessionLoaded(true);
     setSimulatorReady(true);
     return;
@@ -1434,6 +1603,12 @@ setSpotRiskSettings(data.spotRiskSettings ?? {});
   if (data.futuresPositions) setFuturesPositions(data.futuresPositions);
   if (data.futuresPositionManagement) setFuturesPositionManagement(data.futuresPositionManagement);
   if (data.futuresHistory) setFuturesHistory(data.futuresHistory);
+
+  setGlobalFuturesPendingOrders(
+    Array.isArray(data.globalFuturesPendingOrders)
+      ? data.globalFuturesPendingOrders
+      : []
+  );
 if (data.pendingLimitOrder) setPendingLimitOrder(data.pendingLimitOrder);
 if (data.pendingFuturesLimitOrder) setPendingFuturesLimitOrder(data.pendingFuturesLimitOrder);
 if (data.pendingCoinbaseFuturesLimitOrder)
@@ -1451,19 +1626,55 @@ if (data.offshoreLeverage) setOffshoreLeverage(data.offshoreLeverage);
     data.marketMode === "SPOT" ||
     data.marketMode === "FUTURES" ||
     data.marketMode === "COINBASE_FUTURES" ||
-    data.marketMode === "STOCKS"
+    data.marketMode === "STOCKS" ||
+    (
+      data.marketMode === "GLOBAL_FUTURES"
+    )
   ) {
-    setMarketMode(data.marketMode);
+    const hasLegacyOffshoreExposure =
+  (
+    Array.isArray(data.futuresPositions) &&
+    data.futuresPositions.some(
+      (position: any) =>
+        (position.marketMode ?? "FUTURES") === "FUTURES"
+    )
+  ) ||
+  data.pendingFuturesLimitOrder?.mode === "FUTURES" ||
+  data.pendingLimitOrder?.mode === "FUTURES";
+
+setMarketMode(
+  data.marketMode === "FUTURES" &&
+  !hasLegacyOffshoreExposure
+    ? "GLOBAL_FUTURES"
+    : data.marketMode
+);
   }
+  if (
+    data.marketMode === "GLOBAL_FUTURES" &&
+    typeof data.selectedCoin === "string" &&
+    isGlobalFuturesSymbol(data.selectedCoin)
+  ) {
+    setSelectedCoin(data.selectedCoin as AssetSymbol);
+  }
+
   if (data.selectedTimeframe) setSelectedTimeframe(data.selectedTimeframe);
   if (data.activeBottomTab) setActiveBottomTab(data.activeBottomTab);
 
+  setRestoredSessionOwner(user.id);
   setSessionLoaded(true);
   setSimulatorReady(true);
 }, [subscriptionLoaded, isPaid, user?.id, portfolioLoaded]);
 
 useEffect(() => {
-  if (!sessionLoaded || !subscriptionLoaded || !isPaid || !user?.id) return;
+  if (
+    !sessionLoaded ||
+    !subscriptionLoaded ||
+    !user?.id ||
+    restoredSessionOwner !== user.id ||
+    (!isPaid && process.env.NODE_ENV !== "development")
+  ) {
+    return;
+  }
 
   localStorage.setItem(
     `tradenestx-simulator-session-${user?.id}`,
@@ -1482,6 +1693,7 @@ trades,
 futuresPositions,
 futuresPositionManagement,
 futuresHistory,
+globalFuturesPendingOrders,
 pendingLimitOrder,
 pendingFuturesLimitOrder,
 pendingCoinbaseFuturesLimitOrder,
@@ -1492,7 +1704,8 @@ takeProfit,
 stopLoss,
 limitPrice,
 orderType,
-marketMode: marketMode === "GLOBAL_FUTURES" ? "SPOT" : marketMode,
+marketMode,
+selectedCoin,
 selectedTimeframe,
 activeBottomTab,
     })
@@ -1512,6 +1725,7 @@ trades,
 futuresPositions,
 futuresPositionManagement,
 futuresHistory,
+globalFuturesPendingOrders,
 pendingLimitOrder,
 pendingFuturesLimitOrder,
 pendingCoinbaseFuturesLimitOrder,
@@ -1523,6 +1737,8 @@ stopLoss,
   limitPrice,
   orderType,
 marketMode,
+selectedCoin,
+restoredSessionOwner,
 selectedTimeframe,
 activeBottomTab,
 sessionLoaded,
@@ -4229,9 +4445,79 @@ if (activeStopLoss != null) {
   }
 }
 
+if (marketMode === "GLOBAL_FUTURES") {
+  const addGlobalLine = (
+    price: number | null,
+    title: string,
+    color: string
+  ) => {
+    if (
+      typeof price !== "number" ||
+      !Number.isFinite(price) ||
+      price <= 0
+    ) {
+      return;
+    }
+
+    const line = candleSeriesRef.current?.createPriceLine({
+      price,
+      color,
+      lineWidth: 2,
+      lineStyle: 2,
+      axisLabelVisible: true,
+      title,
+    });
+
+    if (line) {
+      riskLinesRef.current.push(line);
+    }
+  };
+
+  for (const position of globalFuturesPositions) {
+    if (position.symbol !== selectedCoin) continue;
+
+    addGlobalLine(
+      position.entryPrice,
+      "ET",
+      "#64748b"
+    );
+
+    addGlobalLine(
+      position.liquidationPrice,
+      "LQ",
+      "#ef4444"
+    );
+
+    addGlobalLine(
+      position.takeProfit,
+      "TP",
+      "#22c55e"
+    );
+
+    addGlobalLine(
+      position.stopLoss,
+      "SL",
+      "#ef4444"
+    );
+  }
+
+  for (const order of globalFuturesPendingOrders) {
+    if (order.symbol !== selectedCoin) continue;
+
+    addGlobalLine(
+      order.limitPrice,
+      order.request.side === "LONG"
+        ? "LIMIT LONG"
+        : "LIMIT SHORT",
+      "#f59e0b"
+    );
+  }
+}
+
 }, [
   history,
   futuresPositions,
+  globalFuturesPendingOrders,
   positions,
   averagePrices,
   spotRiskSettings,
@@ -6026,6 +6312,240 @@ function sellCoin(sellAll = true) {
     setLimitPrice("");
   }
 }
+function recordGlobalFuturesEntry(position: GlobalFuturesPosition) {
+  globalFuturesExecutionBusyRef.current = true;
+
+  setMarginUsed(previous => previous + position.margin);
+
+  setFuturesPositions(previous => [
+    {
+      ...position,
+      coin: position.symbol,
+    },
+    ...previous,
+  ]);
+}
+
+function openGlobalFuturesMarket(
+  request: GlobalFuturesMarketRequest
+) {
+  const fail = (error: string) => ({
+    ok: false as const,
+    error,
+  });
+
+  if (
+    marketMode !== "GLOBAL_FUTURES" ||
+    !simulatorReady
+  ) {
+    return fail("Global Futures execution unavailable.");
+  }
+
+  if (!requireSignIn()) {
+    return fail("Sign in required.");
+  }
+
+  if (restoredSessionOwner !== user?.id) {
+    return fail("Restoring practice account...");
+  }
+
+  if (!globalQuote) {
+    return fail("Waiting for valid market data.");
+  }
+
+  if (globalFuturesExecutionBusyRef.current) {
+    return fail("Please wait for the previous transaction.");
+  }
+
+  const existing = globalFuturesPositions.filter(
+    (position) => position.instrumentName === globalQuote.instrumentName
+  );
+
+  const input = {
+    id: crypto.randomUUID(),
+    request,
+    market: globalQuote,
+    availableBalance: practiceCashBalanceRef.current,
+    existingQuantity: existing.reduce(
+      (sum, position) => sum + position.quantity, 0
+    ),
+    existingMargin: existing.reduce(
+      (sum, position) => sum + position.margin, 0
+    ),
+    nowMs: Date.now(),
+  };
+
+  const execution = request.limitPrice === undefined
+    ? prepareGlobalFuturesMarketEntry(input)
+    : prepareGlobalFuturesLimitEntry({
+        ...input,
+        limitPrice: request.limitPrice,
+      });
+
+  if (!execution.ok) return execution;
+
+  if ("resting" in execution && execution.resting) {
+    if (
+      request.limitPrice === undefined ||
+      globalQuote.quoteTimestamp === null
+    ) {
+      return fail("Invalid limit order.");
+    }
+
+    const order: GlobalFuturesPendingOrder = {
+      id: input.id,
+      symbol: execution.position.symbol,
+      instrumentName: execution.position.instrumentName,
+      contractSymbol: execution.position.contractSymbol,
+      request,
+      limitPrice: request.limitPrice,
+      quantity: execution.position.quantity,
+      quoteTimestamp: globalQuote.quoteTimestamp,
+      placedAt: input.nowMs,
+    };
+
+    setGlobalFuturesPendingOrders(previous => [
+      order,
+      ...previous,
+    ]);
+
+    return { ok: true as const };
+  }
+
+  if (!reservePracticeCash(execution.cashRequired)) {
+    return fail("Insufficient practice balance.");
+  }
+
+  recordGlobalFuturesEntry(execution.position);
+
+  return { ok: true as const };
+}
+
+function cancelGlobalFuturesLimitOrder(orderId: string) {
+  if (!requireSignIn()) {
+    return { ok: false as const, error: "Sign in required." };
+  }
+
+  setGlobalFuturesPendingOrders(previous =>
+    previous.filter(order => order.id !== orderId)
+  );
+
+  return { ok: true as const };
+}
+
+function closeGlobalFuturesMarket(
+  positionId: string,
+  reason: GlobalFuturesExitReason = "MANUAL"
+) {
+  const fail = (error: string) => ({
+    ok: false as const,
+    error,
+  });
+
+  if (
+    !simulatorReady ||
+    !user?.id ||
+    restoredSessionOwner !== user.id
+  ) {
+    return fail("Global Futures execution unavailable.");
+  }
+
+  if (
+    reason === "MANUAL" &&
+    (
+      marketMode !== "GLOBAL_FUTURES" ||
+      !requireSignIn()
+    )
+  ) {
+    return fail("Manual Global Futures exit unavailable.");
+  }
+
+  if (globalFuturesExecutionBusyRef.current) {
+    return fail("Please wait for the previous transaction.");
+  }
+
+  const position = globalFuturesPositions.find(
+    (item) => item.id === positionId
+  );
+
+  if (!position) {
+    return fail("Position is no longer open.");
+  }
+
+  const market = isGlobalFuturesSymbol(position.symbol)
+    ? globalSnapshot?.quotes[position.symbol] ?? null
+    : null;
+
+  if (!market) {
+    return fail("Waiting for valid market data.");
+  }
+
+  const settlement = prepareGlobalFuturesMarketExit({
+    position,
+    market,
+    nowMs: Date.now(),
+  });
+
+  if (!settlement.ok) return settlement;
+
+  const nextBalance =
+    practiceCashBalanceRef.current + settlement.cashReleased;
+
+  if (!Number.isFinite(nextBalance)) {
+    return fail("Invalid settlement balance.");
+  }
+
+  globalFuturesExecutionBusyRef.current = true;
+
+  setBalance(nextBalance);
+
+  setMarginUsed(previous =>
+    Math.max(0, previous - position.margin)
+  );
+
+  setFuturesPositions(previous =>
+    previous.filter(item => item.id !== positionId)
+  );
+
+  setFuturesHistory(previous => [
+    {
+      ...position,
+      coin: position.symbol,
+      exitPrice: settlement.exitPrice,
+      pnl: settlement.netPnl,
+      netPnl: settlement.netPnl,
+      grossPnl: settlement.grossPnl,
+      exitFee: settlement.exitFee,
+      totalFees: settlement.totalFees,
+      closedAt: settlement.closedAt,
+      closedReason: reason,
+      status:
+        reason === "LIQUIDATION"
+          ? "LIQUIDATED"
+          : reason === "TP"
+            ? "TAKE PROFIT"
+            : reason === "SL"
+              ? "STOP LOSS"
+              : "MANUAL CLOSE",
+      time: new Date(settlement.closedAt).toLocaleTimeString(),
+    },
+    ...previous,
+  ]);
+
+  if (reason !== "MANUAL") {
+    const label =
+      reason === "LIQUIDATION"
+        ? "liquidated"
+        : reason === "TP"
+          ? "Take Profit reached"
+          : "Stop Loss reached";
+
+    setGlobalFuturesMessage(`${position.symbol} Global Futures: ${label}.`);
+  }
+
+  return { ok: true as const };
+}
+
 function resetAccount() {
   if (!requireSignIn()) return;
 
@@ -6048,6 +6568,7 @@ function resetAccount() {
   coinbaseMarginPendingPositionsRef.current = null;
 
   setGlobalFuturesResetVersion(value => value + 1);
+  setGlobalFuturesPendingOrders([]);
 
   setBalance(startingBalance);
   setPositions(emptyPositions);
@@ -6075,6 +6596,11 @@ setOrderType("MARKET");
 setOffshoreLeverage(1);
 
   setMessage("Practice account reset.");
+setGlobalFuturesMessage(
+  marketMode === "GLOBAL_FUTURES"
+    ? "Practice account reset."
+    : ""
+);
 localStorage.removeItem(`tradenestx-simulator-session-${user?.id}`);
 if (user && isPaid) {
   fetch("/api/simulator-portfolio", {
@@ -6166,7 +6692,11 @@ const futuresUnrealizedPnl = futuresPositions.reduce((total, position) => {
 
   if (positionMarketMode !== marketMode) return total;
 
-  const current = prices[position.coin as AssetSymbol];
+  const current = positionMarketMode === "GLOBAL_FUTURES"
+    ? isGlobalFuturesSymbol(position.symbol)
+      ? globalSnapshot?.quotes[position.symbol as keyof NonNullable<typeof globalSnapshot>["quotes"]]?.markPrice
+      : undefined
+    : prices[position.coin as AssetSymbol];
 
   if (!current) return total;
 
@@ -6180,7 +6710,8 @@ const futuresUnrealizedPnl = futuresPositions.reduce((total, position) => {
 
 const accountEquity =
   marketMode === "FUTURES" ||
-  marketMode === "COINBASE_FUTURES"
+  marketMode === "COINBASE_FUTURES" ||
+  marketMode === "GLOBAL_FUTURES"
     ? balance + marginUsed + futuresUnrealizedPnl
     : marketMode === "STOCKS"
     ? stockPortfolioValue
@@ -6308,6 +6839,13 @@ return (
 <div className="mt-1 grid min-w-0 w-full grid-cols-1 gap-2 px-1 xl:mt-2 xl:gap-3 xl:px-6 xl:grid-cols-[220px_minmax(0,1fr)_270px]">
 
 <WatchlistPanel
+  hasLegacyOffshoreExposure={
+    futuresPositions.some(
+      position => (position.marketMode ?? "FUTURES") === "FUTURES"
+    ) ||
+    pendingFuturesLimitOrder?.mode === "FUTURES" ||
+    pendingLimitOrder?.mode === "FUTURES"
+  }
   mobileView={mobileView}
   tourStep={tourStep}
   selectedCoin={selectedSymbol}
@@ -6391,7 +6929,7 @@ onSetHorizontalLineLabelPosition={handleSetHorizontalLineLabelPosition}
   tourStep={tourStep}
 />
 
-{marketMode !== "GLOBAL_FUTURES" && showSimulatorGaby && (
+{showSimulatorGaby && (
   <>
 <div
   ref={mobileGabyRef}
@@ -6432,6 +6970,83 @@ setTrades={setTrades}
   experimentPortfolioContext={{
     positions,
     spotPositionFacts,
+
+    globalFuturesMarketFacts:
+      marketMode === "GLOBAL_FUTURES" && globalQuote
+        ? {
+            instrumentName: globalQuote.instrumentName,
+            symbol: globalQuote.symbol,
+            contractSymbol: globalQuote.contractSymbol,
+            quoteCurrency: globalQuote.quoteCurrency,
+
+            lastPrice: globalQuote.price,
+            markPrice: globalQuote.markPrice,
+            bestBid: globalQuote.bid,
+            bestAsk: globalQuote.ask,
+
+            quoteTimestamp: globalQuote.quoteTimestamp,
+            quoteFresh:
+              globalQuote.quoteTimestamp !== null &&
+              Date.now() - globalQuote.quoteTimestamp <= 10000 &&
+              globalQuote.quoteTimestamp - Date.now() <= 5000,
+
+            minimumQuantity: globalQuote.minimumQuantity,
+            contractSize: globalQuote.contractSize,
+            tickSize: globalQuote.tickSize,
+            maxLeverage: globalQuote.maxLeverage,
+
+            makerFeeRate: globalQuote.makerFeeRate,
+            takerFeeRate: globalQuote.takerFeeRate,
+            maxLiquidationFeeRate: globalQuote.maxLiquidationFeeRate,
+
+            currentFunding: globalQuote.currentFunding,
+            funding8h: globalQuote.funding8h,
+
+            practiceExecution: true,
+            marginModel: "ISOLATED_POSITION",
+            fundingSettlementEnabled: false,
+            liquidationCommissionsEnabled: false,
+          }
+        : undefined,
+
+    globalFuturesPendingOrders:
+      marketMode === "GLOBAL_FUTURES"
+        ? globalFuturesPendingOrders.map(order => ({
+            symbol: order.symbol,
+            side: order.request.side,
+            limitPrice: order.limitPrice,
+            quantity: order.quantity,
+            leverage: order.request.leverage,
+            takeProfit: order.request.takeProfit,
+            stopLoss: order.request.stopLoss,
+            placedAt: order.placedAt,
+            status: "PENDING",
+          }))
+        : undefined,
+
+    globalFuturesRecentHistory:
+      marketMode === "GLOBAL_FUTURES"
+        ? futuresHistory
+            .filter(trade => trade.marketMode === "GLOBAL_FUTURES")
+            .slice(0, 10)
+            .map(trade => ({
+              symbol: trade.symbol,
+              side: trade.side,
+              quantity: trade.quantity,
+              leverage: trade.leverage,
+              margin: trade.margin,
+              positionSize: trade.positionSize,
+              entryPrice: trade.entryPrice,
+              exitPrice: trade.exitPrice,
+              grossPnl: trade.grossPnl,
+              netPnl: trade.netPnl,
+              entryFee: trade.entryFee,
+              exitFee: trade.exitFee,
+              totalFees: trade.totalFees,
+              closedReason: trade.closedReason,
+              closedAt: trade.closedAt,
+            }))
+        : undefined,
     spotOrderDraft:
       marketMode === "SPOT"
         ? {
@@ -6444,7 +7059,35 @@ setTrades={setTrades}
             stopLoss,
           }
         : null,
-    futuresPositions,
+    futuresPositions:
+      marketMode === "GLOBAL_FUTURES"
+        ? globalFuturesPositions.map(position => {
+            const quote = isGlobalFuturesSymbol(position.symbol)
+              ? globalSnapshot?.quotes[position.symbol]
+              : undefined;
+
+            const mark = quote?.markPrice ?? null;
+
+            const grossUnrealizedPnl =
+              mark !== null && mark > 0
+                ? (mark - position.entryPrice) *
+                  position.quantity *
+                  (position.side === "LONG" ? 1 : -1)
+                : null;
+
+            return {
+              ...position,
+              currentMarkPrice: mark,
+              grossUnrealizedPnl,
+              quoteTimestamp: quote?.quoteTimestamp ?? null,
+              quoteFresh:
+                typeof quote?.quoteTimestamp === "number" &&
+                Date.now() - quote.quoteTimestamp <= 10000 &&
+                quote.quoteTimestamp - Date.now() <= 5000,
+            };
+          })
+        : futuresPositions,
+
     futuresPositionManagement,
     stockPositions,
     stockAveragePrices,
@@ -7284,6 +7927,9 @@ balance={balance}
 spotUnrealizedPnl={spotUnrealizedPnl}
 stockUnrealizedPnl={stockUnrealizedPnl}
 futuresUnrealizedPnl={futuresUnrealizedPnl}
+globalFuturesUnrealizedPnl={
+  marketMode === "GLOBAL_FUTURES" ? futuresUnrealizedPnl : 0
+}
   totalPnlPercent={totalPnlPercent}
   tourStep={tourStep}
 />
@@ -7294,8 +7940,15 @@ futuresUnrealizedPnl={futuresUnrealizedPnl}
     symbol={selectedCoin}
     market={globalQuote}
     balance={balance}
-    existingQuantity={0}
-    existingMargin={0}
+    existingQuantity={globalFuturesPositions
+      .filter(position => position.symbol === selectedCoin)
+      .reduce((total, position) => total + position.quantity, 0)}
+    existingMargin={globalFuturesPositions
+      .filter(position => position.symbol === selectedCoin)
+      .reduce((total, position) => total + position.margin, 0)}
+    onOpenMarketOrder={openGlobalFuturesMarket}
+    message={globalFuturesMessage}
+    setMessage={setGlobalFuturesMessage}
     nowMs={now?.getTime() ?? Date.now()}
     marketError={globalFuturesMarket.error}
     liveStatus={globalFuturesLiveStatus}
@@ -7304,6 +7957,7 @@ futuresUnrealizedPnl={futuresUnrealizedPnl}
   />
 ) : marketMode === "COINBASE_FUTURES" ? (
   <CoinbaseFuturesTradingPanel
+    clearMessage={() => setMessage("")}
     mobileView={mobileView}
   setMobileView={setMobileView}
     selectedCoin={selectedCoin} currentPrice={currentPrice}
@@ -7321,6 +7975,7 @@ resetAccount={() => setShowResetModal(true)}
   />
 ) : marketMode === "SPOT" ? (
   <SpotTradingPanel
+    clearMessage={() => setMessage("")}
     setMobileView={setMobileView}
     tourStep={tourStep}
     tradeAmount={tradeAmount}
@@ -7403,7 +8058,6 @@ resetAccount={() => setShowResetModal(true)}
 
 </div>
 
-{marketMode !== "GLOBAL_FUTURES" && (
 <PortfolioPanel
   mobileView={mobileView}
   tourStep={tourStep}
@@ -7434,12 +8088,19 @@ closeStockPosition={closeStockPosition}
   spotRiskSettings={spotRiskSettings}
   closeSpotPosition={closeSpotPosition}
   closeFuturesPosition={closeFuturesPosition}
-  setMessage={setMessage}
+  globalFuturesQuotes={globalSnapshot?.quotes}
+  onCloseGlobalFuturesPosition={closeGlobalFuturesMarket}
+  setMessage={
+    marketMode === "GLOBAL_FUTURES"
+      ? setGlobalFuturesMessage
+      : setMessage
+  }
 />
 )}
 
 {activeBottomTab === "HISTORY" && (
 <PortfolioHistory
+  globalFuturesOpenPositions={globalFuturesPositions}
   marketMode={marketMode}
   trades={trades}
   futuresHistory={futuresHistory.filter((trade) => {
@@ -7454,6 +8115,8 @@ closeStockPosition={closeStockPosition}
 {activeBottomTab === "ORDERS" && (
   <PortfolioOrders
     marketMode={marketMode}
+    globalFuturesPendingOrders={globalFuturesPendingOrders}
+    onCancelGlobalFuturesOrder={cancelGlobalFuturesLimitOrder}
     pendingLimitOrder={pendingLimitOrder}
     pendingFuturesLimitOrder={
   marketMode === "COINBASE_FUTURES"
@@ -7468,12 +8131,15 @@ closeStockPosition={closeStockPosition}
     ? setPendingCoinbaseFuturesLimitOrder
     : setPendingFuturesLimitOrder
 }
-    setMessage={setMessage}
+    setMessage={
+    marketMode === "GLOBAL_FUTURES"
+      ? setGlobalFuturesMessage
+      : setMessage
+  }
   />
 )}
 
 </PortfolioPanel>
-)}
 </div>
 
 <div ref={infoPanelRef}>

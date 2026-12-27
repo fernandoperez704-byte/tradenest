@@ -1188,6 +1188,7 @@ export async function POST(req: Request) {
         typeof market.currentPrice !== "number" ||
         !Number.isFinite(market.currentPrice) ||
         market.currentPrice <= 0 ||
+
         JSON.stringify(market).length > 100000
       ) {
         return Response.json(
@@ -1201,7 +1202,10 @@ export async function POST(req: Request) {
         selectedCoin: market.selectedCoin,
         selectedTimeframe: market.selectedTimeframe,
         currentPrice: market.currentPrice,
-        quoteCurrency: "USD",
+        quoteCurrency:
+          market.marketMode === "GLOBAL_FUTURES"
+            ? "USDC"
+            : "USD",
       };
 
       const chartHistory = Array.isArray(market.history)
@@ -1219,6 +1223,11 @@ export async function POST(req: Request) {
                 source: "COINBASE_FUTURES",
                 unit: null,
               }
+            : market.marketMode === "GLOBAL_FUTURES"
+              ? {
+                  source: "DERIBIT_GLOBAL_FUTURES",
+                  unit: null,
+                }
             : typeof market.marketMode === "string" &&
                 typeof market.selectedCoin === "string"
               ? {
@@ -1300,6 +1309,10 @@ export async function POST(req: Request) {
         CURRENT_MARKET: {
           recentPriceMovements,
           ...chartContext,
+          globalFutures:
+            market.marketMode === "GLOBAL_FUTURES"
+              ? market.globalFuturesMarketFacts ?? null
+              : undefined,
           priceChange24h: market.priceChange24h ?? null,
           priceHigh24h: market.priceHigh24h ?? null,
           priceLow24h: market.priceLow24h ?? null,
@@ -1578,6 +1591,18 @@ export async function POST(req: Request) {
           spotPositionFacts: position.spotPositionFacts ?? null,
           spotOrderPreview,
           futuresPositions: position.futuresPositions ?? null,
+          globalFuturesPendingOrders:
+            market?.marketMode === "GLOBAL_FUTURES"
+              ? position.globalFuturesPendingOrders ?? []
+              : undefined,
+          globalFuturesRecentHistory:
+            market?.marketMode === "GLOBAL_FUTURES"
+              ? position.globalFuturesRecentHistory ?? []
+              : undefined,
+          quoteCurrency:
+            market?.marketMode === "GLOBAL_FUTURES"
+              ? "USDC"
+              : "USD",
           futuresPositionManagement:
             position.futuresPositionManagement ?? null,
           stockPositions: position.stockPositions ?? null,

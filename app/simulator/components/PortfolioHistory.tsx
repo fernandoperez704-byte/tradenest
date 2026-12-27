@@ -1,8 +1,19 @@
+import {
+  formatPortfolioMoney,
+  formatPortfolioPrice,
+  formatPortfolioQuantity,
+} from "../data/portfolioDisplay";
+
 import type { Trade } from "../types/simulator";
 import type { StockTrade } from "../hooks/useStockTrading";
 
+import type {
+  GlobalFuturesPosition,
+} from "@/lib/market/globalFuturesExecution";
+
 type PortfolioHistoryProps = {
-  marketMode: "SPOT" | "FUTURES" | "COINBASE_FUTURES" | "STOCKS";
+  globalFuturesOpenPositions?: GlobalFuturesPosition[];
+  marketMode: "SPOT" | "FUTURES" | "COINBASE_FUTURES" | "STOCKS" | "GLOBAL_FUTURES";
   trades: Trade[];
   futuresHistory: any[];
   stockHistory: StockTrade[];
@@ -12,8 +23,408 @@ export default function PortfolioHistory({
   marketMode,
   trades,
   futuresHistory,
+  globalFuturesOpenPositions = [],
   stockHistory,
 }: PortfolioHistoryProps) {
+  if (marketMode === "GLOBAL_FUTURES") {
+    const globalHistory = [
+      ...globalFuturesOpenPositions.map(position => ({
+        ...position,
+        status: "OPEN",
+        pnl: null,
+        exitPrice: null,
+        closedAt: null,
+        time: new Date(position.openedAt).toLocaleTimeString(),
+      })),
+      ...futuresHistory,
+    ];
+    const format = (value: unknown, decimals = 12) =>
+      typeof value === "number" && Number.isFinite(value)
+        ? value.toLocaleString(undefined, {
+            maximumFractionDigits: decimals,
+          })
+        : "—";
+
+    return (
+      <div className="space-y-2 max-h-[460px] xl:max-h-[520px] overflow-y-auto scrollbar-hide">
+        {globalHistory.length === 0 ? (
+          <div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-3 text-center">
+            <p className="font-bold text-zinc-300">No Futures History</p>
+          </div>
+        ) : globalHistory.map(trade => (
+          <div
+            key={`${trade.id}-${trade.closedAt ?? "open"}`}
+            className="rounded-xl border border-cyan-500/30 bg-[#0f172a] p-3"
+          >
+            <div className="grid grid-cols-3 gap-x-2 gap-y-2 break-words [&>div]:min-w-0 xl:flex xl:items-start xl:justify-between xl:gap-x-3">
+              <div>
+                <p className="font-bold text-cyan-400">
+                  {trade.symbol} PERP
+                </p>
+                <p className={`text-xs font-bold ${
+                  trade.side === "LONG"
+                    ? "text-green-400"
+                    : "text-red-400"
+                }`}>
+                  {trade.side}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-xs text-zinc-500">Quantity / Leverage</p>
+                <p className="text-sm font-bold text-white">
+                  {format(trade.quantity)} · {format(trade.leverage, 2)}x
+                </p>
+              </div>
+
+              <div>
+                <p className="text-xs text-zinc-500">Entry</p>
+                <p className="text-sm font-bold text-white">
+                  ${format(trade.entryPrice)}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-xs text-zinc-500">Exit</p>
+                <p className="text-sm font-bold text-white">
+                  {trade.exitPrice == null
+                    ? "—"
+                    : `$${format(trade.exitPrice)}`}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-xs text-zinc-500">Notional</p>
+                <p className="text-sm font-bold text-white">
+                  {formatPortfolioMoney(trade.positionSize)}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-xs text-zinc-500">Net P/L</p>
+                <p className={`text-sm font-bold ${
+                  trade.pnl == null
+                    ? "text-zinc-400"
+                    : trade.pnl >= 0
+                      ? "text-green-400"
+                      : "text-red-400"
+                }`}>
+                  {trade.pnl == null
+                    ? "Open"
+                    : formatPortfolioMoney(trade.pnl)}
+                </p>
+
+                {trade.pnl != null && (
+                  <details className="mt-1 text-xs text-zinc-400">
+                    <summary className="cursor-pointer">Details</summary>
+                    <p>Gross: {formatPortfolioMoney(trade.grossPnl)}</p>
+                    <p>Fees: {formatPortfolioMoney(trade.totalFees, 6)}</p>
+                  </details>
+                )}
+              </div>
+
+              <div>
+                <p className="text-xs text-zinc-500">Status</p>
+                <p className={`text-xs font-bold ${
+                  trade.status === "OPEN"
+                    ? "text-cyan-400"
+                    : "text-white"
+                }`}>
+                  {trade.status}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-xs text-zinc-500">Time</p>
+                <p className="text-xs font-bold text-white">
+                  {trade.time}
+                </p>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (["COINBASE_FUTURES"].includes(marketMode)) {
+    function numeric(value: unknown): number | null {
+      if (
+        typeof value !== "number" &&
+        !(typeof value === "string" && value.trim())
+      ) {
+        return null;
+      }
+
+      const number = Number(value);
+
+      return Number.isFinite(number) ? number : null;
+    }
+
+    function money(value: unknown) {
+      const number = numeric(value);
+
+      return number === null
+        ? "—"
+        : `${number < 0 ? "-" : ""}$${Math.abs(number).toFixed(2)}`;
+    }
+
+    function leverage(value: unknown) {
+      const number = numeric(value);
+
+      return number !== null && number > 0
+        ? `${Number(number.toFixed(2))}x`
+        : "—";
+    }
+
+    function label(value: unknown) {
+      return typeof value === "string" && value.trim()
+        ? value
+        : "—";
+    }
+
+    function isClosed(trade: any) {
+      const status = String(trade.status ?? "").toUpperCase();
+
+      return (
+        [
+          "TAKE PROFIT",
+          "STOP LOSS",
+          "LIQUIDATED",
+          "MANUAL CLOSE",
+          "CLOSED",
+        ].includes(status) ||
+        Boolean(trade.closedAt) ||
+        ["TP", "SL", "MANUAL", "LIQUIDATION"]
+          .includes(trade.closedReason) ||
+        (numeric(trade.exitPrice) ?? 0) > 0 ||
+        (
+          status !== "OPEN" &&
+          numeric(trade.pnl) !== null
+        )
+      );
+    }
+
+    function tradeStatus(trade: any) {
+      if (!isClosed(trade)) {
+        return trade.status === "OPEN"
+          ? "ENTRY FILLED"
+          : label(trade.status);
+      }
+
+      const reasons: Record<string, string> = {
+        TP: "TAKE PROFIT",
+        SL: "STOP LOSS",
+        MANUAL: "MANUAL CLOSE",
+        LIQUIDATION: "LIQUIDATED",
+      };
+
+      return (
+        reasons[trade.closedReason] ??
+        (
+          typeof trade.status === "string" &&
+          trade.status !== "OPEN"
+            ? trade.status
+            : "CLOSED"
+        )
+      );
+    }
+
+    const closedIds = new Set(
+      futuresHistory
+        .filter(
+          (trade) =>
+            isClosed(trade) &&
+            typeof trade.id === "string" &&
+            trade.id
+        )
+        .map((trade) => trade.id)
+    );
+
+    const visibleHistory = futuresHistory.filter(
+      (trade) =>
+        !(
+          trade.status === "OPEN" &&
+          !isClosed(trade) &&
+          closedIds.has(trade.id)
+        )
+    );
+
+    return (
+      <div className="space-y-2 md:space-y-3 max-h-[460px] xl:max-h-[520px] overflow-y-scroll scrollbar-hide pr-2">
+        {visibleHistory.length === 0 ? (
+          <div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-2 text-center">
+            <p className="text-base font-bold text-zinc-300">
+              No Futures History
+            </p>
+            <p className="mt-1 text-sm text-zinc-500">
+              Futures trade history will appear here.
+            </p>
+          </div>
+        ) : (
+          visibleHistory.map((trade, index) => {
+            const closed = isClosed(trade);
+            const pnl = numeric(trade.pnl);
+            const contracts = numeric(trade.contracts);
+            const efficiency = numeric(
+              trade.management?.exitEfficiency
+            );
+
+            return (
+              <div
+                key={trade.snapshotId ??
+                  `${trade.id ?? index}-${trade.status ?? "record"}`}
+                className="bg-[#0f172a] border border-cyan-500/30 rounded-xl p-2.5 md:p-3"
+              >
+                <div className="grid grid-cols-3 gap-x-3 gap-y-2 md:grid-cols-4 xl:grid-cols-8 xl:items-center">
+                  <div className="col-span-2 md:col-span-1">
+                    <p className={`font-bold ${
+                      trade.side === "LONG"
+                        ? "text-green-400"
+                        : trade.side === "SHORT"
+                          ? "text-red-400"
+                          : "text-zinc-400"
+                    }`}>
+                      {label(trade.side)}
+                    </p>
+                    <p className="text-xs text-zinc-400">
+                      {label(trade.coin)} PERP
+                    </p>
+                  </div>
+
+                  <div className="text-right md:text-left">
+                    <p className="text-zinc-500 text-xs">
+                      Net P/L
+                    </p>
+                    <p className={`text-sm font-bold ${
+                      pnl === null || !closed
+                        ? "text-zinc-500"
+                        : pnl >= 0
+                          ? "text-green-400"
+                          : "text-red-400"
+                    }`}>
+                      {closed ? money(pnl) : "—"}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-zinc-500 text-xs">Entry</p>
+                    <p className="text-sm font-bold text-white">
+                      {money(trade.entryPrice)}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-zinc-500 text-xs">Exit</p>
+                    <p className="text-sm font-bold text-white">
+                      {money(trade.exitPrice)}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-zinc-500 text-xs">
+                      {closed ? "Close leverage" : "Leverage"}
+                    </p>
+                    <p className="text-sm font-bold text-white">
+                      {leverage(trade.leverage)}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-zinc-500 text-xs">
+                      Contracts
+                    </p>
+                    <p className="text-sm font-bold text-white">
+                      {contracts !== null &&
+                        Number.isInteger(contracts) &&
+                        contracts > 0
+                        ? contracts
+                        : "—"}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-zinc-500 text-xs">
+                      Status
+                    </p>
+                    <p className={`text-xs font-bold ${
+                      trade.status === "LIQUIDATED" ||
+                      trade.closedReason === "LIQUIDATION"
+                        ? "text-red-400"
+                        : closed
+                          ? "text-cyan-400"
+                          : "text-zinc-400"
+                    }`}>
+                      {tradeStatus(trade)}
+                    </p>
+                  </div>
+
+                  <div className="xl:text-right">
+                    <p className="text-zinc-500 text-xs">Time</p>
+                    <p className="text-xs font-bold text-white">
+                      {label(trade.time)}
+                    </p>
+                  </div>
+                </div>
+
+                <details className="mt-2">
+                  <summary className="cursor-pointer select-none text-xs font-medium text-cyan-400 hover:text-cyan-300">
+                    Details
+                  </summary>
+
+                  <div className="mt-2 grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-6 text-xs text-zinc-400">
+                    <p>Entry notional: {money(trade.positionSize)}</p>
+
+                    <p>Margin: {money(trade.margin)}</p>
+
+                    <p>Gross P/L: {money(trade.grossPnl)}</p>
+
+                    <p>Entry fee: {money(trade.entryFee)}</p>
+
+                    <p>Exit fee: {money(trade.exitFee)}</p>
+
+                    <p>Total fees: {money(trade.totalFees)}</p>
+
+                    <p>
+                      Contract size: {numeric(trade.contractSize) ?? "—"}
+                      {" "}{label(trade.coin)}
+                    </p>
+
+                    <p>
+                      TP: {money(trade.takeProfit)}
+                    </p>
+
+                    <p>
+                      SL: {money(trade.stopLoss)}
+                    </p>
+
+                    <p>
+                      Management: {label(
+                        trade.management?.managementQuality
+                      )}
+                    </p>
+
+                    <p>
+                      Exit efficiency: {efficiency !== null
+                        ? `${efficiency.toFixed(0)}%`
+                        : "—"}
+                    </p>
+
+                    <p>
+                      Exit quality: {label(
+                        trade.exit?.exitQuality
+                      )}
+                    </p>
+                  </div>
+                </details>
+              </div>
+            );
+          })
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4 max-h-[460px] xl:max-h-[520px] overflow-y-scroll scrollbar-hide pr-2">
 
@@ -272,7 +683,7 @@ export default function PortfolioHistory({
               key={index}
               className="bg-[#0f172a] border border-cyan-500/30 rounded-xl p-3 hover:border-cyan-500/40 transition-all duration-300"
             >
-              <div className="grid grid-cols-2 gap-x-4 gap-y-3 items-start md:grid-cols-4 xl:grid-cols-8 xl:gap-3 xl:items-center">
+              <div className="grid grid-cols-3 gap-x-2 gap-y-2 items-start break-words [&>div]:min-w-0 md:grid-cols-4 xl:grid-cols-7 xl:gap-3 xl:items-center">
 
                 <div>
                   <p
@@ -294,7 +705,7 @@ export default function PortfolioHistory({
                   <p className="text-zinc-500 text-xs">Amount</p>
 
                   <p className="text-sm font-bold text-white">
-                    ${trade.amount.toFixed(2)}
+                    {formatPortfolioMoney(trade.amount)}
                   </p>
                 </div>
 
@@ -302,17 +713,11 @@ export default function PortfolioHistory({
                   <p className="text-zinc-500 text-xs">Price</p>
 
                   <p className="text-sm font-bold text-white">
-                    ${trade.price.toFixed(2)}
+                    {formatPortfolioPrice(trade.price)}
                   </p>
                 </div>
 
-                <div>
-                  <p className="text-zinc-500 text-xs">Value</p>
 
-                  <p className="text-sm font-bold text-cyan-400">
-                    ${trade.amount.toFixed(2)}
-                  </p>
-                </div>
 
                 <div>
                   <p className="text-zinc-500 text-xs">P/L</p>
@@ -331,15 +736,15 @@ export default function PortfolioHistory({
                             : "text-red-400"
                         }`}
                       >
-                        ${Number((trade as any).pnl).toFixed(2)}
+                        {formatPortfolioMoney((trade as any).pnl)}
                       </p>
 
                       <p className="mt-1 text-xs text-zinc-500">
-                        Gross: ${Number((trade as any).grossPnl || 0).toFixed(2)}
+                        Gross: {formatPortfolioMoney((trade as any).grossPnl)}
                       </p>
 
                       <p className="text-xs text-zinc-500">
-                        Fees: ${Number((trade as any).totalFees || 0).toFixed(2)}
+                        Fees: {formatPortfolioMoney((trade as any).totalFees, 6)}
                       </p>
                     </>
                   ) : (

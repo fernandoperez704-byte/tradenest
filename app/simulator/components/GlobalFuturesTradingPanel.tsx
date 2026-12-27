@@ -15,6 +15,14 @@ import {
   type GlobalFuturesSide,
 } from "@/lib/market/globalFuturesOrderEconomics";
 
+import type {
+  GlobalFuturesMarketRequest,
+} from "@/lib/market/globalFuturesExecution";
+
+type ExecutionResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
 import type { GlobalFuturesMarketQuote } from "../hooks/useGlobalFuturesMarket";
 import type { GlobalFuturesLiveStatus } from "../hooks/useGlobalFuturesLiveCandles";
 
@@ -24,6 +32,13 @@ type Props = {
   balance: number;
   existingQuantity: number;
   existingMargin: number;
+
+  message: string;
+  setMessage: (message: string) => void;
+  onOpenMarketOrder: (
+    request: GlobalFuturesMarketRequest
+  ) => ExecutionResult;
+
   nowMs: number;
   marketError: string | null;
   liveStatus: GlobalFuturesLiveStatus;
@@ -63,6 +78,7 @@ function Row({
 
 export default function GlobalFuturesTradingPanel({
   symbol, market, balance, existingQuantity, existingMargin,
+  onOpenMarketOrder, message, setMessage,
   nowMs, marketError, liveStatus, setMobileView, onResetAccount,
 }: Props) {
   const [side, setSide] = useState<GlobalFuturesSide>("LONG");
@@ -105,7 +121,7 @@ export default function GlobalFuturesTradingPanel({
   const [takeProfit, setTakeProfit] = useState("");
   const [stopLoss, setStopLoss] = useState("");
   const [maxSelected, setMaxSelected] = useState(false);
-  const [message, setMessage] = useState("");
+
 
   const contract = market?.contractSymbol ??
     getGlobalFuturesProductId(symbol)?.split("_")[0] ?? symbol;
@@ -140,6 +156,95 @@ export default function GlobalFuturesTradingPanel({
         ...draft, orderType: "MARKET", limitPrice: "",
       })
     : null;
+
+  const midpoint =
+    typeof market?.bid === "number" &&
+    typeof market?.ask === "number" &&
+    market.bid > 0 &&
+    market.ask >= market.bid
+      ? (market.bid + market.ask) / 2
+      : null;
+
+  function getMidLimitPrice(): number | null {
+    if (!market || !draft || !quoteCheck?.ok || midpoint === null) {
+      return null;
+    }
+
+    let tick = market.tickSize ?? 0;
+    let threshold = -Infinity;
+
+    for (const item of market.tickSizeSteps ?? []) {
+      if (!item || typeof item !== "object") continue;
+
+      const step = item as Record<string, unknown>;
+
+      if (
+        typeof step.above_price === "number" &&
+        typeof step.tick_size === "number" &&
+        Number.isFinite(step.above_price) &&
+        Number.isFinite(step.tick_size) &&
+        step.tick_size > 0 &&
+        midpoint >= step.above_price &&
+        step.above_price >= threshold
+      ) {
+        threshold = step.above_price;
+        tick = step.tick_size;
+      }
+    }
+
+    if (!Number.isFinite(tick) || tick <= 0) {
+      return null;
+    }
+
+    const rounded = Number(
+      (Math.round(midpoint / tick) * tick).toPrecision(15)
+    );
+
+    const candidates = [rounded, market.bid, market.ask]
+      .filter((value): value is number =>
+        typeof value === "number" &&
+        Number.isFinite(value) &&
+        value > 0
+      )
+      .sort(
+        (a, b) => Math.abs(a - midpoint) - Math.abs(b - midpoint)
+      );
+
+    return candidates.find(value =>
+      getGlobalFuturesOrderPrice({
+        ...draft,
+        orderType: "LIMIT",
+        limitPrice: value,
+      }).ok
+    ) ?? null;
+  }
+
+  const midLimitPrice = getMidLimitPrice();
+
+  function selectLimitShortcut(value: number | null | undefined) {
+    if (
+      orderType !== "LIMIT" ||
+      !draft ||
+      !quoteCheck?.ok ||
+      typeof value !== "number"
+    ) {
+      return;
+    }
+
+    const result = getGlobalFuturesOrderPrice({
+      ...draft,
+      orderType: "LIMIT",
+      limitPrice: value,
+    });
+
+    if (!result.ok) {
+      setMessage(result.error);
+      return;
+    }
+
+    setLimitPrice(String(value));
+    setMessage("");
+  }
 
   const maxPreview = maxSelected && draft
     ? getGlobalFuturesMaxOrder(draft)
@@ -343,7 +448,9 @@ export default function GlobalFuturesTradingPanel({
                 }}
                 className={`px-2.5 py-2 text-xs font-bold ${
                   orderType === value
-                    ? "bg-cyan-500/10 text-cyan-400"
+                    ? value === "LIMIT"
+                      ? "bg-orange-500/10 text-orange-400"
+                      : "bg-cyan-500/10 text-cyan-400"
                     : "bg-[#0f172a] text-zinc-400"
                 }`}
               >
@@ -387,10 +494,37 @@ export default function GlobalFuturesTradingPanel({
         </button>
       </div>
 
-      <div className="mt-3 grid grid-cols-3 gap-2">
+      {orderType === "LIMIT" && (
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {[
+            { label: "BID", value: market?.bid },
+            { label: "MID", value: midLimitPrice },
+            { label: "ASK", value: market?.ask },
+          ].map(shortcut => (
+            <button
+              key={shortcut.label}
+              type="button"
+              disabled={!quoteCheck?.ok || shortcut.value == null}
+              onClick={() => selectLimitShortcut(shortcut.value)}
+              className="rounded-lg border border-zinc-700 bg-[#0f172a] py-2 text-xs font-black text-cyan-400 transition-all hover:border-cyan-500 disabled:opacity-40"
+            >
+              {shortcut.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="mt-2 grid grid-cols-3 gap-2">
         {[
           { label: "Best Bid", value: market?.bid, color: "text-green-400", shortcut: true },
-          { label: "Mark", value: market?.markPrice, color: "text-white", shortcut: false },
+          {
+            label: orderType === "LIMIT" ? "Mid" : "Mark",
+            value: orderType === "LIMIT"
+              ? midLimitPrice
+              : market?.markPrice,
+            color: "text-white",
+            shortcut: orderType === "LIMIT",
+          },
           { label: "Best Ask", value: market?.ask, color: "text-red-400", shortcut: true },
         ].map(quote => (
           <button
@@ -401,7 +535,7 @@ export default function GlobalFuturesTradingPanel({
               !quoteCheck?.ok ||
               quote.value == null
             }
-            onClick={() => setLimitPrice(String(quote.value))}
+            onClick={() => selectLimitShortcut(quote.value)}
             className="min-w-0 rounded-lg border border-zinc-700 bg-[#0f172a] px-1 py-2 text-center"
           >
             <p className="text-[10px] text-zinc-400">
@@ -414,21 +548,55 @@ export default function GlobalFuturesTradingPanel({
         ))}
       </div>
 
-      {(marketError || message || (preview && !preview.ok && preview.error)) && (
-        <p className="mt-2 text-xs text-amber-400">
-          {marketError || message || (preview && !preview.ok ? preview.error : "")}
-        </p>
-      )}
+
 
       <button
-        disabled
-        className={`mt-3 w-full cursor-not-allowed rounded-xl py-3 text-sm font-black opacity-50 ${
+        disabled={
+          process.env.NODE_ENV !== "development" ||
+          !facts
+        }
+        onClick={() => {
+          if (!facts) return;
+
+          const result = onOpenMarketOrder({
+            symbol,
+            side,
+            leverage: selectedLeverage,
+            marginBudget: amount === "" ? "" : Number(amount),
+            useMax: maxSelected,
+            limitPrice: orderType === "LIMIT"
+              ? Number(limitPrice)
+              : undefined,
+            takeProfit: takeProfit === "" ? null : Number(takeProfit),
+            stopLoss: stopLoss === "" ? null : Number(stopLoss),
+          });
+
+          if (!result.ok) {
+            setMessage(result.error);
+            return;
+          }
+
+          setAmount("");
+          setMaxSelected(false);
+          setTakeProfit("");
+          setStopLoss("");
+          setLimitPrice("");
+
+          setMessage(
+            orderType === "LIMIT"
+              ? `${symbol} ${side} limit order submitted.`
+              : `${symbol} ${side} position opened.`
+          );
+        }}
+        className={`mt-3 w-full rounded-xl py-3 text-sm font-black disabled:cursor-not-allowed disabled:opacity-50 ${
           side === "LONG"
             ? "bg-green-600 text-black"
             : "bg-red-600 text-white"
         }`}
       >
-        Open {side === "LONG" ? "Long" : "Short"}
+        {orderType === "LIMIT" ? "Place" : "Open"}{" "}
+        {side === "LONG" ? "Long" : "Short"}
+        {orderType === "LIMIT" ? " Limit" : ""}
       </button>
 
       <div className="mt-3 grid grid-cols-2 gap-2">
@@ -441,7 +609,7 @@ export default function GlobalFuturesTradingPanel({
               value={target.value}
               inputMode="decimal"
               placeholder={target.label}
-              onChange={event => target.change(event.target.value)}
+              onChange={event => { target.change(event.target.value); setMessage(""); }}
               className={field}
             />
 
@@ -527,6 +695,20 @@ export default function GlobalFuturesTradingPanel({
             />
 
             <Row
+              label="Initial margin rate"
+              value={facts
+                ? `${format(facts.initialMarginRate * 100, 4)}%`
+                : "—"}
+            />
+
+            <Row
+              label="Maintenance rate"
+              value={facts
+                ? `${format(facts.maintenanceMarginRate * 100, 4)}%`
+                : "—"}
+            />
+
+            <Row
               label="Fee type"
               value={facts
                 ? `${facts.liquidityRole} (${format(facts.entryFeeRate * 100, 4)}%)`
@@ -554,8 +736,14 @@ export default function GlobalFuturesTradingPanel({
         </button>
       </div>
 
+      {(marketError || message || (preview && !preview.ok && preview.error)) && (
+        <p className="mt-3 text-center text-xs text-amber-400">
+          {marketError || message || (preview && !preview.ok ? preview.error : "")}
+        </p>
+      )}
+
       <p className="mt-2 text-center text-[10px] text-zinc-500">
-        Preview only. Isolated estimates exclude future funding and liquidation commissions.
+        Local practice execution. Pending orders recheck available cash at fill. Funding and liquidation commissions are excluded.
       </p>
     </div>
   );

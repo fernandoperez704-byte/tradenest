@@ -17,12 +17,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  if (process.env.NODE_ENV !== "development") {
-    return NextResponse.json(
-      { error: "Global Futures data is not enabled." },
-      { status: 503 }
-    );
-  }
+
 
   try {
     const { searchParams } = new URL(request.url);

@@ -1,12 +1,25 @@
 "use client";
 
+import {
+  formatPortfolioMoney,
+  formatPortfolioPrice,
+  formatPortfolioQuantity,
+} from "../data/portfolioDisplay";
+
 import type { AssetSymbol } from "../types/simulator";
 import type { StockSymbol } from "../data/stockWatchlist";
 
 type PortfolioPositionsProps = {
-  marketMode: "SPOT" | "FUTURES" | "COINBASE_FUTURES" | "STOCKS";
+  marketMode: "SPOT" | "FUTURES" | "COINBASE_FUTURES" | "STOCKS" | "GLOBAL_FUTURES";
   positions: any;
   futuresPositions: any[];
+  globalFuturesQuotes?: Partial<Record<string, {
+    markPrice: number | null;
+    tickSize?: number | null;
+  }>>;
+  onCloseGlobalFuturesPosition?: (
+    positionId: string
+  ) => { ok: true } | { ok: false; error: string };
   futuresPositionManagement: any;
   prices: any;
   averagePrices: any;
@@ -24,6 +37,8 @@ export default function PortfolioPositions({
   marketMode,
   positions,
   futuresPositions,
+  globalFuturesQuotes,
+  onCloseGlobalFuturesPosition,
   futuresPositionManagement,
   prices,
   averagePrices,
@@ -36,6 +51,199 @@ closeSpotPosition,
 closeFuturesPosition,
 setMessage,
 }: PortfolioPositionsProps) {
+  if (marketMode === "GLOBAL_FUTURES") {
+    const format = (value: unknown, decimals = 12) =>
+      typeof value === "number" && Number.isFinite(value)
+        ? value.toLocaleString(undefined, {
+            maximumFractionDigits: decimals,
+          })
+        : "—";
+
+
+
+    return (
+      <div className="space-y-2 max-h-[460px] xl:max-h-[520px] overflow-y-auto scrollbar-hide">
+        {futuresPositions.length === 0 ? (
+          <div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-3 text-center">
+            <p className="font-bold text-zinc-300">No Futures Positions</p>
+          </div>
+        ) : futuresPositions.map(position => {
+          const quote = globalFuturesQuotes?.[position.symbol];
+          const current = quote?.markPrice;
+
+          const price = (value: unknown) => {
+            if (
+              typeof value !== "number" ||
+              !Number.isFinite(value)
+            ) {
+              return "—";
+            }
+
+            const tickSize = quote?.tickSize;
+
+            const decimals =
+              typeof tickSize === "number" &&
+              Number.isFinite(tickSize) &&
+              tickSize > 0
+                ? Math.max(
+                    2,
+                    tickSize.toFixed(12)
+                      .replace(/0+$/, "")
+                      .split(".")[1]?.length ?? 0
+                  )
+                : value > 0 && value < 1
+                  ? Math.min(
+                      12,
+                      Math.max(2, 3 - Math.floor(Math.log10(value)))
+                    )
+                  : 2;
+
+            return `$${format(value, decimals)}`;
+          };
+
+          const pnl =
+            typeof current === "number" && current > 0
+              ? (current - position.entryPrice) *
+                position.quantity *
+                (position.side === "LONG" ? 1 : -1)
+              : null;
+
+          const marginEquity =
+            pnl === null
+              ? null
+              : position.margin + pnl - (position.fundingPaid ?? 0);
+
+          const maintenanceRequired =
+            typeof current === "number" && current > 0
+              ? current *
+                position.quantity *
+                position.maintenanceMarginRate
+              : null;
+
+          return (
+            <div
+              key={position.id}
+              className="rounded-xl border border-cyan-500/30 bg-[#0f172a] p-3"
+            >
+              <div className="grid grid-cols-3 items-start gap-x-2 gap-y-2 break-words [&>div]:min-w-0 xl:flex xl:items-center xl:justify-between xl:gap-x-3">
+                <div>
+                  <p className="font-bold text-cyan-400">
+                    {position.symbol}
+                    <span className="ml-1 text-[10px] text-zinc-500">PERP</span>
+                  </p>
+                  <p className={`text-xs font-bold ${
+                    position.side === "LONG"
+                      ? "text-green-400"
+                      : "text-red-400"
+                  }`}>
+                    {position.side}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-xs text-zinc-500">Quantity</p>
+                  <p className="text-sm font-bold text-white">
+                    {format(position.quantity)}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-xs text-zinc-500">Entry</p>
+                  <p className="text-sm font-bold text-white">
+                    {price(position.entryPrice)}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-xs text-zinc-500">Mark</p>
+                  <p className="text-sm font-bold text-white">
+                    {price(current)}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-xs text-zinc-500">Margin / Lev.</p>
+                  <p className="text-sm font-bold text-white">
+                    {formatPortfolioMoney(position.margin)}
+                    {" · "}
+                    {format(position.leverage, 2)}x
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-xs text-zinc-500">Liq. (est.)</p>
+                  <p className="text-sm font-bold text-red-400">
+                    {price(position.liquidationPrice)}
+                  </p>
+                </div>
+
+                <details className="text-xs">
+                  <summary className="cursor-pointer font-bold text-zinc-400">
+                    Risk Details
+                  </summary>
+                  <div className="mt-1 space-y-1">
+                    <p className="text-green-400">
+                      TP: {price(position.takeProfit)}
+                    </p>
+                    <p className="text-red-400">
+                      SL: {price(position.stopLoss)}
+                    </p>
+                    <p className="text-zinc-400">
+                      Notional: {formatPortfolioMoney(position.positionSize)}
+                    </p>
+
+                    <p className="text-zinc-400">
+                      Margin equity:{" "}
+                      {marginEquity === null
+                        ? "—"
+                        : `$${format(marginEquity, 2)}`}
+                    </p>
+
+                    <p className="text-zinc-400">
+                      Maintenance:{" "}
+                      {maintenanceRequired === null
+                        ? "—"
+                        : `$${format(maintenanceRequired, 2)}`}
+                    </p>
+                  </div>
+                </details>
+
+                <div>
+                  <p className="text-xs text-zinc-500">Open P/L</p>
+                  <p className={`text-sm font-bold ${
+                    pnl === null
+                      ? "text-zinc-500"
+                      : pnl >= 0
+                        ? "text-green-400"
+                        : "text-red-400"
+                  }`}>
+                    {formatPortfolioMoney(pnl)}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const result =
+                      onCloseGlobalFuturesPosition?.(position.id);
+
+                    if (result) {
+                      setMessage(
+                        result.ok ? "Position closed." : result.error
+                      );
+                    }
+                  }}
+                  className="col-span-1 min-h-[34px] w-full max-w-[100px] self-end justify-self-end rounded-lg bg-red-500 px-3 py-1.5 text-xs font-bold text-white xl:w-auto"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4 max-h-[460px] xl:max-h-[520px] overflow-y-scroll scrollbar-hide pr-2">
@@ -43,16 +251,24 @@ setMessage,
       {(marketMode === "FUTURES" || marketMode === "COINBASE_FUTURES") &&
         futuresPositions.map((position, index) => (
           <div
-            key={index}
-            className="bg-[#0f172a] border border-cyan-500/30 rounded-xl p-3 mb-3"
+            key={marketMode === "COINBASE_FUTURES"
+              ? position.id ?? index
+              : index}
+            className={`bg-[#0f172a] border border-cyan-500/30 rounded-xl p-3 mb-3 ${
+              marketMode === "COINBASE_FUTURES"
+                ? "max-md:p-2.5 max-md:mb-2"
+                : ""
+            }`}
           >
             <div className={
   marketMode === "COINBASE_FUTURES"
-    ? "grid grid-cols-2 md:grid-cols-5 xl:flex xl:justify-between xl:gap-4 xl:items-center"
+    ? "grid grid-cols-3 gap-x-2 gap-y-2 md:grid-cols-5 md:gap-0 xl:flex xl:justify-between xl:gap-4 xl:items-center"
     : "grid grid-cols-2 md:grid-cols-5 xl:grid-cols-10 gap-3 items-center"
 }>
 
-<div>
+<div className={marketMode === "COINBASE_FUTURES"
+  ? "max-md:order-1 max-md:col-span-2 max-md:flex max-md:items-center max-md:gap-2"
+  : ""}>
 <p className="flex items-baseline whitespace-nowrap text-cyan-400 text-lg font-bold">
     {position.coin}
     {marketMode === "COINBASE_FUTURES" && (
@@ -72,18 +288,18 @@ setMessage,
 </div>
 
 {marketMode === "COINBASE_FUTURES" && (
-  <div>
+  <div className="max-md:order-6">
     <p className="text-gray-400 text-xs">Contracts</p>
     <p className="text-sm font-bold text-cyan-400">
       {position.contracts ?? "—"}
     </p>
-    <p className="text-xs text-zinc-500">
+    <p className="hidden md:block text-xs text-zinc-500">
       {position.contractSize ?? "—"} {position.coin} each
     </p>
   </div>
 )}
 
-              <div>
+              <div className={marketMode === "COINBASE_FUTURES" ? "max-md:order-3" : ""}>
                 <p className="text-gray-400 text-xs">Entry</p>
 
                 <p className="text-sm font-bold text-white">
@@ -91,7 +307,7 @@ setMessage,
                 </p>
               </div>
 
-              <div>
+              <div className={marketMode === "COINBASE_FUTURES" ? "max-md:order-4" : ""}>
                 <p className="text-gray-400 text-xs">Current</p>
 
                 <p className="text-sm font-bold text-white">
@@ -101,7 +317,9 @@ setMessage,
                 </p>
               </div>
 
-<div>
+<div className={marketMode === "COINBASE_FUTURES"
+  ? "max-md:hidden"
+  : ""}>
   <p className="text-gray-400 text-xs">
     {marketMode === "COINBASE_FUTURES" ? "Notional" : "Position Size"}
   </p>
@@ -115,17 +333,25 @@ setMessage,
   </p>
 </div>
 
-              <div>
+              <div className={marketMode === "COINBASE_FUTURES"
+  ? "max-md:order-5"
+  : ""}>
                 <p className="text-gray-400 text-xs">
                   Leverage
                 </p>
 
                 <p className="text-sm font-bold text-white">
-                  {position.leverage}x
+                  {marketMode === "COINBASE_FUTURES"
+  ? Number.isFinite(position.leverage)
+    ? `${Number(position.leverage.toFixed(2))}x`
+    : "—"
+  : `${position.leverage}x`}
                 </p>
               </div>
 
-              <div>
+              <div className={marketMode === "COINBASE_FUTURES"
+  ? "max-md:order-7 max-md:col-span-2"
+  : ""}>
                 <p className="text-gray-400 text-xs">
                   Liquidation
                 </p>
@@ -137,7 +363,7 @@ setMessage,
                 </p>
               </div>
 
-<div className={marketMode === "COINBASE_FUTURES" ? "xl:min-w-[120px]" : ""}>
+<div className={marketMode === "COINBASE_FUTURES" ? "max-md:hidden xl:min-w-[120px]" : ""}>
   <p className="text-gray-400 text-xs font-bold uppercase">
     Risk
   </p>
@@ -197,7 +423,9 @@ setMessage,
                   );
                 })()}
               </div>
-                            <div>
+                            <div className={marketMode === "COINBASE_FUTURES"
+  ? "max-md:order-2 max-md:text-right"
+  : ""}>
                 <p className="text-gray-400 text-xs font-bold uppercase">
                   Open P/L
                 </p>
@@ -235,8 +463,12 @@ setMessage,
                 })()}
               </div>
 
-<div>
-  <p className="text-gray-400 text-xs font-bold uppercase">
+<div className={marketMode === "COINBASE_FUTURES"
+  ? "max-md:order-8 max-md:col-span-2 max-md:border-t max-md:border-zinc-700/50 max-md:pt-1.5"
+  : ""}>
+  <p className={`text-gray-400 text-xs font-bold uppercase ${
+    marketMode === "COINBASE_FUTURES" ? "max-md:hidden" : ""
+  }`}>
     {marketMode === "COINBASE_FUTURES" ? "Margin Status" : "Margin"}
   </p>
 
@@ -316,26 +548,11 @@ setMessage,
       <p className="font-bold text-white">
         Allocated: {money(allocated)}
       </p>
-      <p className="text-zinc-300">
-        Required: {money(required)}
-      </p>
-      <p className={
-        hasShortfall
-          ? "font-bold text-orange-400"
-          : "text-zinc-400"
-      }>
-        Shortfall: {money(shortfall)}
-      </p>
-      <p className="text-zinc-300">
-        Coverage: {coverage !== null
-          ? `${coverage.toFixed(0)}%`
-          : "—"}
-      </p>
-      <p className="text-zinc-300">
-        Health (est.): {healthFresh
-          ? `${management.marginHealth.toFixed(0)}%`
-          : "—"}
-      </p>
+      {hasShortfall && (
+        <p className="font-bold text-orange-400">
+          Shortfall: {money(shortfall)}
+        </p>
+      )}
       <p className={`pt-1 font-black ${
         status === "LIQUIDATION DANGER"
           ? "text-red-400"
@@ -349,6 +566,60 @@ setMessage,
       }`}>
         {status}
       </p>
+
+      <details className="pt-0.5">
+        <summary className="cursor-pointer select-none font-medium text-cyan-400 hover:text-cyan-300">
+          Details
+        </summary>
+
+        <div className="mt-1 space-y-0.5 text-zinc-300">
+
+          <div className="md:hidden space-y-0.5">
+            <p>
+              Notional: {money(
+                Number.isFinite(position.positionSize)
+                  ? position.positionSize
+                  : null
+              )}
+            </p>
+            <p>
+              Contract size: {position.contractSize ?? "—"} {position.coin}
+            </p>
+            <p className="text-green-400">
+              TP: {typeof position.takeProfit === "number"
+                ? money(position.takeProfit)
+                : "Not set"}
+            </p>
+            <p className="text-red-400">
+              SL: {typeof position.stopLoss === "number"
+                ? money(position.stopLoss)
+                : "Not set"}
+            </p>
+          </div>
+
+          <p>
+            Required: {money(required)}
+          </p>
+
+          {!hasShortfall && (
+            <p>
+              Shortfall: {money(shortfall)}
+            </p>
+          )}
+
+          <p>
+            Coverage: {coverage !== null
+              ? `${coverage.toFixed(0)}%`
+              : "—"}
+          </p>
+
+          <p>
+            Health (est.): {healthFresh
+              ? `${management.marginHealth.toFixed(0)}%`
+              : "—"}
+          </p>
+        </div>
+      </details>
     </div>
   );
 })() : (
@@ -388,7 +659,11 @@ setMessage,
 )}
 </div>
 
-              <div className="col-span-full mt-2 flex shrink-0 justify-end xl:col-span-1 xl:mt-0">
+              <div className={`col-span-full mt-2 flex shrink-0 justify-end xl:col-span-1 xl:mt-0 ${
+  marketMode === "COINBASE_FUTURES"
+    ? "max-md:order-9 max-md:col-span-1 max-md:mt-0 max-md:self-center"
+    : ""
+}`}>
                 <button
                   onClick={() => {
                     const current =
@@ -470,7 +745,7 @@ const pnl =
                 key={coin}
                 className="bg-[#0f172a] border border-cyan-500/30 rounded-xl p-3 hover:border-cyan-500/40 transition-all duration-300"
               >
-                <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3 items-center">
+                <div className="grid grid-cols-3 break-words [&>div]:min-w-0 md:grid-cols-4 xl:grid-cols-8 gap-2 xl:gap-3 items-center">
 
                                   <div>
                     <p className="text-cyan-400 text-lg font-bold">
@@ -486,7 +761,7 @@ const pnl =
                     <p className="text-gray-400 text-xs">Quantity</p>
 
                     <p className="text-sm font-bold text-white">
-                      {Number(qty).toFixed(6)}
+                      {formatPortfolioQuantity(Number(qty))}
                     </p>
                   </div>
 
@@ -494,7 +769,7 @@ const pnl =
                     <p className="text-gray-400 text-xs">Market Price</p>
 
                     <p className="text-sm font-bold text-white">
-                      ${currentPrice.toLocaleString()}
+                      {formatPortfolioPrice(currentPrice)}
                     </p>
                   </div>
 
@@ -502,7 +777,7 @@ const pnl =
                     <p className="text-gray-400 text-xs">Market Value</p>
 
                     <p className="text-sm font-bold text-white">
-                      ${marketValue.toFixed(2)}
+                      {formatPortfolioMoney(marketValue)}
                     </p>
                   </div>
 
@@ -510,7 +785,7 @@ const pnl =
                     <p className="text-gray-400 text-xs">Avg Cost</p>
 
                     <p className="text-sm font-bold text-white">
-                      ${avgPrice.toFixed(2)}
+                      {formatPortfolioPrice(avgPrice)}
                     </p>
                   </div>
 
@@ -526,7 +801,7 @@ const pnl =
                           : "text-red-400"
                       }`}
                     >
-                      ${pnl.toFixed(2)}
+                      {formatPortfolioMoney(pnl)}
                     </p>
                   </div>
 
@@ -546,14 +821,14 @@ const pnl =
                           <p className="text-sm font-bold text-green-400">
                             TP:{" "}
                             {risk?.takeProfit != null
-                              ? `$${risk.takeProfit.toFixed(2)}`
+                              ? formatPortfolioPrice(risk.takeProfit)
                               : "Not set"}
                           </p>
 
                           <p className="mt-1 text-sm font-bold text-red-400">
                             SL:{" "}
                             {risk?.stopLoss != null
-                              ? `$${risk.stopLoss.toFixed(2)}`
+                              ? formatPortfolioPrice(risk.stopLoss)
                               : "Not set"}
                           </p>
                         </>
@@ -561,7 +836,7 @@ const pnl =
                     })()}
                   </div>
 
-                  <div className="col-span-full mt-2 flex justify-end xl:col-span-1 xl:mt-0">
+                  <div className="col-span-2 flex self-end justify-end xl:col-span-1 xl:self-auto">
                     <button
                       onClick={() => {
                         if (!currentPrice) return;
@@ -573,7 +848,7 @@ const pnl =
                           reason: "MANUAL",
                         });
                       }}
-                      className="h-[34px] w-full rounded-lg bg-red-500 px-3 text-xs font-bold text-white transition-all hover:bg-red-400 xl:h-auto xl:w-auto xl:py-1.5"
+                      className="h-[34px] w-full max-w-[100px] rounded-lg bg-red-500 px-3 text-xs font-bold text-white transition-all hover:bg-red-400 xl:h-auto xl:w-auto xl:py-1.5"
                     >
                       Close
                     </button>

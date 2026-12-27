@@ -40,6 +40,7 @@ searchTerm: string;
 setSearchTerm: (value: string) => void;
 
 marketMode: "SPOT" | "FUTURES" | "COINBASE_FUTURES" | "STOCKS" | "GLOBAL_FUTURES";
+  hasLegacyOffshoreExposure: boolean;
 setMarketMode: (
   mode: "SPOT" | "FUTURES" | "COINBASE_FUTURES" | "STOCKS" | "GLOBAL_FUTURES"
 ) => void;
@@ -76,6 +77,7 @@ export default function WatchlistPanel({
 searchTerm,
 setSearchTerm,
 marketMode,
+  hasLegacyOffshoreExposure,
 setMarketMode,
 showMarketMenu,
 setShowMarketMenu,
@@ -148,7 +150,8 @@ className={marketButtonClass("SPOT")}
   Crypto Spot
       </button>
 
-      <button
+      {(hasLegacyOffshoreExposure) && (
+  <button
         onClick={() => {
           setMarketMode("FUTURES");
           
@@ -160,9 +163,9 @@ className={marketButtonClass("FUTURES")}
 >
   Offshore Futures
       </button>
+)}
 
-      {process.env.NODE_ENV === "development" && (
-        <button
+      <button
           onClick={() => {
             setMarketMode("GLOBAL_FUTURES");
             setSelectedCoin("BTC");
@@ -173,7 +176,6 @@ className={marketButtonClass("FUTURES")}
         >
           Global Futures
         </button>
-      )}
 
 <button
   onClick={() => {
