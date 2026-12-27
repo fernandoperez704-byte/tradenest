@@ -158,7 +158,6 @@ export function useGlobalFuturesLiveCandles({
   useEffect(() => {
     if (
       !enabled ||
-      process.env.NODE_ENV !== "development" ||
       !seed ||
       seed.symbol !== symbol ||
       seed.timeframe !== timeframe

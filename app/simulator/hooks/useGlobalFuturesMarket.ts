@@ -132,7 +132,7 @@ export function useGlobalFuturesMarket(enabled: boolean) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!enabled || process.env.NODE_ENV !== "development") {
+    if (!enabled) {
       setSnapshot(null);
       setError(null);
       return;
