@@ -623,6 +623,12 @@ export default function HomePage() {
               News
             </Link>
           </p>
+
+          <p>
+            <Link href="/community" className="hover:text-cyan-300">
+              Community
+            </Link>
+          </p>
         </div>
       </div>
 

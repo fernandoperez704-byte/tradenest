@@ -20,12 +20,12 @@ export const metadata: Metadata = {
   applicationName: "TradeNestX",
 
   title: {
-    default: "TradeNestX | Learn Trading with Crypto, Stocks & AI",
+    default: "TradeNestX | Trading Education, Simulation & AI Coaching",
     template: "%s | TradeNestX",
   },
 
   description:
-    "Learn trading through structured education, risk-free crypto and stock simulation, AI-powered Trade Review, Trader Development Reports, market education, and Gaby AI coaching.",
+    "Build your trading knowledge, skills, and discipline with TradeNestX. Explore market education, realistic simulation, performance analysis, and community, guided by Gaby, your integrated AI Trading Coach, designed to deepen your market understanding, improve decision-making, and support your development as an independent trader.",
 
   keywords: [
     "TradeNestX",
@@ -49,16 +49,16 @@ export const metadata: Metadata = {
     type: "website",
     url: "https://www.tradenestxacademy.com",
     siteName: "TradeNestX",
-    title: "TradeNestX | Learn Trading with Crypto, Stocks & AI",
+    title: "TradeNestX | Trading Education, Simulation & AI Coaching",
     description:
-      "Learn trading through structured education, risk-free crypto and stock simulation, AI-powered Trade Review, Trader Development Reports, market education, and Gaby AI coaching.",
+      "Build your trading knowledge, skills, and discipline with TradeNestX. Explore market education, realistic simulation, performance analysis, and community, guided by Gaby, your integrated AI Trading Coach, designed to deepen your market understanding, improve decision-making, and support your development as an independent trader.",
   },
 
   twitter: {
     card: "summary_large_image",
-    title: "TradeNestX | Learn Trading with Crypto, Stocks & AI",
+    title: "TradeNestX | Trading Education, Simulation & AI Coaching",
     description:
-      "Learn trading through structured education, risk-free crypto and stock simulation, AI-powered Trade Review, Trader Development Reports, market education, and Gaby AI coaching.",
+      "Build your trading knowledge, skills, and discipline with TradeNestX. Explore market education, realistic simulation, performance analysis, and community, guided by Gaby, your integrated AI Trading Coach, designed to deepen your market understanding, improve decision-making, and support your development as an independent trader.",
   },
 
   robots: {
