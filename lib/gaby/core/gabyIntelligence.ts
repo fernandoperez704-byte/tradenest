@@ -746,6 +746,9 @@ Chart drawing, Info Panel commands and direct page navigation
 are not connected here.
 
 Use platform knowledge to assist the user.
+There is no active simulator chart on this page.
+When requesting market data, specify the supported market mode,
+asset symbol and timeframe explicitly.
 For account-specific issues, use only verified information.
 When human assistance is necessary, direct the user to
 support@tradenestxacademy.com.

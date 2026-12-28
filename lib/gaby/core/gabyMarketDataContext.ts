@@ -53,6 +53,50 @@ function supportedSymbol(mode: MarketMode, symbol: string) {
   }
 }
 
+function normalizeMarketSymbol(
+  mode: MarketMode,
+  symbol: string
+): string {
+  // Preserve exact supported symbols.
+  if (supportedSymbol(mode, symbol)) {
+    return symbol;
+  }
+
+  // Stock tickers must remain exact.
+  if (mode === "STOCKS") {
+    return symbol;
+  }
+
+  const quoteCurrency =
+    mode === "GLOBAL_FUTURES" ? "USDC" : "USD";
+
+  const suffix = new RegExp(
+    `[-_/:]?${quoteCurrency}$`
+  );
+
+  const baseSymbol = symbol.replace(suffix, "");
+
+  return baseSymbol !== symbol &&
+    supportedSymbol(mode, baseSymbol)
+      ? baseSymbol
+      : symbol;
+}
+
+function resolveMarketWithoutChart(
+  symbol: string
+): MarketMode | null {
+  const candidates: MarketMode[] = ["SPOT", "STOCKS"];
+
+  const matches = candidates.filter(mode =>
+    supportedSymbol(
+      mode,
+      normalizeMarketSymbol(mode, symbol)
+    )
+  );
+
+  return matches.length === 1 ? matches[0] : null;
+}
+
 function unavailable(
   marketMode: unknown,
   symbol: unknown,
@@ -184,15 +228,22 @@ export function createGabyMarketDataLoader(active: {
 
     const results = await Promise.all(
       requests.map(async request => {
-        const mode = request?.marketMode === "CURRENT"
-          ? active.marketMode
-          : request?.marketMode;
-
         const symbolValue = request?.symbol ?? active.symbol;
 
-        const symbol = typeof symbolValue === "string"
-          ? symbolValue.trim().toUpperCase()
-          : "";
+        const requestedSymbol =
+          typeof symbolValue === "string"
+            ? symbolValue.trim().toUpperCase()
+            : "";
+
+        const mode = request?.marketMode === "CURRENT"
+          ? validMarketMode(active.marketMode)
+            ? active.marketMode
+            : resolveMarketWithoutChart(requestedSymbol)
+          : request?.marketMode;
+
+        const symbol = validMarketMode(mode)
+          ? normalizeMarketSymbol(mode, requestedSymbol)
+          : requestedSymbol;
 
         const timeframe = request?.timeframe;
 

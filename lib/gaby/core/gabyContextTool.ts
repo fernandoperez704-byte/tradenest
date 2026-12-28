@@ -53,6 +53,10 @@ export const gabyContextTool: OpenAI.ChatCompletionFunctionTool = {
             properties: {
               marketMode: {
                 type: "string",
+                description:
+                  "CURRENT uses the active chart market when available. " +
+                  "Without an active chart, it resolves an unambiguous supported Spot or Stock asset. " +
+                  "Select an explicit futures market when derivatives are relevant.",
                 enum: [
                   "CURRENT",
                   "SPOT",
@@ -77,7 +81,9 @@ export const gabyContextTool: OpenAI.ChatCompletionFunctionTool = {
               candleCount: {
                 type: ["integer", "null"],
                 description:
-                  "Use null for analysis only. Request 1 to 100 candles when raw candle history is needed.",
+                  "Use null by default. The market intelligence engine already analyzes available candle history and returns structured market direction, structure, momentum, RSI, volume, support, resistance and related analysis. " +
+                  "Raw candles are unnecessary for ordinary market analysis and timeframe comparisons. " +
+                  "Request the smallest necessary number from 1 to 100 only when individual candle values or historical candle details are needed.",
               },
             },
             required: [

@@ -1922,9 +1922,34 @@ export async function POST(req: Request) {
               lesson: getGabyWebsiteLesson(websitePage, body.lesson),
               memoryEnabled,
             },
-            existingMemory
-              ? { LONG_TERM_MEMORY: existingMemory }
-              : undefined,
+            freeSupport
+              ? undefined
+              : {
+                  MARKET_DATA: createGabyMarketDataLoader({
+                    marketMode: null,
+                    symbol: null,
+                  }),
+
+                  DAILY_MARKET_BRIEF:
+                    availableContext.DAILY_MARKET_BRIEF,
+
+                  ...(websitePage === "LEARN" && paidUser
+                    ? {
+                        SAVED_CONVERSATIONS:
+                          availableContext.SAVED_CONVERSATIONS,
+
+                        PERSONALIZED_TRADE_REVIEWS:
+                          availableContext.PERSONALIZED_TRADE_REVIEWS,
+
+                        TRADER_DEVELOPMENT:
+                          availableContext.TRADER_DEVELOPMENT,
+                      }
+                    : {}),
+
+                  ...(existingMemory
+                    ? { LONG_TERM_MEMORY: existingMemory }
+                    : {}),
+                },
             runtimeContext,
             userContext
           )),
