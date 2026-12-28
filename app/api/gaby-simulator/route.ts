@@ -1,4 +1,9 @@
 import { createGabyMarketDataLoader } from "@/lib/gaby/core/gabyMarketDataContext";
+import { buildGabyAccountSnapshot } from "@/lib/gaby/core/gabyAccountContext";
+import {
+  loadGabyWebsiteAccountSnapshot,
+  loadGabyPortfolioValuation,
+} from "@/lib/gaby/core/gabyPortfolioValuationContext";
 import {
   getGabyRequestedAction,
   getGabyDrawingCount,
@@ -1585,6 +1590,23 @@ export async function POST(req: Request) {
       availableContext = {
         ...availableContext,
 
+        PORTFOLIO_VALUATION: deferGabyContext(async () => {
+          const snapshot = buildGabyAccountSnapshot(
+            position.valuationAccountSnapshot
+          );
+
+          return loadGabyPortfolioValuation(
+            snapshot
+              ? {
+                  ...snapshot,
+                  available: true,
+                  source: "ACTIVE_SIMULATOR_SESSION",
+                  savedAt: null,
+                }
+              : null
+          );
+        }),
+
         CURRENT_POSITION: {
           marketMode: market?.marketMode ?? null,
           balance: position.balance ?? null,
@@ -1913,6 +1935,13 @@ export async function POST(req: Request) {
       });
     }
 
+    const getWebsiteAccountSnapshot = deferGabyContext(() =>
+      loadGabyWebsiteAccountSnapshot(
+        userId,
+        body.websiteAccountSnapshot
+      )
+    );
+
     const result = websitePage
       ? {
           ...(await converseWithWebsiteGaby(
@@ -1932,6 +1961,20 @@ export async function POST(req: Request) {
 
                   DAILY_MARKET_BRIEF:
                     availableContext.DAILY_MARKET_BRIEF,
+
+                  ...(paidUser
+                    ? {
+                        CURRENT_POSITION:
+                          getWebsiteAccountSnapshot,
+
+                        PORTFOLIO_VALUATION:
+                          deferGabyContext(async () =>
+                            loadGabyPortfolioValuation(
+                              await getWebsiteAccountSnapshot()
+                            )
+                          ),
+                      }
+                    : {}),
 
                   ...(websitePage === "LEARN" && paidUser
                     ? {

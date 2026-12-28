@@ -1,5 +1,7 @@
 "use client";
 
+import { readGabyAccountSnapshot } from "@/lib/gaby/core/gabyAccountContext";
+
 import { useEffect, useRef, useState } from "react";
 import { useGabyActionFeedback } from "@/lib/gaby/core/useGabyActionFeedback";
 import { useUser } from "@clerk/nextjs";
@@ -289,6 +291,9 @@ useEffect(() => {
         headers: { "Content-Type": "application/json" },
 body: JSON.stringify({
   expectedUserId: user?.id ?? null,
+  websiteAccountSnapshot: isPaid
+    ? readGabyAccountSnapshot(user?.id)
+    : undefined,
   timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   previousActionFeedback: getPreviousFeedback(
     isPaid && conversationHistory.length > 0

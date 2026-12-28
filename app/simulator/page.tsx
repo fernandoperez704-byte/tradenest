@@ -1,5 +1,7 @@
 "use client";
 
+import { buildGabyAccountSnapshot } from "@/lib/gaby/core/gabyAccountContext";
+
 import {
   COINBASE_FUTURES_PRACTICE_FEE_RATE,
   getCoinbaseFuturesEntryEconomics,
@@ -6970,6 +6972,16 @@ setTrades={setTrades}
   experimentPortfolioContext={{
     positions,
     spotPositionFacts,
+
+    valuationAccountSnapshot: buildGabyAccountSnapshot({
+      balance,
+      marginUsed,
+      positions,
+      averagePrices,
+      stockPositions,
+      stockAveragePrices,
+      futuresPositions,
+    }),
 
     globalFuturesMarketFacts:
       marketMode === "GLOBAL_FUTURES" && globalQuote

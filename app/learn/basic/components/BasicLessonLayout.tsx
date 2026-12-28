@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { useGabyActionFeedback } from "@/lib/gaby/core/useGabyActionFeedback";
 import { useUser } from "@clerk/nextjs";
+import { readGabyAccountSnapshot } from "@/lib/gaby/core/gabyAccountContext";
 
 export type BasicLessonSection = {
   label?: string;
@@ -97,6 +98,8 @@ function BasicLessonContent({
         },
         body: JSON.stringify({
           expectedUserId: user?.id ?? null,
+          websiteAccountSnapshot:
+            readGabyAccountSnapshot(user?.id),
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           previousActionFeedback: getPreviousFeedback(
             previousHistory.length > 0

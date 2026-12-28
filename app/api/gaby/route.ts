@@ -6,6 +6,7 @@ export async function POST(req: Request) {
 
     const payload = {
       expectedUserId: body?.expectedUserId,
+      websiteAccountSnapshot: body?.websiteAccountSnapshot,
       timeZone: body?.timeZone,
       previousActionFeedback: body?.previousActionFeedback,
       message: body?.message,

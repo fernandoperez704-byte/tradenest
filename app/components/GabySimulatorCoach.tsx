@@ -91,6 +91,7 @@ futuresPositions: any[];
 futuresPositionManagement: any;
 experimentFuturesHistory: any[];
 experimentPortfolioContext: {
+  valuationAccountSnapshot?: unknown;
   positions: any;
   spotPositionFacts: any;
   globalFuturesMarketFacts?: Record<string, unknown> | null;

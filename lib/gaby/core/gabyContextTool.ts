@@ -14,6 +14,7 @@ export const gabyContextTool: OpenAI.ChatCompletionFunctionTool = {
       "read those identical fields from the named source category. " +
       "Referenced fields are available, not missing. " +
       "CURRENT_POSITION includes current simulator holdings and any supplied order preview. " +
+      "PORTFOLIO_VALUATION provides calculated position values, gross unrealized P/L, returns, allocated margin and combined account equity using available market reference prices. " +
       "General trading education may not require additional context.",
     strict: true,
     parameters: {
@@ -34,6 +35,7 @@ export const gabyContextTool: OpenAI.ChatCompletionFunctionTool = {
               "NEAREST_RESISTANCE",
               "MARKET_DIRECTION",
               "CURRENT_POSITION",
+              "PORTFOLIO_VALUATION",
               "LONG_TERM_MEMORY",
               "SAVED_CONVERSATIONS",
               "PERSONALIZED_TRADE_REVIEWS",
@@ -157,6 +159,7 @@ export type GabyContextCategory =
   | "NEAREST_RESISTANCE"
   | "MARKET_DIRECTION"
   | "CURRENT_POSITION"
+  | "PORTFOLIO_VALUATION"
   | "LONG_TERM_MEMORY"
   | "SAVED_CONVERSATIONS"
   | "PERSONALIZED_TRADE_REVIEWS"
