@@ -83,8 +83,8 @@ const sections = [
       "Learn how your TradeNestX trading coach works, what Gaby can explain, free usage limits, and what she will not provide.",
     items: [
       [
-        "How many free Gaby questions do I get?",
-        "Free users receive a one-time Gaby usage allowance shared across the platform. TradeNestX Pro includes unlimited Gaby access.",
+        "How does free Gaby access work?",
+        "Free accounts include a one-time Gaby usage allowance shared across the Simulator, Academy, and Support. The number of questions depends on their complexity. The allowance does not renew automatically. TradeNestX Pro includes unlimited Gaby access.",
       ],
       [
         "Can Gaby tell me what to buy or sell?",
@@ -368,9 +368,10 @@ if (isPaid) {
 
 {subscriptionLoaded && !isPaid && (
   <p className="mt-2 text-xs text-zinc-500">
-    Support Gaby is free and unlimited. Free questions are answered
-    individually, so include the relevant details in each question.
-    Pro includes conversation memory for follow-up questions.
+    Gaby Support uses your shared free Gaby allowance.
+    Include the relevant details in each question.
+    Pro includes unlimited Gaby access and conversation memory.
+    You can also contact support@tradenestxacademy.com.
   </p>
 )}
 
