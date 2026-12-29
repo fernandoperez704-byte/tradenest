@@ -7,7 +7,7 @@ import type {
   TraderSkill,
 } from "./types";
 
-const MINIMUM_TRADES = 20;
+const MINIMUM_TRADES = 1;
 
 function calculateOverallScore(
   skills: TraderSkill[]
@@ -41,7 +41,7 @@ function buildInsufficientDataProfile(
     weakestSkill: null,
 
     profileSummary:
-      `It is too early to build a reliable trader profile. You currently have ${currentTrades} reviewed trade${currentTrades === 1 ? "" : "s"}. Complete at least ${MINIMUM_TRADES} reviewed trades to generate a more meaningful profile.`,
+      `There is insufficient available evidence to calculate a trader profile from ${currentTrades} reviewed trades.`,
 
     confidence: "LOW",
   };
@@ -112,8 +112,10 @@ export function buildTraderProfile(
       ),
 
     confidence:
-      currentTrades < 50
-        ? "MEDIUM"
-        : "HIGH",
+      currentTrades < 20
+        ? "LOW"
+        : currentTrades < 50
+          ? "MEDIUM"
+          : "HIGH",
   };
 }

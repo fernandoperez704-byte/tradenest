@@ -143,10 +143,17 @@ buildSkill(
   "Measures how often entries avoid poor market conditions."
 ),
 
-    buildSkill(
-      "Consistency",
-      consistencyScore,
-      "Measures whether recent performance remains stable or improves over time."
+    ...(
+      progressReport.firstPeriod.trades > 0 &&
+      progressReport.recentPeriod.trades > 0
+        ? [
+            buildSkill(
+              "Consistency",
+              consistencyScore,
+              "Measures whether recent performance remains stable or improves over time."
+            ),
+          ]
+        : []
     ),
   ];
 }

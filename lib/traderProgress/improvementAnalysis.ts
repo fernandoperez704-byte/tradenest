@@ -165,6 +165,26 @@ export function buildImprovementAnalysis(
   const recentPeriod =
     calculatePeriod(recentHalfReviews);
 
+  if (
+    firstPeriod.trades === 0 ||
+    recentPeriod.trades === 0
+  ) {
+    return {
+      totalTrades,
+      firstPeriod,
+      recentPeriod,
+      improvement: {
+        winRateChange: 0,
+        pnlTrend: "STABLE",
+      },
+      strengths: [],
+      improvements: [
+        "A performance comparison is not available until both periods contain reviewed trades.",
+      ],
+      milestones: [],
+    };
+  }
+
   const winRateChange = Number(
     (
       recentPeriod.winRate -

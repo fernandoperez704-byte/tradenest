@@ -7315,6 +7315,24 @@ setTrades={setTrades}
   })}
   chartHighlightState={chartHighlightState}
   infoPanelContent={infoPanelContent}
+  getPanelRenderState={() => {
+    const container = infoPanelRef.current;
+    const panel = container?.firstElementChild;
+
+    if (
+      !container ||
+      !panel ||
+      panel.getClientRects().length === 0 ||
+      !container.dataset.gabyPanelType
+    ) {
+      return null;
+    }
+
+    return {
+      type: container.dataset.gabyPanelType,
+      title: container.dataset.gabyPanelTitle ?? "",
+    };
+  }}
 
 onAnalysisComplete={(subject) => {
   if (subject === "DIRECTION") {
@@ -8434,7 +8452,11 @@ closeStockPosition={closeStockPosition}
 </PortfolioPanel>
 </div>
 
-<div ref={infoPanelRef}>
+<div
+  ref={infoPanelRef}
+  data-gaby-panel-type={infoPanelContent?.type}
+  data-gaby-panel-title={infoPanelContent?.title}
+>
   <InfoPanel
     content={infoPanelContent}
     onClose={closeInfoPanel}

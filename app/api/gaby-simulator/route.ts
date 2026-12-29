@@ -2358,7 +2358,7 @@ export async function POST(req: Request) {
 
     const validatedPanelCommand = await validatePanelCommand(
       result.panelCommand,
-      (retrieved.report?.developmentReport?.totalTrades ?? 0) >= 20,
+      paidUser && Boolean(retrieved.report?.developmentReport),
       retrieved.reviews?.recentReviews ?? [],
       availableContext?.MARKET_DATA
     );

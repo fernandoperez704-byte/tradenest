@@ -20,7 +20,7 @@ export function buildTraderDevelopment(
 ): TraderDevelopmentReport {
   const { reviews } = input;
 
-  const minimumTrades = 20;
+  const minimumTrades = 1;
   const totalTrades = reviews.length;
 
   if (totalTrades < minimumTrades) {
@@ -52,7 +52,7 @@ export function buildTraderDevelopment(
 
       currentFocus: {
         title: "Continue Building Trade History",
-        reason: `Complete at least ${minimumTrades} trades to unlock a reliable trader development report.`,
+        reason: "No reviewed trades are available yet.",
       },
 
       gabyAnalysisData: {
@@ -62,7 +62,7 @@ export function buildTraderDevelopment(
           "Continue completing trades so the report can identify meaningful patterns.",
         summaryFacts: [
           `Trades completed: ${totalTrades}`,
-          `Trades required: ${minimumTrades}`,
+          "No reviewed trade history available.",
         ],
       },
     };
@@ -149,9 +149,11 @@ export function buildTraderDevelopment(
       insights.recommendations,
 
     confidence:
-      totalTrades < 50
-        ? "MEDIUM"
-        : "HIGH",
+      totalTrades < 20
+        ? "LOW"
+        : totalTrades < 50
+          ? "MEDIUM"
+          : "HIGH",
 
     currentFocus: {
       title:

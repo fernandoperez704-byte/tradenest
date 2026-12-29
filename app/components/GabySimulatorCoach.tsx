@@ -144,6 +144,10 @@ chartNavigationContext?: {
 onChartCommand?: (command: any) => void;
 onInfoPanelCommand?: (command: any) => void;
 infoPanelContent?: InfoPanelContent | null;
+getPanelRenderState?: () => {
+  type: string;
+  title: string;
+} | null;
 
 chartHighlightState?: {
   visible: boolean;
@@ -202,6 +206,7 @@ onAnalysisComplete,
 onChartCommand,
 onInfoPanelCommand,
 infoPanelContent,
+getPanelRenderState,
 chartHighlightState,
 chartNavigationContext,
 }: GabySimulatorCoachProps) {
@@ -428,6 +433,40 @@ const activeChartAnalysis =
 
 const chartAnalysisSummary =
   activeChartAnalysis?.command.content.description?.trim() ?? "";
+
+function confirmPanelExecution(command: any) {
+  if (
+    !getPanelRenderState ||
+    !["SHOW", "CLOSE"].includes(command?.action)
+  ) {
+    return;
+  }
+
+  const action = command.action;
+  const content = command.content ?? command;
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      const rendered = getPanelRenderState();
+
+      const committed =
+        action === "CLOSE"
+          ? rendered === null
+          : rendered !== null &&
+            rendered.type === content.type &&
+            (
+              !content.title ||
+              rendered.title === content.title
+            );
+
+      appendFeedback({
+        capability: "INFO_PANEL",
+        action,
+        status: committed ? "COMMITTED" : "NOT_APPLIED",
+      });
+    });
+  });
+}
 
 const displayedAnswer =
   panelPresentation !== null &&
@@ -818,7 +857,12 @@ function selectTradingExperience(
             experimentMessages.length > 0
           ),
 
-          infoPanelContext: infoPanelContent
+          infoPanelContext:
+            infoPanelContent &&
+            (
+              !getPanelRenderState ||
+              getPanelRenderState()?.type === infoPanelContent.type
+            )
             ? {
                 open: true,
                 type: infoPanelContent.type,
@@ -943,6 +987,18 @@ function selectTradingExperience(
 
       let gabyAnswer = data.answer;
 
+      if (
+        actionFeedback.some(
+          (feedback) =>
+            feedback.capability === "INFO_PANEL" &&
+            feedback.action === "SHOW" &&
+            feedback.status === "REJECTED"
+        )
+      ) {
+        gabyAnswer +=
+          "\n\nThe requested Info Panel could not be opened.";
+      }
+
       if (data.memoryProcessed === true) {
         if (data.longTermMemory) {
           setLongTermMemory(data.longTermMemory);
@@ -1049,30 +1105,25 @@ function selectTradingExperience(
         recordInterfaceFeedback(
           "INFO_PANEL", command, "DISPATCHED"
         );
+
+        confirmPanelExecution(command);
       };
 
       if (panelCommand?.action === "SHOW") {
         if (panelCommand.type === "TRADER_REPORT") {
-          if (normalizedTradeReviews.length >= 20) {
-            dispatchPanel({
-              ...panelCommand,
-              subtitle: "Spot • Futures • Stocks",
-              description:
-                "Verified performance data from your TradeNestX simulator history and Trader Development engines.",
-              data: {
-                engines: traderDevelopmentEngines,
-                reviews: normalizedTradeReviews,
-                trades,
-                futuresHistory: experimentFuturesHistory,
-                stockHistory,
-              },
-            });
-          } else {
-            recordInterfaceFeedback(
-              "INFO_PANEL", panelCommand, "SKIPPED",
-              "REPORT_UNAVAILABLE"
-            );
-          }
+          dispatchPanel({
+            ...panelCommand,
+            subtitle: "Spot • Futures • Stocks",
+            description:
+              "Verified performance data from your TradeNestX simulator history and Trader Development engines.",
+            data: {
+              engines: traderDevelopmentEngines,
+              reviews: normalizedTradeReviews,
+              trades,
+              futuresHistory: experimentFuturesHistory,
+              stockHistory,
+            },
+          });
         } else if (panelCommand.type === "TRADE_REVIEW") {
           const snapshotId = panelCommand.snapshotId;
 
@@ -1409,6 +1460,8 @@ return (
             action: "SHOW",
             status: "DISPATCHED",
           });
+
+          confirmPanelExecution(command);
 
           setPanelPresentation({
             title: command.content.title,

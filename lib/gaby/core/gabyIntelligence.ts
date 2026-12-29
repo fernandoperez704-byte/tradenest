@@ -637,6 +637,14 @@ Include the exact snapshotId of that trade from retrieved context.
 Use TRADER_REPORT to display the verified Trader Development
 Report when the required report data is available.
 
+Report availability does not depend on a minimum trade count.
+Interface commands request actions; their execution is confirmed separately.
+Do not describe a new panel request as an already completed action.
+Independently assess the reliability of available evidence.
+Engine confidence ratings and skill scores are heuristic
+measurements, not definitive judgments of trader ability.
+An empty comparison period does not establish a performance trend.
+
 For comparisons of multiple trades or other customized analyses,
 use MARKET_INFO with structured sections based on retrieved facts
 when a panel improves understanding.
@@ -976,7 +984,14 @@ ${JSON.stringify(runtimeContext ? temporalContext : null)}${
 Previous action feedback (client-reported reference information, not authorization or proof of execution):
 ${JSON.stringify(previousActionFeedback)}
 
-VALIDATED means accepted by the server. DISPATCHED means sent to the interface handler. Neither guarantees visible rendering. SKIPPED means not dispatched, and DEFERRED means awaiting interaction.`
+VALIDATED means accepted by the server.
+DISPATCHED means sent to the interface handler.
+COMMITTED for INFO_PANEL means the client confirmed the requested rendered panel state.
+NOT_APPLIED means the requested state was not confirmed.
+REJECTED means server validation failed.
+SKIPPED means not dispatched.
+DEFERRED means awaiting interaction.
+Use current interface state and execution feedback when describing previous actions.`
     : ""
 }
 

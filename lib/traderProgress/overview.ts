@@ -7,7 +7,7 @@ import type {
   TraderProgressReport,
 } from "./types";
 
-const MINIMUM_TRADES = 20;
+const MINIMUM_TRADES = 1;
 
 function removeDuplicates(
   values: string[]
@@ -47,7 +47,7 @@ recentPeriod: {
     strengths: [],
 
     improvements: [
-      `Complete at least ${MINIMUM_TRADES} trades to unlock a reliable progress analysis.`,
+      "No reviewed trade history is available yet.",
     ],
 
     milestones: [],
