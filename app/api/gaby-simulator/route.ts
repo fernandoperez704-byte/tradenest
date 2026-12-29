@@ -1,3 +1,4 @@
+import { GET as getStockMarketClock } from "@/app/api/stock-market-status/route";
 import { createGabyMarketDataLoader } from "@/lib/gaby/core/gabyMarketDataContext";
 import {
   validateGabyTimeframeCommand,
@@ -1363,6 +1364,8 @@ async function handleGabyRequest(req: Request) {
           ? {
               source: "ALPACA_STOCKS",
               unit: "shares",
+              feed: "IEX",
+              coverage: "IEX_REPORTED_VOLUME_NOT_CONSOLIDATED_US_VOLUME",
             }
           : market.marketMode === "COINBASE_FUTURES"
             ? {
@@ -1427,6 +1430,78 @@ async function handleGabyRequest(req: Request) {
         const previousCandle =
           chartHistory[chartHistory.length - 1 - candlesNeeded];
 
+        if (market.marketMode === "STOCKS") {
+          const candles = chartHistory.slice(-(candlesNeeded + 1));
+          const stepMs = candleMinutes * 60_000;
+
+          const times = candles.map(
+            (candle: any) => Number(candle?.time)
+          );
+
+          const consecutive = times.every(
+            (time: number, index: number) =>
+              Number.isFinite(time) &&
+              time > 0 &&
+              (
+                index === 0 ||
+                time - times[index - 1] === stepMs
+              )
+          );
+
+          if (!consecutive) {
+            return {
+              minutes,
+              available: false,
+              reason: "Stock candle history contains a trading or data gap",
+            };
+          }
+
+          const latestTime = times[times.length - 1];
+          const ageMs = Date.now() - latestTime;
+
+          if (
+            ageMs < -60_000 ||
+            ageMs > stepMs + 120_000
+          ) {
+            return {
+              minutes,
+              available: false,
+              reason: "Recent stock candle data is unavailable or stale",
+            };
+          }
+
+          const firstPrice = Number(candles[0]?.close);
+
+          const lastPrice = Number(
+            candles[candles.length - 1]?.close
+          );
+
+          if (
+            !Number.isFinite(firstPrice) ||
+            !Number.isFinite(lastPrice) ||
+            firstPrice <= 0 ||
+            lastPrice <= 0
+          ) {
+            return {
+              minutes,
+              available: false,
+              reason: "Invalid stock candle prices",
+            };
+          }
+
+          const change = lastPrice - firstPrice;
+
+          return {
+            minutes,
+            available: true,
+            basis: "REPORTED_STOCK_CANDLE_CLOSE_COMPARISON",
+            firstCandleTime: new Date(times[0]).toISOString(),
+            latestCandleTime: new Date(latestTime).toISOString(),
+            change,
+            changePercent: (change / firstPrice) * 100,
+          };
+        }
+
         const previousPrice = Number(previousCandle?.close);
         const latestPrice = market.currentPrice;
 
@@ -1451,12 +1526,7 @@ async function handleGabyRequest(req: Request) {
         };
       });
 
-      availableContext = {
-        MARKET_DATA: createGabyMarketDataLoader({
-          marketMode: market.marketMode,
-          symbol: market.selectedCoin,
-        }),
-        CURRENT_MARKET: {
+      const currentMarketContext = {
           recentPriceMovements,
           ...chartContext,
           globalFutures:
@@ -1514,7 +1584,71 @@ async function handleGabyRequest(req: Request) {
             market.manualPriceRangeMeasurements ?? null,
           chartHighlightState:
             market.chartHighlightState ?? null,
-        },
+      };
+
+      availableContext = {
+        MARKET_DATA: createGabyMarketDataLoader({
+          marketMode: market.marketMode,
+          symbol: market.selectedCoin,
+        }),
+
+        CURRENT_MARKET:
+          market.marketMode === "STOCKS"
+            ? deferGabyContext(async () => {
+                let stockMarketClock: {
+                  source: string;
+                  timeZone: string;
+                  regularSessionOpen: boolean | null;
+                  asOf: string | null;
+                  nextOpen: string | null;
+                  nextClose: string | null;
+                } = {
+                  source: "ALPACA_CLOCK",
+                  timeZone: "America/New_York",
+                  regularSessionOpen: null,
+                  asOf: null,
+                  nextOpen: null,
+                  nextClose: null,
+                };
+
+                function validDate(value: unknown): string | null {
+                  return typeof value === "string" &&
+                    Number.isFinite(Date.parse(value))
+                    ? value
+                    : null;
+                }
+
+                try {
+                  const response = await getStockMarketClock();
+
+                  if (response.ok) {
+                    const data = await response.json();
+                    const asOf = validDate(data.timestamp);
+
+                    if (
+                      typeof data.isOpen === "boolean" &&
+                      asOf &&
+                      Math.abs(Date.now() - Date.parse(asOf)) <= 120_000
+                    ) {
+                      stockMarketClock = {
+                        ...stockMarketClock,
+                        regularSessionOpen: data.isOpen,
+                        asOf,
+                        nextOpen: validDate(data.nextOpen),
+                        nextClose: validDate(data.nextClose),
+                      };
+                    }
+                  }
+                } catch {
+                  // Unavailable status remains unknown.
+                }
+
+                return {
+                  ...currentMarketContext,
+                  stockMarketClock,
+                };
+              })
+            : currentMarketContext,
 
         ENGINE_PATTERN_ANALYSIS: deferGabyContext(async () => ({
           ...chartContext,

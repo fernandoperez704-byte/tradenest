@@ -261,17 +261,7 @@ export function createGabyMarketDataLoader(active: {
           return unavailable(mode, symbol, timeframe, "Unsupported market data request.");
         }
 
-        if (
-          mode === "STOCKS" &&
-          (timeframe === "1W" || timeframe === "1MO")
-        ) {
-          return unavailable(
-            mode,
-            symbol,
-            timeframe,
-            "This timeframe is not currently supported for Stocks."
-          );
-        }
+
 
         const key = `${mode}:${symbol}:${timeframe}`;
 

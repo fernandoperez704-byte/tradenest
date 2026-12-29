@@ -697,11 +697,7 @@ return (
       <div className="mb-1.5 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           {favoriteTimeframes
-            .filter(
-              (timeframe) =>
-                marketMode !== "STOCKS" ||
-                (timeframe !== "1W" && timeframe !== "1MO")
-            )
+            .slice()
             .sort(
               (a, b) =>
                 ["1M", "5M", "15M", "30M", "1H", "2H", "4H", "6H", "1D", "1W", "1MO"].indexOf(a) -
@@ -742,10 +738,7 @@ return (
 
             {timeframesOpen && (
               <div className="absolute right-0 xl:left-0 xl:right-auto top-full z-50 mt-2 max-h-72 w-40 overflow-y-auto rounded-lg border border-zinc-700 bg-[#0f172a] p-1 shadow-xl [scrollbar-width:thin] [scrollbar-color:#334155_#0f172a] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-[#0f172a] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-700">
-                {(marketMode !== "STOCKS"
-                  ? ["1M", "5M", "15M", "30M", "1H", "2H", "4H", "6H", "1D", "1W", "1MO"]
-                  : ["1M", "5M", "15M", "30M", "1H", "2H", "4H", "6H", "1D"]
-                ).map((timeframe) => (
+                {["1M", "5M", "15M", "30M", "1H", "2H", "4H", "6H", "1D", "1W", "1MO"].map((timeframe) => (
                   <div
                     key={timeframe}
                     className="flex items-center rounded-md hover:bg-slate-800"

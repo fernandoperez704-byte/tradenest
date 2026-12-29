@@ -32,12 +32,7 @@ export function isGabyChartTimeframeSupported(
     return false;
   }
 
-  if (
-    marketMode === "STOCKS" &&
-    (timeframe === "1W" || timeframe === "1MO")
-  ) {
-    return false;
-  }
+
 
   return true;
 }

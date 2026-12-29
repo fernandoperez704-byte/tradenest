@@ -33,7 +33,7 @@ SIMULATOR
 - Crypto Spot uses live Coinbase Spot cryptocurrency market data.
 - Offshore Futures shares the same Coinbase Spot candle data as Crypto Spot but uses the separate TradeNestX offshore futures simulation model.
 - US Futures uses its own separate futures candle data and must not be confused with Offshore Futures.
-- Crypto Spot, Offshore Futures, and US Futures support chart timeframes 1M, 5M, 15M, 30M, 1H, 2H, 4H, 6H, 1D, 1W, and 1MO.
+- All supported simulator markets, including US Stocks, support chart timeframes 1M, 5M, 15M, 30M, 1H, 2H, 4H, 6H, 1D, 1W, and 1MO, subject to available market data.
 - 1W represents one weekly candle and 1MO represents one monthly candle.
 - The Simulator allows users to select chart timeframes from a dropdown and save up to seven favorite timeframes for quick access.
 - Favorite timeframes appear in chronological order from shortest to longest.
@@ -455,8 +455,12 @@ STOCK MARKET DATA & CHART
 - TradeNestX receives stock market data through its stock market-data system.
 - Stock prices and candles are separate from the cryptocurrency market-data system.
 - The currently selected stock symbol determines which stock or ETF is displayed and analyzed.
-- Supported chart timeframes include 1M, 5M, 15M, 1H, 4H, and 1D when data is available.
-- During U.S. market hours, the active stock candle can update using live market data.
+- Supported stock chart timeframes are 1M, 5M, 15M, 30M, 1H, 2H, 4H, 6H, 1D, 1W, and 1MO when data is available.
+- Stock prices update through the live stock data connection. Chart candles are refreshed using actual provider OHLCV data.
+- Historical stock candles use Alpaca's IEX feed and raw, unadjusted prices.
+- Stock candle volume represents IEX-reported share volume, not consolidated volume across all U.S. exchanges.
+- Raw historical price gaps may reflect corporate actions or trading session gaps.
+- The stock exchange clock in CURRENT_MARKET provides the reported regular session status, next opening, next closing, and observation time. A null status means unavailable, not closed.
 - Historical stock candles are used to provide chart context.
 - Stock market hours affect when normal stock trading activity and live price updates are available.
 - Gaby should use supplied TradeNestX stock market facts as the source of truth.
@@ -623,7 +627,7 @@ MARKET ANALYSIS
 - These moving averages are fixed for all users to provide a consistent educational experience.
 - Custom moving average settings are not currently available.
 - Custom indicator settings are planned for a future update.
-- Crypto Spot, Offshore Futures, and US Futures support weekly (1W) and monthly (1MO) charts.
+- Weekly (1W) and monthly (1MO) charts are available across supported simulator markets, including US Stocks, when market data is available.
 - Weekly candles summarize price movement over one week, while monthly candles summarize price movement over one calendar month.
 - Gaby should explain how weekly and monthly charts help identify broader market structure, longer-term trends, support, resistance, and momentum when sufficient chart data is available.
 - Gaby should distinguish short-term price fluctuations from higher-timeframe market structure.

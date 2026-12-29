@@ -1424,6 +1424,8 @@ const {
   simulatorReady,
   selectedStock,
   selectedTimeframe,
+  history,
+  candlesReadyFor,
   setHistory,
 });
 
@@ -3475,12 +3477,7 @@ const higherTimeframeMap: Record<string, string[]> = {
   "1MO": [],
 };
 
-const higherTimeframes =
-  marketMode === "STOCKS"
-    ? (higherTimeframeMap[selectedTimeframe] ?? []).filter(
-        (timeframe) => timeframe !== "1W" && timeframe !== "1MO"
-      )
-    : higherTimeframeMap[selectedTimeframe] ?? [];
+const higherTimeframes = higherTimeframeMap[selectedTimeframe] ?? [];
 
 for (const timeframe of higherTimeframes) {
   const higherTimeframeUrl =

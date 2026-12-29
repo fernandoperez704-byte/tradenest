@@ -13,6 +13,8 @@ const timeframeMap: Record<string, string> = {
   "4H": "4Hour",
   "6H": "6Hour",
   "1D": "1Day",
+  "1W": "1Week",
+  "1MO": "1Month",
 };
 
 export async function GET(request: NextRequest) {
@@ -20,6 +22,10 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const symbol = searchParams.get("symbol")?.toUpperCase();
     const timeframe = searchParams.get("timeframe") ?? "5M";
+
+    const recent = searchParams.get("recent") === "1";
+    const pageLimit = recent ? 5 : 1000;
+    const minimumBars = recent ? 5 : 500;
 
     if (!symbol) return NextResponse.json({ error: "Missing symbol" }, { status: 400 });
 
@@ -40,6 +46,9 @@ export async function GET(request: NextRequest) {
     else if (timeframe === "2H") start.setDate(start.getDate() - 240);
     else if (timeframe === "4H") start.setFullYear(start.getFullYear() - 2);
     else if (timeframe === "6H") start.setFullYear(start.getFullYear() - 2);
+    else if (timeframe === "1W" || timeframe === "1MO") {
+      start.setFullYear(start.getFullYear() - 10);
+    }
     else start.setFullYear(start.getFullYear() - 3);
 
     const url =
@@ -47,7 +56,7 @@ export async function GET(request: NextRequest) {
       `?timeframe=${alpacaTimeframe}` +
       `&start=${start.toISOString()}` +
       `&end=${end.toISOString()}` +
-      `&limit=1000&adjustment=raw&feed=iex&sort=desc`;
+      `&limit=${pageLimit}&adjustment=raw&feed=iex&sort=desc`;
 
     let pageToken: string | null = null;
     let bars: any[] = [];
@@ -72,11 +81,11 @@ export async function GET(request: NextRequest) {
 
       bars.push(...(data.bars ?? []));
 
-      if (bars.length >= 500) break;
+      if (bars.length >= minimumBars) break;
       pageToken = data.next_page_token ?? null;
     } while (pageToken);
 
-    const candles = bars.reverse().map((bar: any) => ({
+    const candles = (recent ? bars.slice(0, 5) : bars).reverse().map((bar: any) => ({
       time: String(new Date(bar.t).getTime()),
       price: Number(bar.c),
       open: Number(bar.o),
