@@ -2,6 +2,14 @@ import { getGlobalFuturesProductId } from "@/lib/market/globalFuturesAssets";
 import type { AssetSymbol } from "../types/simulator";
 import type { StockSymbol } from "../data/stockWatchlist";
 
+const stockLogoOverrides: Record<string, string> = {
+  SPY: "/stocks/state-street.png",
+  DIA: "/stocks/state-street.png",
+  QQQ: "/stocks/QQQ.png",
+  IWM: "/stocks/IWM.png",
+  VTI: "/stocks/VTI.png",
+};
+
 const cryptoLogoOverrides: Record<string, string> = {
   HYPE: "https://coin-images.coingecko.com/coins/images/50882/large/hyperliquid.jpg?1729431300",
   TAO: "https://coin-images.coingecko.com/coins/images/28452/large/ARUsPeNQ_400x400.jpeg?1696527447",
@@ -34,7 +42,7 @@ type WatchlistPanelProps = {
 
 previousPrices: Partial<Record<AssetSymbol | StockSymbol, number>>;
 
-priceChanges24h: Partial<Record<AssetSymbol, number | null>>;
+priceChanges24h: Partial<Record<AssetSymbol | StockSymbol, number | null>>;
 
 searchTerm: string;
 setSearchTerm: (value: string) => void;
@@ -263,7 +271,8 @@ if (window.innerWidth < 1280) {
 <img
   src={
     marketMode === "STOCKS"
-      ? `https://cdn.jsdelivr.net/gh/webclinic017/ticker-logo-icons@main/ticker_icons/${coin.symbol}.png`
+      ? stockLogoOverrides[coin.symbol] ??
+        `https://cdn.jsdelivr.net/gh/webclinic017/ticker-logo-icons@main/ticker_icons/${coin.symbol}.png`
       : cryptoLogoOverrides[coin.symbol]
       ? cryptoLogoOverrides[coin.symbol]
       : coin.symbol === "PEPE"
@@ -306,7 +315,9 @@ onError={(e) => {
 }}
 />
 
-<div className="hidden h-7 w-7 shrink-0 rounded-full bg-zinc-600" />
+<div className="hidden h-7 w-7 shrink-0 rounded-full bg-zinc-600 text-center text-[8px] font-black leading-7 text-white">
+  {marketMode === "STOCKS" ? coin.symbol : ""}
+</div>
 
   <div>
     <p className={`font-black text-white ${
@@ -361,17 +372,21 @@ className={`text-xs font-bold ${
     
 </p>
 
-{marketMode !== "STOCKS" &&
-  priceChanges24h[coin.symbol as AssetSymbol] != null && (
+{priceChanges24h[coin.symbol] != null && (
     <p
+      title={
+        marketMode === "STOCKS"
+          ? "Daily change from previous trading session close"
+          : "24-hour price change"
+      }
       className={`text-xs font-bold ${
-        priceChanges24h[coin.symbol as AssetSymbol]! >= 0
+        priceChanges24h[coin.symbol]! >= 0
           ? "text-emerald-400"
           : "text-red-400"
       }`}
     >
-      {priceChanges24h[coin.symbol as AssetSymbol]! > 0 ? "+" : ""}
-      {priceChanges24h[coin.symbol as AssetSymbol]!.toFixed(2)}%
+      {priceChanges24h[coin.symbol]! > 0 ? "+" : ""}
+      {priceChanges24h[coin.symbol]!.toFixed(2)}%
     </p>
   )}
 </div>

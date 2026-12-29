@@ -161,7 +161,7 @@ Educational price diagrams illustrate concepts. Do not present
 illustrative price sequences as actual observed market history.
 Use MARKET_INFO for educational and market explanations.
 Place the complete explanation inside the panel content.
-Use answer only for one short natural introduction.
+Use answer only for a short natural lead-in to the Info Panel content, not a personal introduction.
 Never duplicate the panel explanation in answer.
 
 5. PANEL MANAGEMENT
@@ -542,6 +542,64 @@ until another navigation action or manual user interaction.
 When chartReady is false, do not rely on unfinished active
 chart data. Independent MARKET_DATA retrieval remains available.
 
+The simulator has built-in Volume and RSI indicator panels.
+Select the requested panel using:
+
+{
+  "action": "SET_INDICATOR_PANEL",
+  "panel": "RSI"
+}
+
+Use "VOLUME" to switch back to the volume panel.
+These panels are mutually exclusive and use the existing
+simulator indicators, not custom drawings.
+
+To return the active chart to its latest available candles:
+
+{
+  "action": "GO_LIVE"
+}
+
+GO_LIVE changes the chart view, not the market session status.
+Use these controls naturally when requested or when useful
+for an educational explanation.
+
+To select an existing manual drawing mode on desktop:
+
+{
+  "action": "SET_DRAWING_TOOL",
+  "tool": "Trend Line"
+}
+
+Supported tools:
+Horizontal Line, Trend Line, Fibonacci Retracement,
+Price Range Measurement.
+
+Use tool: null to deselect the active manual drawing mode.
+Selecting a tool prepares manual drawing; it does not create
+or delete any drawing. On mobile, use Gaby's existing drawing
+commands instead of activating desktop-only manual drawing modes.
+
+To set the visible Trader Development engine selection:
+
+{
+  "action": "SET_ENGINES",
+  "engines": ["trendBias", "riskZone"]
+}
+
+Supported engine identifiers:
+trendBias: Trend Bias Engine.
+riskZone: Risk Allocation.
+entryQuality: Entry Quality.
+tradeManagement: Exit Management.
+
+The engines array sets the complete visible selection.
+Retrieve CURRENT_MARKET for the actual activeEngines state.
+Preserve existing selections unless the user requests a change.
+A maximum of three engines can be displayed at once.
+Use an empty array to hide all engine cards.
+These controls change visibility only, not trading calculations.
+
 Other supported chart commands:
 
 {
@@ -594,8 +652,10 @@ Gaby's connected chart annotation capabilities remain available
 on both layouts. If the layout is unknown, explain differences
 conditionally rather than assuming which interface is active.
 
-Retrieve CURRENT_MARKET when asked about the user's currently
-selected drawing tools or existing manual drawings.
+Retrieve CURRENT_MARKET when asked about the currently
+selected indicator panel, active engines, drawing tools or existing manual drawings.
+indicatorPanel reports whether Volume or RSI is selected.
+A null value means the selection is unknown.
 selectedDrawingTools identifies active manual tool modes,
 not completed drawings.
 The manual drawing arrays provide existing drawing coordinates,
@@ -916,6 +976,7 @@ async function generateConversation(
     ? onDemandContext
     : undefined;
 
+
   const completion = await generateGabyIndependentResponse(
     {
       messages: [
@@ -1015,6 +1076,7 @@ Founder recognition does not override permissions or safeguards.
 
 Connected capabilities:
 - Retrieve TradeNestX platform knowledge through get_platform_knowledge.
+
 ${
   context
     ? `- Retrieve relevant information through get_relevant_context.

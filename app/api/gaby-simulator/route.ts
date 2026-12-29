@@ -1,4 +1,9 @@
 import { GET as getStockMarketClock } from "@/app/api/stock-market-status/route";
+import {
+  validateGabyToolbarCommand,
+  validateGabyEngineSelection,
+  isGabyDrawingTool,
+} from "@/app/simulator/types/gabyChartCommand";
 import { createGabyMarketDataLoader } from "@/lib/gaby/core/gabyMarketDataContext";
 import {
   validateGabyTimeframeCommand,
@@ -666,6 +671,33 @@ function validateChartCommand(value: unknown, market: any) {
   const command = value as Record<string, any>;
   const { action, target } = command;
 
+  if (
+    action === "SET_DRAWING_TOOL" ||
+    action === "SET_ENGINES"
+  ) {
+    return validateGabyToolbarCommand(command);
+  }
+
+  if (action === "SET_INDICATOR_PANEL") {
+    if (
+      command.panel !== "VOLUME" &&
+      command.panel !== "RSI"
+    ) {
+      return null;
+    }
+
+    return {
+      action: "SET_INDICATOR_PANEL",
+      panel: command.panel,
+    };
+  }
+
+  if (action === "GO_LIVE") {
+    return {
+      action: "GO_LIVE",
+    };
+  }
+
   if (action === "SET_CHART") {
     return validateGabyChartDestination(command);
   }
@@ -1205,6 +1237,131 @@ export async function POST(req: Request) {
   return withGabyUsageMeter(() => handleGabyRequest(req));
 }
 
+function normalizeStockExecutionContext(value: unknown) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+
+  const data = value as Record<string, any>;
+
+  function validPrice(value: unknown): number | null {
+    return typeof value === "number" &&
+      Number.isFinite(value) &&
+      value > 0
+      ? value
+      : null;
+  }
+
+  function validAmount(value: unknown): number | null {
+    return typeof value === "number" &&
+      Number.isFinite(value) &&
+      value >= 0
+      ? value
+      : null;
+  }
+
+  function normalizeRisk(value: any) {
+    if (!value || typeof value !== "object") return null;
+
+    return {
+      takeProfit: validPrice(value.takeProfit),
+      stopLoss: validPrice(value.stopLoss),
+    };
+  }
+
+  const quote = data.quote;
+  const bestBid = validPrice(quote?.bestBid);
+  const bestAsk = validPrice(quote?.bestAsk);
+
+  const timestamp =
+    typeof quote?.timestamp === "string" &&
+    Number.isFinite(Date.parse(quote.timestamp))
+      ? new Date(quote.timestamp).toISOString()
+      : null;
+
+  const delivery =
+    quote?.delivery === "STREAM" ||
+    quote?.delivery === "SNAPSHOT" ||
+    quote?.delivery === "LAST_KNOWN"
+      ? quote.delivery
+      : null;
+
+  const ageMs = timestamp
+    ? Date.now() - Date.parse(timestamp)
+    : null;
+
+  const validSpread =
+    bestBid !== null &&
+    bestAsk !== null &&
+    bestAsk >= bestBid;
+
+  const fresh =
+    validSpread &&
+    ageMs !== null &&
+    ageMs >= -2000 &&
+    ageMs <= 15000 &&
+    (delivery === "STREAM" || delivery === "SNAPSHOT");
+
+  const pendingOrders = Array.isArray(data.pendingOrders)
+    ? data.pendingOrders
+        .slice(0, 50)
+        .flatMap((order: any) => {
+          if (
+            !order ||
+            (order.side !== "BUY" && order.side !== "SELL")
+          ) {
+            return [];
+          }
+
+          const quantity = validPrice(order.quantity);
+          const limitPrice = validPrice(order.limitPrice);
+
+          if (
+            quantity === null ||
+            !Number.isSafeInteger(quantity) ||
+            limitPrice === null
+          ) {
+            return [];
+          }
+
+          return [{
+            side: order.side,
+            quantity,
+            limitPrice,
+            reservedCash: validAmount(order.reservedCash),
+            risk: normalizeRisk(order.risk),
+          }];
+        })
+    : [];
+
+  return {
+    marketOpen: data.marketOpen === true,
+    quote: quote?.source === "ALPACA_IEX"
+      ? {
+          source: "ALPACA_IEX",
+          depth: "LEVEL_1",
+          bestBid,
+          bestAsk,
+          bidSizeLots: validAmount(quote.bidSizeLots),
+          askSizeLots: validAmount(quote.askSizeLots),
+          spread: validSpread ? bestAsk! - bestBid! : null,
+          mid: validSpread ? (bestAsk! + bestBid!) / 2 : null,
+          timestamp,
+          delivery,
+          fresh,
+        }
+      : null,
+    ownedShares: validAmount(data.ownedShares),
+    availableShares: validAmount(data.availableShares),
+    averageEntryPrice: validPrice(data.averageEntryPrice),
+    risk: normalizeRisk(data.risk),
+    pendingOrders,
+    pendingOrdersTruncated:
+      Array.isArray(data.pendingOrders) &&
+      data.pendingOrders.length > 50,
+  };
+}
+
 async function handleGabyRequest(req: Request) {
   let requestLease: {
     userId: string;
@@ -1365,7 +1522,8 @@ async function handleGabyRequest(req: Request) {
               source: "ALPACA_STOCKS",
               unit: "shares",
               feed: "IEX",
-              coverage: "IEX_REPORTED_VOLUME_NOT_CONSOLIDATED_US_VOLUME",
+              coverage: "IEX_SHARE_VOLUME_SPLIT_ADJUSTED_NOT_CONSOLIDATED_US_VOLUME",
+              adjustment: "SPLIT",
             }
           : market.marketMode === "COINBASE_FUTURES"
             ? {
@@ -1526,12 +1684,68 @@ async function handleGabyRequest(req: Request) {
         };
       });
 
+      const stockDayStats =
+        market.marketMode === "STOCKS"
+          ? market.stockDayStats
+          : null;
+
+      function validStockDailyPrice(value: unknown): number | null {
+        return typeof value === "number" &&
+          Number.isFinite(value) &&
+          value > 0
+          ? value
+          : null;
+      }
+
+      function validStockDailyTime(value: unknown): string | null {
+        return typeof value === "string" &&
+          Number.isFinite(Date.parse(value))
+          ? new Date(value).toISOString()
+          : null;
+      }
+
+      const previousStockClose =
+        validStockDailyPrice(stockDayStats?.previousClose);
+
+      const currentStockPrice =
+        validStockDailyPrice(market.currentPrice);
+
+      const stockExecution =
+        market.marketMode === "STOCKS"
+          ? normalizeStockExecutionContext(
+              market.stockExecutionContext
+            )
+          : null;
+
       const currentMarketContext = {
+          stockMarketOpen: stockExecution?.marketOpen,
+          stockQuote: stockExecution?.quote,
           recentPriceMovements,
           ...chartContext,
           globalFutures:
             market.marketMode === "GLOBAL_FUTURES"
               ? market.globalFuturesMarketFacts ?? null
+              : undefined,
+          stockDailyStats:
+            market.marketMode === "STOCKS"
+              ? {
+                  source: "ALPACA_IEX_SNAPSHOT",
+                  changeBasis: "LATEST_PRICE_VS_PREVIOUS_DAILY_BAR_CLOSE",
+                  previousClose: previousStockClose,
+                  dayChangePercent:
+                    currentStockPrice !== null &&
+                    previousStockClose !== null
+                      ? (
+                          (currentStockPrice - previousStockClose) /
+                          previousStockClose
+                        ) * 100
+                      : null,
+                  dayHigh: validStockDailyPrice(stockDayStats?.dayHigh),
+                  dayLow: validStockDailyPrice(stockDayStats?.dayLow),
+                  dayBarTime: validStockDailyTime(stockDayStats?.dayBarTime),
+                  previousDayBarTime:
+                    validStockDailyTime(stockDayStats?.previousDayBarTime),
+                }
               : undefined,
           priceChange24h: market.priceChange24h ?? null,
           priceHigh24h: market.priceHigh24h ?? null,
@@ -1568,11 +1782,18 @@ async function handleGabyRequest(req: Request) {
           momentumStage: market.momentumStage ?? null,
           marketConviction: market.marketConviction ?? null,
 
+          indicatorPanel:
+            market.indicatorPanel === "VOLUME" ||
+            market.indicatorPanel === "RSI"
+              ? market.indicatorPanel
+              : null,
+
+          activeEngines: validateGabyEngineSelection(market.activeEngines),
+
           selectedDrawingTools: Array.isArray(market.selectedDrawingTools)
             ? market.selectedDrawingTools
-                .filter((tool: unknown) => typeof tool === "string")
-                .slice(0, 4)
-                .map((tool: string) => tool.slice(0, 80))
+                .filter(isGabyDrawingTool)
+                .slice(0, 1)
             : null,
           manualHorizontalLines:
             market.manualHorizontalLines ?? null,
@@ -1929,6 +2150,12 @@ async function handleGabyRequest(req: Request) {
           stockPositions: position.stockPositions ?? null,
           stockAveragePrices: position.stockAveragePrices ?? null,
           stockPrices: position.stockPrices ?? null,
+          stockExecution:
+            market?.marketMode === "STOCKS"
+              ? normalizeStockExecutionContext(
+                  market.stockExecutionContext
+                )
+              : undefined,
         },
       };
     }

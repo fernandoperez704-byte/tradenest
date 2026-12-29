@@ -8,7 +8,11 @@ import type {
   GlobalFuturesPendingOrder,
 } from "@/lib/market/globalFuturesExecution";
 
+import type { StockLimitOrder } from "../data/stockLimitOrders";
+
 type PortfolioOrdersProps = {
+  stockPendingOrders?: StockLimitOrder[];
+  onCancelStockLimitOrder?: (orderId: string) => void;
   marketMode: "SPOT" | "FUTURES" | "COINBASE_FUTURES" | "STOCKS" | "GLOBAL_FUTURES";
   pendingLimitOrder: any;
   pendingFuturesLimitOrder: any;
@@ -26,11 +30,117 @@ export default function PortfolioOrders({
   pendingLimitOrder,
   pendingFuturesLimitOrder,
   globalFuturesPendingOrders = [],
+  stockPendingOrders = [],
+  onCancelStockLimitOrder,
   onCancelGlobalFuturesOrder,
   setPendingLimitOrder,
   setPendingFuturesLimitOrder,
   setMessage,
 }: PortfolioOrdersProps) {
+  if (marketMode === "STOCKS") {
+    return (
+      <div className="space-y-2 md:space-y-3 max-h-[460px] xl:max-h-[520px] overflow-y-scroll scrollbar-hide pr-2">
+        {stockPendingOrders.length === 0 ? (
+          <div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-3 text-center">
+            <p className="text-base font-bold text-zinc-300">
+              No Open Orders
+            </p>
+            <p className="mt-1 text-sm text-zinc-500">
+              Pending stock limit orders will appear here.
+            </p>
+          </div>
+        ) : stockPendingOrders.map((order) => (
+          <div
+            key={order.id}
+            className="bg-[#0f172a] border border-cyan-500/30 rounded-xl p-2.5 md:p-3"
+          >
+            <div className="grid grid-cols-3 gap-x-3 gap-y-2 md:grid-cols-4 xl:grid-cols-6 xl:items-center">
+
+              <div className="col-span-2 md:col-span-1">
+                <p className="font-bold text-cyan-400">
+                  {order.symbol}
+                </p>
+                <p className={`text-xs font-bold ${
+                  order.side === "BUY"
+                    ? "text-green-400"
+                    : "text-red-400"
+                }`}>
+                  {order.side} LIMIT
+                </p>
+              </div>
+
+              <div className="text-right md:text-left">
+                <p className="text-zinc-500 text-xs">Status</p>
+                <p className="text-sm font-bold text-orange-400">
+                  Pending
+                </p>
+              </div>
+
+              <div>
+                <p className="text-zinc-500 text-xs">Limit Price</p>
+                <p className="text-sm font-bold text-cyan-400">
+                  {formatPortfolioPrice(order.limitPrice)}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-zinc-500 text-xs">Shares</p>
+                <p className="text-sm font-bold text-white">
+                  {order.quantity.toLocaleString()}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-zinc-500 text-xs">Order Value</p>
+                <p className="text-sm font-bold text-white">
+                  {formatPortfolioMoney(
+                    order.quantity * order.limitPrice
+                  )}
+                </p>
+              </div>
+
+              <div className="col-span-3 flex justify-end items-center md:col-span-1">
+                <button
+                  type="button"
+                  onClick={() => onCancelStockLimitOrder?.(order.id)}
+                  className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-xs font-bold text-red-400 transition-all hover:bg-red-500/20"
+                >
+                  Cancel
+                </button>
+              </div>
+
+            </div>
+
+            <details className="mt-2">
+              <summary className="cursor-pointer select-none text-xs font-medium text-cyan-400 hover:text-cyan-300">
+                Details
+              </summary>
+
+              <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-zinc-400 md:grid-cols-4">
+                <p>
+                  {order.side === "BUY"
+                    ? `Reserved cash: ${formatPortfolioMoney(order.reservedCash)}`
+                    : `Reserved shares: ${order.quantity}`}
+                </p>
+                <p>
+                  Take profit: {order.risk?.takeProfit != null
+                    ? formatPortfolioPrice(order.risk.takeProfit)
+                    : "Not set"}
+                </p>
+                <p>
+                  Stop loss: {order.risk?.stopLoss != null
+                    ? formatPortfolioPrice(order.risk.stopLoss)
+                    : "Not set"}
+                </p>
+                <p>Market: US Stocks</p>
+              </div>
+            </details>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   if (marketMode === "SPOT") {
     const order = pendingLimitOrder;
 

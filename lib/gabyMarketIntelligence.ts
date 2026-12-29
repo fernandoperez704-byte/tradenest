@@ -1,3 +1,4 @@
+import { calculateWilderRSISeries } from "@/lib/market/wilderRSI";
 export type Candle = {
   time: string | number; // Replaced loosely typed 'any' for better consistency with charting charting engines
   open: number;
@@ -702,32 +703,28 @@ function getVolumeAnalysis(candles: Candle[]): VolumeAnalysis | null {
   };
 }
 
-function calculateRSI(candles: Candle[], period = 14): number {
-  if (candles.length <= period) return 50;
-
-  // Crucial Lookback Patch: Use total context array sizing for smoothed calculations
-  let gains = 0;
-  let losses = 0;
-
-  for (let i = candles.length - period; i < candles.length; i++) {
-    const change = candles[i].close - candles[i - 1].close;
-    if (change > 0) gains += change;
-    else if (change < 0) losses += Math.abs(change);
+function getRSIAnalysis(candles: Candle[]): RSIAnalysis | null {
+  function chartTime(candle: Candle): number {
+    return Math.floor(
+      Number((candle as Candle & { time?: unknown }).time) / 1000
+    );
   }
 
-  const averageGain = gains / period;
-  const averageLoss = losses / period;
+  const rsiCandles = candles.filter((candle, index, array) => {
+    if (index === 0) return true;
 
-  if (averageLoss === 0) return 100;
-  if (averageGain === 0) return 0;
+    const current = chartTime(candle);
+    const previous = chartTime(array[index - 1]);
 
-  const rs = averageGain / averageLoss;
-  return Number((100 - 100 / (1 + rs)).toFixed(2));
-}
+    return !Number.isFinite(current) ||
+      !Number.isFinite(previous) ||
+      current > previous;
+  });
 
-function getRSIAnalysis(candles: Candle[]): RSIAnalysis | null {
-  if (candles.length < 15) return null;
-  const value = calculateRSI(candles);
+  const values = calculateWilderRSISeries(rsiCandles, 14);
+  const value = values[values.length - 1] ?? null;
+
+  if (value === null) return null;
 
   if (value >= 70) {
     return { rsi: "RSI_OVERBOUGHT", value, summary: "RSI is overbought. Price may be extended, but this is not a sell signal." };
@@ -1410,7 +1407,7 @@ const structure = getMarketStructure(recentCandles);
   const patternAnalysis = getPatternAnalysis(recentCandles, nearestSupport, nearestResistance);
   const momentumAnalysis = getMomentumAnalysis(recentCandles);
   const volumeAnalysis = getVolumeAnalysis(recentCandles);
-  const rsiAnalysis = getRSIAnalysis(recentCandles);
+  const rsiAnalysis = getRSIAnalysis(candles);
 
   const bouncePressure = getBouncePressure(maStructureExtension, fallForce, rsiAnalysis, nearestSupport, currentPrice);
   const momentumStage = getMomentumStage(momentumAnalysis, patternAnalysis, nearestSupport, nearestResistance, currentPrice, maStructureExtension, bouncePressure);

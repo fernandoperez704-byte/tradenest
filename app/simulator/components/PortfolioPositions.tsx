@@ -8,6 +8,8 @@ import {
 
 import type { AssetSymbol } from "../types/simulator";
 import type { StockSymbol } from "../data/stockWatchlist";
+import type { StockRiskSettings } from "../data/stockExecution";
+import type { StockLimitOrder } from "../data/stockLimitOrders";
 
 type PortfolioPositionsProps = {
   marketMode: "SPOT" | "FUTURES" | "COINBASE_FUTURES" | "STOCKS" | "GLOBAL_FUTURES";
@@ -26,6 +28,8 @@ type PortfolioPositionsProps = {
   stockPositions: Partial<Record<StockSymbol, number>>;
   stockPrices: Partial<Record<StockSymbol, number>>;
   stockAveragePrices: Partial<Record<StockSymbol, number>>;
+  stockRiskSettings?: Partial<Record<StockSymbol, StockRiskSettings>>;
+  stockPendingOrders?: StockLimitOrder[];
 spotRiskSettings: any;
 closeStockPosition: (stock: StockSymbol, price: number) => void;
 closeSpotPosition: any;
@@ -45,6 +49,8 @@ export default function PortfolioPositions({
   stockPositions,
   stockPrices,
   stockAveragePrices,
+  stockRiskSettings = {},
+  stockPendingOrders = [],
 spotRiskSettings,
 closeStockPosition,
 closeSpotPosition,
@@ -878,59 +884,166 @@ const pnl =
     .filter(([_, qty]) => Number(qty) > 0)
     .map(([symbol, qty]) => {
       const stock = symbol as StockSymbol;
-      const current = stockPrices[stock];
-      const avgPrice = stockAveragePrices[stock] ?? 0;
-      if (!current) return null;
-
       const quantity = Number(qty);
-      const marketValue = quantity * current;
-      const pnl = marketValue - quantity * avgPrice;
+      const current = stockPrices[stock];
+      const avgPrice = stockAveragePrices[stock];
+
+      const validCurrent =
+        typeof current === "number" &&
+        Number.isFinite(current) &&
+        current > 0;
+
+      const validEntry =
+        typeof avgPrice === "number" &&
+        Number.isFinite(avgPrice) &&
+        avgPrice > 0;
+
+      const marketValue = validCurrent
+        ? quantity * current
+        : null;
+
+      const pnl = validCurrent && validEntry
+        ? quantity * (current - avgPrice)
+        : null;
+
+      const pnlPercent = pnl !== null && validEntry
+        ? (pnl / (quantity * avgPrice)) * 100
+        : null;
+
+      const risk = stockRiskSettings[stock];
+
+      const reservedShares = stockPendingOrders
+        .filter(
+          (order) =>
+            order.symbol === stock &&
+            order.side === "SELL"
+        )
+        .reduce((total, order) => total + order.quantity, 0);
 
       return (
-        <div key={stock} className="bg-[#0f172a] border border-cyan-500/30 rounded-xl p-3">
-          <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3 items-center">
-            <div>
-              <p className="text-cyan-400 text-lg font-bold">{stock}</p>
-              <p className="text-gray-400 text-xs mt-1">Stock Position</p>
-            </div>
+        <div
+          key={stock}
+          className="bg-[#0f172a] border border-cyan-500/30 rounded-xl p-3 mb-3 max-md:p-2.5 max-md:mb-2"
+        >
+          <div className="grid grid-cols-3 gap-x-2 gap-y-2 md:grid-cols-5 md:gap-3 xl:flex xl:justify-between xl:gap-4 xl:items-center">
 
-            <div>
-              <p className="text-gray-400 text-xs">Shares</p>
-              <p className="text-sm font-bold text-white">{quantity.toFixed(6)}</p>
-            </div>
-
-            <div>
-              <p className="text-gray-400 text-xs">Market Price</p>
-              <p className="text-sm font-bold text-white">${current.toFixed(2)}</p>
-            </div>
-
-            <div>
-              <p className="text-gray-400 text-xs">Market Value</p>
-              <p className="text-sm font-bold text-white">${marketValue.toFixed(2)}</p>
-            </div>
-
-            <div>
-              <p className="text-gray-400 text-xs">Avg Cost</p>
-              <p className="text-sm font-bold text-white">${avgPrice.toFixed(2)}</p>
-            </div>
-
-            <div>
-              <p className="text-gray-400 text-xs">Unrealized P/L</p>
-              <p className={`text-base font-bold ${pnl >= 0 ? "text-green-400" : "text-red-400"}`}>
-                ${pnl.toFixed(2)}
+            <div className="max-md:order-1 max-md:col-span-2 max-md:flex max-md:items-center max-md:gap-2">
+              <p className="text-cyan-400 text-lg font-bold">
+                {stock}
+              </p>
+              <p className="text-sm font-bold text-green-400">
+                LONG
               </p>
             </div>
 
-<div className="col-span-full mt-2 flex justify-end xl:col-span-1 xl:mt-0">
-  <button
-    onClick={() => closeStockPosition(stock, current)}
-    className="h-[34px] w-full rounded-lg bg-red-500 px-3 text-xs font-bold text-white transition-all hover:bg-red-400 xl:h-auto xl:w-auto xl:py-1.5"
-  >
-    Close
-  </button>
-</div>
+            <div className="max-md:order-5">
+              <p className="text-gray-400 text-xs">Shares</p>
+              <p className="text-sm font-bold text-cyan-400">
+                {quantity.toLocaleString()}
+              </p>
+            </div>
+
+            <div className="max-md:order-3">
+              <p className="text-gray-400 text-xs">Entry</p>
+              <p className="text-sm font-bold text-white">
+                {validEntry
+                  ? formatPortfolioPrice(avgPrice)
+                  : "—"}
+              </p>
+            </div>
+
+            <div className="max-md:order-4">
+              <p className="text-gray-400 text-xs">Current</p>
+              <p className="text-sm font-bold text-white">
+                {validCurrent
+                  ? formatPortfolioPrice(current)
+                  : "—"}
+              </p>
+            </div>
+
+            <div className="max-md:hidden">
+              <p className="text-gray-400 text-xs">Market Value</p>
+              <p className="text-sm font-bold text-white">
+                {formatPortfolioMoney(marketValue)}
+              </p>
+            </div>
+
+            <div className="max-md:order-2 max-md:text-right">
+              <p className="text-gray-400 text-xs font-bold uppercase">
+                Open P/L
+              </p>
+              <p className={`text-sm font-bold ${
+                pnl === null
+                  ? "text-zinc-500"
+                  : pnl >= 0
+                    ? "text-green-400"
+                    : "text-red-400"
+              }`}>
+                {formatPortfolioMoney(pnl)}
+              </p>
+              {pnlPercent !== null && (
+                <p className={`text-xs ${
+                  pnlPercent >= 0
+                    ? "text-green-400"
+                    : "text-red-400"
+                }`}>
+                  {pnlPercent > 0 ? "+" : ""}
+                  {pnlPercent.toFixed(2)}%
+                </p>
+              )}
+            </div>
+
+            <div className="max-md:order-6 max-md:col-span-2">
+              <p className="text-xs text-zinc-500">
+                TP / SL
+              </p>
+              <p className="text-xs font-bold">
+                <span className="text-green-400">
+                  {risk?.takeProfit != null
+                    ? formatPortfolioPrice(risk.takeProfit)
+                    : "—"}
+                </span>
+                {" / "}
+                <span className="text-red-400">
+                  {risk?.stopLoss != null
+                    ? formatPortfolioPrice(risk.stopLoss)
+                    : "—"}
+                </span>
+              </p>
+            </div>
+
+            <div className="max-md:order-7 flex justify-end">
+              <button
+                type="button"
+                disabled={!validCurrent || reservedShares > 0}
+                title={reservedShares > 0
+                  ? "Cancel pending sell orders before closing."
+                  : undefined}
+                onClick={() => {
+                  if (validCurrent) {
+                    closeStockPosition(stock, current);
+                  }
+                }}
+                className="h-[34px] w-full rounded-lg bg-red-500 px-3 text-xs font-bold text-white transition-all hover:bg-red-400 disabled:cursor-not-allowed disabled:opacity-40 xl:h-auto xl:w-auto xl:py-1.5"
+              >
+                Close
+              </button>
+            </div>
 
           </div>
+
+          <details className="mt-2">
+            <summary className="cursor-pointer select-none text-xs font-medium text-cyan-400 hover:text-cyan-300">
+              Details
+            </summary>
+
+            <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-zinc-400 md:grid-cols-4">
+              <p>Market value: {formatPortfolioMoney(marketValue)}</p>
+              <p>Reserved shares: {reservedShares}</p>
+              <p>Available shares: {Math.max(0, quantity - reservedShares)}</p>
+              <p>Market: US Stocks</p>
+            </div>
+          </details>
         </div>
       );
     })}

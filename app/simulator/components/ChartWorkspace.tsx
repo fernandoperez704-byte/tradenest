@@ -71,6 +71,9 @@ setIndicatorPanel: (panel: "VOLUME" | "RSI") => void;
   onDeletePriceRange: () => void;
   onDeletePriceRangeById: (id: string) => void;
   history: { time: string | number }[];
+  selectedDrawingTools: string[];
+  activeEngines: EngineType[];
+  setActiveEngines: React.Dispatch<React.SetStateAction<EngineType[]>>;
   onDrawingToolsChange: (tools: string[]) => void;
 onAskGaby: () => void;
 gabyChartHighlights: GabyChartHighlight[];
@@ -119,13 +122,16 @@ priceRangeDeletePosition,
 onDeletePriceRange,
 onDeletePriceRangeById,
 history,
+selectedDrawingTools,
+activeEngines,
+setActiveEngines,
 onDrawingToolsChange,
 onAskGaby,
 gabyChartHighlights,
 tourStep,
 }: ChartWorkspaceProps) {
 
-const [activeEngines, setActiveEngines] = useState<EngineType[]>([]);
+
 const [toolsOpen, setToolsOpen] = useState(false);
 const [timeframesOpen, setTimeframesOpen] = useState(false);
 const timeframesDropdownRef = useRef<HTMLDivElement>(null);
@@ -196,11 +202,7 @@ useEffect(() => {
 const [engineCloseSignal, setEngineCloseSignal] = useState(0);
 
 const toolsDropdownRef = useRef<HTMLDivElement>(null);
-const [selectedDrawingTools, setSelectedDrawingTools] = useState<string[]>([]);
 
-useEffect(() => {
-  onDrawingToolsChange(selectedDrawingTools);
-}, [selectedDrawingTools, onDrawingToolsChange]);
 const [stockOpenCountdown, setStockOpenCountdown] = useState("");
 
 useEffect(() => {
@@ -507,9 +509,9 @@ return (
     </div>
 
     <p className="whitespace-nowrap text-left text-xs text-zinc-400 justify-self-end w-[120px]">
-      {marketMode !== "STOCKS" && (
+      {(marketMode !== "STOCKS" || priceHigh24h != null) && (
         <>
-          24H High:{" "}
+          {marketMode === "STOCKS" ? "Day High:" : "24H High:"}{" "}
           <span className="text-green-400">
             {priceHigh24h != null
               ? `$${priceHigh24h.toLocaleString(undefined, {
@@ -526,9 +528,9 @@ return (
     </p>
 
     <p className="whitespace-nowrap text-left text-xs text-zinc-400 justify-self-end w-[120px]">
-      {marketMode !== "STOCKS" && (
+      {(marketMode !== "STOCKS" || priceLow24h != null) && (
         <>
-          24H Low:{" "}
+          {marketMode === "STOCKS" ? "Day Low:" : "24H Low:"}{" "}
           <span className="text-red-400">
             {priceLow24h != null
               ? `$${priceLow24h.toLocaleString(undefined, {
@@ -661,12 +663,12 @@ return (
     {now ? now.toLocaleTimeString() : "--:--:--"}
   </p>
 
-  {marketMode !== "STOCKS" && (
+  {(marketMode !== "STOCKS" || priceHigh24h != null || priceLow24h != null) && (
     <div className="ml-auto flex flex-col items-end gap-1 xl:ml-0 xl:flex-row xl:items-center xl:gap-4">
       <span className="hidden text-sm text-zinc-600 xl:inline">|</span>
 
       <p className="text-sm text-zinc-400">
-        24H High:{" "}
+        {marketMode === "STOCKS" ? "Day High:" : "24H High:"}{" "}
         <span className="text-green-400">
           {priceHigh24h != null
             ? `$${priceHigh24h.toLocaleString(undefined, {
@@ -679,7 +681,7 @@ return (
       <span className="hidden text-sm text-zinc-600 xl:inline">|</span>
 
       <p className="text-sm text-zinc-400">
-        24H Low:{" "}
+        {marketMode === "STOCKS" ? "Day Low:" : "24H Low:"}{" "}
         <span className="text-red-400">
           {priceLow24h != null
             ? `$${priceLow24h.toLocaleString(undefined, {
@@ -823,8 +825,10 @@ return (
                     key={tool.name}
                     type="button"
                     onClick={() => {
-                      setSelectedDrawingTools((prev) =>
-                        prev.includes(tool.name) ? [] : [tool.name]
+                      onDrawingToolsChange(
+                        selectedDrawingTools.includes(tool.name)
+                          ? []
+                          : [tool.name]
                       );
                     }}
                      className={`flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors ${

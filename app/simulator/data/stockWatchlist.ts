@@ -16,6 +16,18 @@ export const STOCK_WATCHLIST = [
   { symbol: "JPM", name: "JPMorgan Chase" },
   { symbol: "BAC", name: "Bank of America" },
 
+  // Consumer, energy, healthcare and technology
+  { symbol: "DIS", name: "Walt Disney" },
+  { symbol: "KO", name: "Coca-Cola" },
+  { symbol: "WMT", name: "Walmart" },
+  { symbol: "COST", name: "Costco Wholesale" },
+  { symbol: "XOM", name: "ExxonMobil" },
+  { symbol: "CVX", name: "Chevron" },
+  { symbol: "LLY", name: "Eli Lilly" },
+  { symbol: "JNJ", name: "Johnson & Johnson" },
+  { symbol: "ORCL", name: "Oracle" },
+  { symbol: "INTC", name: "Intel" },
+
   // Major ETFs
   { symbol: "SPY", name: "SPDR S&P 500 ETF Trust" },
   { symbol: "QQQ", name: "Invesco QQQ Trust" },

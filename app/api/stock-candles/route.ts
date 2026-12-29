@@ -24,6 +24,11 @@ export async function GET(request: NextRequest) {
     const timeframe = searchParams.get("timeframe") ?? "5M";
 
     const recent = searchParams.get("recent") === "1";
+
+    const adjustment =
+      searchParams.get("adjustment") === "raw"
+        ? "raw"
+        : "split";
     const pageLimit = recent ? 5 : 1000;
     const minimumBars = recent ? 5 : 500;
 
@@ -56,7 +61,7 @@ export async function GET(request: NextRequest) {
       `?timeframe=${alpacaTimeframe}` +
       `&start=${start.toISOString()}` +
       `&end=${end.toISOString()}` +
-      `&limit=${pageLimit}&adjustment=raw&feed=iex&sort=desc`;
+      `&limit=${pageLimit}&adjustment=${adjustment}&feed=iex&sort=desc`;
 
     let pageToken: string | null = null;
     let bars: any[] = [];

@@ -78,6 +78,11 @@ import { createCoinbaseFuturesOrderBook } from "./data/coinbaseFuturesOrderBook"
 import { useCoinbaseFuturesTopOfBook } from "./hooks/useCoinbaseFuturesTopOfBook";
 import { STOCK_WATCHLIST, type StockSymbol } from "./data/stockWatchlist";
 import { useStockMarket } from "./hooks/useStockMarket";
+import { calculateWilderRSISeries } from "@/lib/market/wilderRSI";
+import {
+  validateGabyToolbarCommand,
+  type GabyChartEngine,
+} from "./types/gabyChartCommand";
 import {
   subscribeToCoinbaseMarket,
 } from "@/lib/market/coinbaseWebSocket";
@@ -506,14 +511,11 @@ useEffect(() => {
 
 const [selectedDrawingTools, setSelectedDrawingTools] = useState<string[]>([]);
 
-const handleDrawingToolsChange = useCallback((tools: string[]) => {
-  setSelectedDrawingTools((previous) => {
-    const newlySelected = tools.find(
-      (tool) => !previous.includes(tool)
-    );
+const [activeEngines, setActiveEngines] =
+  useState<GabyChartEngine[]>([]);
 
-    return newlySelected ? [newlySelected] : [];
-  });
+const handleDrawingToolsChange = useCallback((tools: string[]) => {
+  setSelectedDrawingTools(tools.slice(0, 1));
 }, []);
 
 useEffect(() => {
@@ -1252,6 +1254,10 @@ const [offshoreTradeAmount, setOffshoreTradeAmount] =
   useState<number | "">("");
 const [stockTradeAmount, setStockTradeAmount] =
   useState<number | "">("");
+
+useEffect(() => {
+  setStockTradeAmount("");
+}, [selectedStock]);
 const [coinbaseContracts, setCoinbaseContracts] =
   useState<number | "">("");
 const [now, setNow] = useState<Date | null>(null);
@@ -1413,14 +1419,22 @@ const [trades, setTrades] = useState<Trade[]>([]);
 const [sessionLoaded, setSessionLoaded] = useState(false);
   const [simulatorReady, setSimulatorReady] = useState(false);
 
+  const [stockMonitoringNeeded, setStockMonitoringNeeded] =
+    useState(false);
+
 const {
   stockPrices,
+  stockDailyStats,
+  stockQuotes,
+  stockDayChanges,
   previousStockPrices,
   stockMarketOpen,
   stockNextOpen,
+  stockMarketEndsAt,
   updateStockPrices,
 } = useStockMarket({
   enabled: marketMode === "STOCKS",
+  monitoringEnabled: stockMonitoringNeeded,
   simulatorReady,
   selectedStock,
   selectedTimeframe,
@@ -1653,15 +1667,35 @@ const {
   buyStock,
   sellStock,
   closeStockPosition,
+  stockRiskSettings,
+  processStockProtectiveExits,
+  stockPendingOrders,
+  stockReservedCash,
+  getCurrentStockReservedCash,
+  stockAvailableShares,
+  placeStockLimitOrder,
+  cancelStockLimitOrder,
+  processStockLimitOrders,
   restoreStockTrading,
   resetStockTrading,
 
 } = useStockTrading({
   selectedStock,
-  currentPrice,
+  stockQuotes,
   stockMarketOpen,
+  stockMarketEndsAt,
+  accountId: user?.id ?? null,
+  accountReady: Boolean(
+    simulatorReady &&
+    sessionLoaded &&
+    user?.id &&
+    restoredSessionOwner === user.id
+  ),
   balance,
   tradeAmount: stockTradeAmount,
+  orderType,
+  takeProfit,
+  stopLoss,
   requireSignIn,
   setBalance,
   reservePracticeCash,
@@ -1672,6 +1706,55 @@ onStockClose: registerStockReview,
 });
 
 stockHistoryRef.current = stockHistory;
+
+useEffect(() => {
+  setStockMonitoringNeeded(
+    Boolean(
+      simulatorReady &&
+      sessionLoaded &&
+      user?.id &&
+      restoredSessionOwner === user.id &&
+      (
+        stockPendingOrders.length > 0 ||
+        Object.keys(stockRiskSettings).length > 0
+      )
+    )
+  );
+}, [
+  simulatorReady,
+  sessionLoaded,
+  user?.id,
+  restoredSessionOwner,
+  stockPendingOrders.length,
+  stockRiskSettings,
+]);
+
+useEffect(() => {
+  if (
+    !simulatorReady ||
+    !sessionLoaded ||
+    !user?.id ||
+    restoredSessionOwner !== user.id ||
+    !stockMarketOpen ||
+    (
+      stockPendingOrders.length === 0 &&
+      Object.keys(stockRiskSettings).length === 0
+    )
+  ) return;
+
+  processStockProtectiveExits(stockQuotes);
+  processStockLimitOrders(stockQuotes);
+}, [
+  simulatorReady,
+  sessionLoaded,
+  user?.id,
+  restoredSessionOwner,
+  stockMarketOpen,
+  stockMarketEndsAt,
+  stockPendingOrders,
+  stockRiskSettings,
+  stockQuotes,
+]);
 
 useEffect(() => {
   if (!subscriptionLoaded) return;
@@ -1703,11 +1786,19 @@ if (
   if (data.positions) setPositions({ ...emptyPositions, ...data.positions });
   if (data.averagePrices) setAveragePrices({ ...emptyPositions, ...data.averagePrices });
 
-if (data.stockPositions || data.stockAveragePrices || data.stockHistory) {
+if (
+  data.stockPositions ||
+  data.stockAveragePrices ||
+  data.stockHistory ||
+  data.stockPendingOrders ||
+  data.stockRiskSettings
+) {
   restoreStockTrading({
     positions: data.stockPositions,
     averagePrices: data.stockAveragePrices,
     history: data.stockHistory,
+    pendingOrders: data.stockPendingOrders,
+    riskSettings: data.stockRiskSettings,
   });
 }
 
@@ -1801,6 +1892,8 @@ JSON.stringify({
   stockPositions,
   stockAveragePrices,
   stockHistory,
+  stockPendingOrders,
+  stockRiskSettings,
 spotPositionManagement,
 spotPositionFacts,
 spotRiskSettings,
@@ -1833,6 +1926,8 @@ activeBottomTab,
   stockPositions,
   stockAveragePrices,
   stockHistory,
+  stockPendingOrders,
+  stockRiskSettings,
 spotPositionManagement,
 spotPositionFacts,
 spotRiskSettings,
@@ -4342,38 +4437,15 @@ function buildMAData(period: number) {
 }
 
 function buildRSIData(period = 14) {
+  const values = calculateWilderRSISeries(chartData, period);
+
   return chartData
-    .map((item, index, array) => {
-      if (index < period) return null;
+    .map((item, index) => {
+      const value = values[index];
 
-      const slice = array.slice(index - period, index + 1);
-
-      let gains = 0;
-      let losses = 0;
-
-      for (let i = 1; i < slice.length; i++) {
-        const change = slice[i].close - slice[i - 1].close;
-
-        if (change > 0) gains += change;
-        if (change < 0) losses += Math.abs(change);
-      }
-
-      const averageGain = gains / period;
-      const averageLoss = losses / period;
-
-      let rsi = 50;
-
-      if (averageLoss === 0) rsi = 100;
-      else if (averageGain === 0) rsi = 0;
-      else {
-        const rs = averageGain / averageLoss;
-        rsi = 100 - 100 / (1 + rs);
-      }
-
-      return {
-        time: item.time,
-        value: Number(rsi.toFixed(2)),
-      };
+      return value === null
+        ? null
+        : { time: item.time, value };
     })
     .filter(Boolean) as { time: any; value: number }[];
 }
@@ -4497,7 +4569,7 @@ const hasOpenSpotPosition =
   positions[selectedCoin] > 0;
 
 const activeTakeProfit =
-  marketMode === "GLOBAL_FUTURES"
+  marketMode === "GLOBAL_FUTURES" || marketMode === "STOCKS"
     ? null
     : marketMode === "SPOT"
     ? hasOpenSpotPosition
@@ -4512,7 +4584,7 @@ const activeTakeProfit =
     : null;
 
 const activeStopLoss =
-  marketMode === "GLOBAL_FUTURES"
+  marketMode === "GLOBAL_FUTURES" || marketMode === "STOCKS"
     ? null
     : marketMode === "SPOT"
     ? hasOpenSpotPosition
@@ -4553,6 +4625,58 @@ if (activeStopLoss != null) {
 
   if (slLine) {
     riskLinesRef.current.push(slLine);
+  }
+}
+
+if (marketMode === "STOCKS") {
+  function addStockLine(
+    price: number | null | undefined,
+    title: string,
+    color: string
+  ) {
+    if (
+      typeof price !== "number" ||
+      !Number.isFinite(price) ||
+      price <= 0
+    ) {
+      return;
+    }
+
+    const line = candleSeriesRef.current?.createPriceLine({
+      price,
+      color,
+      lineWidth: 2,
+      lineStyle: 2,
+      axisLabelVisible: true,
+      title,
+    });
+
+    if (line) {
+      riskLinesRef.current.push(line);
+    }
+  }
+
+  if ((stockPositions[selectedStock] ?? 0) > 0) {
+    const risk = stockRiskSettings[selectedStock];
+
+    addStockLine(
+      stockAveragePrices[selectedStock],
+      "ET",
+      "#64748b"
+    );
+
+    addStockLine(risk?.takeProfit, "TP", "#22c55e");
+    addStockLine(risk?.stopLoss, "SL", "#ef4444");
+  }
+
+  for (const order of stockPendingOrders) {
+    if (order.symbol !== selectedStock) continue;
+
+    addStockLine(
+      order.limitPrice,
+      order.side === "BUY" ? "LIMIT BUY" : "LIMIT SELL",
+      "#f59e0b"
+    );
   }
 }
 
@@ -4629,6 +4753,11 @@ if (marketMode === "GLOBAL_FUTURES") {
   history,
   futuresPositions,
   globalFuturesPendingOrders,
+  stockPositions,
+  stockAveragePrices,
+  stockPendingOrders,
+  stockRiskSettings,
+  selectedStock,
   positions,
   averagePrices,
   spotRiskSettings,
@@ -5350,6 +5479,10 @@ console.log("SPOT CLOSE REVIEW CREATED", {
 
   setBalance((prev) => prev + netSellValue);
 
+  const cloudPortfolioBalance =
+    practiceCashBalanceRef.current +
+    getCurrentStockReservedCash();
+
   setPositions((prev) => ({
     ...prev,
     [coin]: Math.max(0, prev[coin] - quantityToClose),
@@ -5597,7 +5730,7 @@ if (user && isPaid) {
           action: "SAVE_PORTFOLIO",
           expectedUserId: user.id,
           portfolio: {
-            balance: balance + netSellValue,
+            balance: cloudPortfolioBalance,
             positions: {
               ...positions,
               [coin]: Math.max(0, ownedAmount - quantityToClose),
@@ -5760,6 +5893,10 @@ const newAvg =
       return;
     }
 
+    const cloudPortfolioBalance =
+      practiceCashBalanceRef.current +
+      getCurrentStockReservedCash();
+
 setPositions((prev) => ({
   ...prev,
   [executionCoin]: newQty,
@@ -5840,7 +5977,7 @@ if (user && isPaid) {
       action: "SAVE_PORTFOLIO",
       expectedUserId: user.id,
       portfolio: {
-        balance: balance - spotOrder.totalRequired,
+        balance: cloudPortfolioBalance,
         positions: {
           ...positions,
           [executionCoin]: newQty,
@@ -6823,13 +6960,16 @@ const futuresUnrealizedPnl = futuresPositions.reduce((total, position) => {
 }, 0);
 
 const accountEquity =
-  marketMode === "FUTURES" ||
-  marketMode === "COINBASE_FUTURES" ||
-  marketMode === "GLOBAL_FUTURES"
-    ? balance + marginUsed + futuresUnrealizedPnl
-    : marketMode === "STOCKS"
-    ? stockPortfolioValue
-    : portfolioValue;
+  stockReservedCash +
+  (
+    marketMode === "FUTURES" ||
+    marketMode === "COINBASE_FUTURES" ||
+    marketMode === "GLOBAL_FUTURES"
+      ? balance + marginUsed + futuresUnrealizedPnl
+      : marketMode === "STOCKS"
+      ? stockPortfolioValue
+      : portfolioValue
+  );
 const accountValue = accountEquity;
 
 const totalPnl = accountValue - startingBalance;
@@ -6842,7 +6982,7 @@ const totalPnlPercent =
   }
 
 const activePendingOrder =
-  marketMode === "GLOBAL_FUTURES"
+  marketMode === "GLOBAL_FUTURES" || marketMode === "STOCKS"
     ? null
     : marketMode === "FUTURES" ||
   marketMode === "COINBASE_FUTURES"
@@ -6968,7 +7108,11 @@ return (
   
   watchlist={watchlist}
   previousPrices={marketMode === "STOCKS" ? previousStockPrices : displayPreviousPrices}
-  priceChanges24h={displayPriceChanges}
+  priceChanges24h={
+    marketMode === "STOCKS"
+      ? stockDayChanges
+      : displayPriceChanges
+  }
   searchTerm={searchTerm}
   setSearchTerm={setSearchTerm}
   marketMode={marketMode}
@@ -6996,17 +7140,17 @@ setSelectedCoin={handleSelectSymbol}
   currentPrice={currentPrice}
   priceChange24h={
     marketMode === "STOCKS"
-      ? null
+      ? stockDayChanges[selectedStock] ?? null
       : displayPriceChanges[selectedCoin] ?? null
   }
   priceHigh24h={
     marketMode === "STOCKS"
-      ? null
+      ? stockDailyStats[selectedStock]?.dayHigh ?? null
       : displayPriceHighs[selectedCoin] ?? null
   }
   priceLow24h={
     marketMode === "STOCKS"
-      ? null
+      ? stockDailyStats[selectedStock]?.dayLow ?? null
       : displayPriceLows[selectedCoin] ?? null
   }
   marketMode={marketMode}
@@ -7064,6 +7208,9 @@ onSetHorizontalLineLabelPosition={handleSetHorizontalLineLabelPosition}
   onDeletePriceRange={handleDeletePriceRange}
   onDeletePriceRangeById={handleDeletePriceRangeById}
   history={history}
+  selectedDrawingTools={selectedDrawingTools}
+  activeEngines={activeEngines}
+  setActiveEngines={setActiveEngines}
   onDrawingToolsChange={handleDrawingToolsChange}
   onAskGaby={openSimulatorGaby}
   gabyChartHighlights={gabyChartHighlights}
@@ -7274,6 +7421,33 @@ setTrades={setTrades}
   currentEntryQuality={currentEntryQuality}
   selectedTimeframe={selectedTimeframe}
   currentPrice={currentPrice}
+  stockExecutionContext={
+    marketMode === "STOCKS"
+      ? {
+          marketOpen: stockMarketOpen,
+          quote: stockQuotes[selectedStock] ?? null,
+          ownedShares: stockPositions[selectedStock] ?? 0,
+          availableShares: stockAvailableShares,
+          averageEntryPrice:
+            stockAveragePrices[selectedStock] ?? null,
+          risk: stockRiskSettings[selectedStock] ?? null,
+          pendingOrders: stockPendingOrders
+            .filter((order) => order.symbol === selectedStock)
+            .map((order) => ({
+              side: order.side,
+              quantity: order.quantity,
+              limitPrice: order.limitPrice,
+              reservedCash: order.reservedCash,
+              risk: order.risk ?? null,
+            })),
+        }
+      : null
+  }
+  stockDayStats={
+    marketMode === "STOCKS"
+      ? stockDailyStats[selectedStock] ?? null
+      : null
+  }
   priceChange24h={
     marketMode === "STOCKS"
       ? null
@@ -7311,6 +7485,8 @@ setTrades={setTrades}
     })),
     manualPriceRangeMeasurements: priceRangeDrawings ?? [],
   })}
+  indicatorPanel={indicatorPanel}
+  activeEngines={activeEngines}
   chartHighlightState={chartHighlightState}
   infoPanelContent={infoPanelContent}
   getPanelRenderState={() => {
@@ -7402,6 +7578,47 @@ onChartCommand={(command) => {
         }
       });
     });
+  }
+
+  if (
+    action === "SET_DRAWING_TOOL" ||
+    action === "SET_ENGINES"
+  ) {
+    const toolbar = validateGabyToolbarCommand(command);
+
+    if (!toolbar) return;
+
+    if (toolbar.action === "SET_DRAWING_TOOL") {
+      // Manual drawing modes are intended for desktop.
+      if (toolbar.tool !== null && window.innerWidth < 1280) {
+        return;
+      }
+
+      handleDrawingToolsChange(
+        toolbar.tool === null ? [] : [toolbar.tool]
+      );
+
+      return;
+    }
+
+    setActiveEngines(toolbar.engines);
+    return;
+  }
+
+  if (action === "SET_INDICATOR_PANEL") {
+    if (
+      command.panel === "VOLUME" ||
+      command.panel === "RSI"
+    ) {
+      setIndicatorPanel(command.panel);
+    }
+
+    return;
+  }
+
+  if (action === "GO_LIVE") {
+    chartInstanceRef.current?.timeScale().scrollToRealTime();
+    return;
   }
 
   if (action === "SET_TIMEFRAME" || action === "SET_CHART") {
@@ -8356,6 +8573,20 @@ resetAccount={() => setShowResetModal(true)}
     setLimitPrice={setLimitPrice}
     selectedCoin={selectedSymbol}
     currentPrice={currentPrice}
+    quote={stockQuotes[selectedStock]}
+    marketOpen={stockMarketOpen}
+    marketStatusKnown={
+      stockMarketOpen || stockNextOpen !== null
+    }
+    ownedShares={stockPositions[selectedStock] ?? 0}
+    availableShares={stockAvailableShares}
+    onPlaceLimitOrder={(side, price) => {
+      if (placeStockLimitOrder(side, price) === true) {
+        setActiveBottomTab("ORDERS");
+      }
+    }}
+    averageEntryPrice={stockAveragePrices[selectedStock]}
+    positionRisk={stockRiskSettings[selectedStock]}
     balance={balance}
     message={message}
     buyCoin={buyStock}
@@ -8392,6 +8623,8 @@ resetAccount={() => setShowResetModal(true)}
   stockPositions={stockPositions}
 stockPrices={stockPrices}
 stockAveragePrices={stockAveragePrices}
+stockRiskSettings={stockRiskSettings}
+stockPendingOrders={stockPendingOrders}
 closeStockPosition={closeStockPosition}
   spotRiskSettings={spotRiskSettings}
   closeSpotPosition={closeSpotPosition}
@@ -8423,6 +8656,8 @@ closeStockPosition={closeStockPosition}
 {activeBottomTab === "ORDERS" && (
   <PortfolioOrders
     marketMode={marketMode}
+    stockPendingOrders={stockPendingOrders}
+    onCancelStockLimitOrder={cancelStockLimitOrder}
     globalFuturesPendingOrders={globalFuturesPendingOrders}
     onCancelGlobalFuturesOrder={cancelGlobalFuturesLimitOrder}
     pendingLimitOrder={pendingLimitOrder}

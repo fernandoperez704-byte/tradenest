@@ -166,7 +166,7 @@ const updateZoneHighlight = () => {
 
 const candleUrl =
   mode === "STOCKS"
-    ? `/api/stock-candles?symbol=${coin}&timeframe=${timeframe}&t=${Date.now()}`
+    ? `/api/stock-candles?symbol=${coin}&timeframe=${timeframe}&adjustment=raw&t=${Date.now()}`
     : `/api/candles?symbol=${coin}&timeframe=${timeframe}&start=${start}&end=${end}`;
 
 fetch(candleUrl)

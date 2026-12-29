@@ -6,6 +6,8 @@ const symbols = [
   "NVDA", "TSLA", "AAPL", "AMD", "AMZN",
   "MSFT", "META", "GOOGL", "PLTR", "AVGO",
   "NFLX", "COIN", "MSTR", "JPM", "BAC",
+  "DIS", "KO", "WMT", "COST", "XOM",
+  "CVX", "LLY", "JNJ", "ORCL", "INTC",
   "SPY", "QQQ", "IWM", "DIA", "VTI",
 ];
 
@@ -71,6 +73,88 @@ function broadcastStock(payload) {
   }
 }
 
+const pendingStockQuotes = new Map();
+let quoteFlushTimer = null;
+
+function validQuotePrice(value) {
+  return typeof value === "number" &&
+    Number.isFinite(value) &&
+    value > 0
+    ? value
+    : null;
+}
+
+function validQuoteSize(value) {
+  return typeof value === "number" &&
+    Number.isSafeInteger(value) &&
+    value > 0
+    ? value
+    : null;
+}
+
+function queueStockQuote(event) {
+  if (!symbols.includes(event.S)) return;
+
+  if (
+    typeof event.t !== "string" ||
+    !Number.isFinite(Date.parse(event.t))
+  ) return;
+
+  const bidSizeLots = validQuoteSize(event.bs);
+  const askSizeLots = validQuoteSize(event.as);
+
+  const bestBid = bidSizeLots !== null
+    ? validQuotePrice(event.bp)
+    : null;
+
+  const bestAsk = askSizeLots !== null
+    ? validQuotePrice(event.ap)
+    : null;
+
+  const validSpread =
+    bestBid !== null &&
+    bestAsk !== null &&
+    bestAsk >= bestBid;
+
+  pendingStockQuotes.set(event.S, {
+    type: "quote",
+    symbol: event.S,
+    bestBid,
+    bestAsk,
+    bidSizeLots: bestBid !== null ? bidSizeLots : null,
+    askSizeLots: bestAsk !== null ? askSizeLots : null,
+    spread: validSpread
+      ? Number((bestAsk - bestBid).toFixed(8))
+      : null,
+    mid: validSpread
+      ? (bestBid + bestAsk) / 2
+      : null,
+    timestamp: event.t,
+    source: "ALPACA_IEX",
+  });
+
+  if (quoteFlushTimer !== null) return;
+
+  quoteFlushTimer = setTimeout(() => {
+    quoteFlushTimer = null;
+
+    for (const quote of pendingStockQuotes.values()) {
+      broadcastStock(quote);
+    }
+
+    pendingStockQuotes.clear();
+  }, 500);
+}
+
+function clearPendingStockQuotes() {
+  if (quoteFlushTimer !== null) {
+    clearTimeout(quoteFlushTimer);
+    quoteFlushTimer = null;
+  }
+
+  pendingStockQuotes.clear();
+}
+
 let upstream = null;
 let reconnectTimer = null;
 let stopping = false;
@@ -116,6 +200,7 @@ function connectAlpaca() {
           action: "subscribe",
           trades: symbols,
           bars: symbols,
+          quotes: symbols,
         }));
       }
 
@@ -134,6 +219,10 @@ function connectAlpaca() {
           price: Number(event.p),
           time: event.t,
         });
+      }
+
+      if (event.T === "q") {
+        queueStockQuote(event);
       }
 
       if (event.T === "b") {
@@ -156,7 +245,15 @@ function connectAlpaca() {
   });
 
   ws.on("close", () => {
+    clearPendingStockQuotes();
+
     if (stopping) return;
+
+    broadcastStock({
+      type: "quoteStatus",
+      connected: false,
+      source: "ALPACA_IEX",
+    });
 
     console.log("[Alpaca] Reconnecting in 5 seconds.");
     reconnectTimer = setTimeout(connectAlpaca, 5000);
@@ -180,6 +277,7 @@ server.listen(port, "0.0.0.0", () => {
 
 function shutdown() {
   stopping = true;
+  clearPendingStockQuotes();
 
   if (reconnectTimer) clearTimeout(reconnectTimer);
   upstream?.terminate();

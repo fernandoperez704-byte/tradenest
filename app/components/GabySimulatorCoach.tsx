@@ -119,7 +119,18 @@ experimentPortfolioContext: {
   movingAverageAnalysis?: any;
   currentEntryQuality?: string | null;
   selectedTimeframe?: string;
+  indicatorPanel?: "VOLUME" | "RSI";
+  activeEngines?: string[];
   currentPrice?: number;
+  stockExecutionContext?: Record<string, unknown> | null;
+  stockDayStats?: {
+    previousClose: number | null;
+    dayHigh: number | null;
+    dayLow: number | null;
+    dayBarTime: string | null;
+    previousDayBarTime: string | null;
+  } | null;
+
   priceChange24h?: number | null;
   priceHigh24h?: number | null;
   priceLow24h?: number | null;
@@ -194,7 +205,11 @@ setFuturesHistory,
   movingAverageAnalysis,
   currentEntryQuality,
   selectedTimeframe,
+  indicatorPanel,
+  activeEngines,
   currentPrice,
+  stockExecutionContext,
+  stockDayStats,
   priceChange24h,
   priceHigh24h,
   priceLow24h,
@@ -884,7 +899,15 @@ function selectTradingExperience(
                 : undefined,
             selectedCoin,
             selectedTimeframe,
+            indicatorPanel,
+            activeEngines,
             currentPrice,
+            stockExecutionContext:
+              mode === "STOCKS"
+                ? stockExecutionContext ?? null
+                : undefined,
+            stockDayStats:
+              mode === "STOCKS" ? stockDayStats ?? null : undefined,
             priceChange24h,
             priceHigh24h,
             priceLow24h,

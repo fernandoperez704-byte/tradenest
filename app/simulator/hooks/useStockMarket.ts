@@ -5,8 +5,139 @@ import type { Dispatch, SetStateAction } from "react";
 import type { PricePoint } from "../types/simulator";
 import type { StockSymbol } from "../data/stockWatchlist";
 
+export type StockQuote = {
+  bestBid: number | null;
+  bestAsk: number | null;
+  bidSizeLots: number | null;
+  askSizeLots: number | null;
+  spread: number | null;
+  mid: number | null;
+  timestamp: string;
+  source: "ALPACA_IEX";
+  delivery: "SNAPSHOT" | "STREAM" | "LAST_KNOWN";
+};
+
+type StockQuotes = Partial<Record<StockSymbol, StockQuote>>;
+
+function normalizeStockQuote(
+  value: unknown,
+  delivery: StockQuote["delivery"]
+): StockQuote | null {
+  if (!value || typeof value !== "object") return null;
+
+  const quote = value as Record<string, unknown>;
+
+  if (
+    quote.source !== "ALPACA_IEX" ||
+    typeof quote.timestamp !== "string" ||
+    !Number.isFinite(Date.parse(quote.timestamp))
+  ) return null;
+
+  function validPrice(value: unknown): number | null {
+    return typeof value === "number" &&
+      Number.isFinite(value) &&
+      value > 0
+      ? value
+      : null;
+  }
+
+  function validSize(value: unknown): number | null {
+    return typeof value === "number" &&
+      Number.isSafeInteger(value) &&
+      value > 0
+      ? value
+      : null;
+  }
+
+  const bidSizeLots = validSize(quote.bidSizeLots);
+  const askSizeLots = validSize(quote.askSizeLots);
+
+  const bestBid = bidSizeLots !== null
+    ? validPrice(quote.bestBid)
+    : null;
+
+  const bestAsk = askSizeLots !== null
+    ? validPrice(quote.bestAsk)
+    : null;
+
+  const validSpread =
+    bestBid !== null &&
+    bestAsk !== null &&
+    bestAsk >= bestBid;
+
+  return {
+    bestBid,
+    bestAsk,
+    bidSizeLots: bestBid !== null ? bidSizeLots : null,
+    askSizeLots: bestAsk !== null ? askSizeLots : null,
+    spread: validSpread
+      ? Number((bestAsk! - bestBid!).toFixed(8))
+      : null,
+    mid: validSpread
+      ? (bestAsk! + bestBid!) / 2
+      : null,
+    timestamp: quote.timestamp,
+    source: "ALPACA_IEX",
+    delivery,
+  };
+}
+
+function mergeStockQuotes(
+  previous: StockQuotes,
+  incoming: StockQuotes
+): StockQuotes {
+  const next = { ...previous };
+
+  for (const [key, quote] of Object.entries(incoming)) {
+    if (!quote) continue;
+
+    const symbol = key as StockSymbol;
+    const existing = previous[symbol];
+
+    if (existing) {
+      const oldTime = Date.parse(existing.timestamp);
+      const newTime = Date.parse(quote.timestamp);
+
+      if (newTime < oldTime) continue;
+
+      if (
+        newTime === oldTime &&
+        existing.delivery === "STREAM" &&
+        quote.delivery !== "STREAM"
+      ) continue;
+    }
+
+    next[symbol] = quote;
+  }
+
+  return next;
+}
+
+export function isStockQuoteLive(
+  quote: StockQuote | null | undefined,
+  marketOpen: boolean,
+  now = Date.now()
+): boolean {
+  if (!marketOpen || quote?.delivery !== "STREAM") {
+    return false;
+  }
+
+  const age = now - Date.parse(quote.timestamp);
+
+  return Number.isFinite(age) && age >= -2000 && age <= 15000;
+}
+
+type StockDailyStats = {
+  previousClose: number | null;
+  dayHigh: number | null;
+  dayLow: number | null;
+  dayBarTime: string | null;
+  previousDayBarTime: string | null;
+};
+
 type Props = {
   enabled: boolean;
+  monitoringEnabled?: boolean;
   simulatorReady: boolean;
   selectedStock: StockSymbol;
   selectedTimeframe: string;
@@ -17,6 +148,7 @@ type Props = {
 
 export function useStockMarket({
   enabled,
+  monitoringEnabled = false,
   simulatorReady,
   selectedStock,
   selectedTimeframe,
@@ -26,6 +158,17 @@ export function useStockMarket({
 }: Props) {
   const [stockPrices, setStockPrices] = useState<Partial<Record<StockSymbol, number>>>({});
   const [previousStockPrices, setPreviousStockPrices] = useState<Partial<Record<StockSymbol, number>>>({});
+  const [stockDailyStats, setStockDailyStats] =
+    useState<Partial<Record<StockSymbol, StockDailyStats>>>({});
+
+  const [stockQuotes, setStockQuotes] =
+    useState<StockQuotes>({});
+
+  const feedEnabled = enabled || monitoringEnabled;
+
+  const [stockMarketEndsAt, setStockMarketEndsAt] =
+    useState<number | null>(null);
+
   const [stockMarketOpen, setStockMarketOpen] = useState(false);
 const [stockNextOpen, setStockNextOpen] = useState<string | null>(null);
 
@@ -62,45 +205,91 @@ const [stockNextOpen, setStockNextOpen] = useState<string | null>(null);
     history,
   ]);
 
-  async function updateStockPrices() {
+  async function updateStockPrices(includePrices = true) {
     try {
       const response = await fetch("/api/stock-prices");
       const data = await response.json();
 
       if (!Array.isArray(data)) throw new Error("Invalid stock price data");
 
-      const realPrices = data.reduce((acc: Partial<Record<StockSymbol, number>>, item: { symbol: string; price: number | string | null }) => {
-        if (item.price != null) acc[item.symbol as StockSymbol] = Number(item.price);
-        return acc;
-      }, {});
+      const realPrices: Partial<Record<StockSymbol, number>> = {};
+      const dailyStats: Partial<Record<StockSymbol, StockDailyStats>> = {};
+      const snapshotQuotes: StockQuotes = {};
 
-      setStockPrices((prev) => {
-        setPreviousStockPrices(prev);
-        return { ...prev, ...realPrices };
-      });
+      function validPrice(value: unknown): number | null {
+        return typeof value === "number" &&
+          Number.isFinite(value) &&
+          value > 0
+          ? value
+          : null;
+      }
+
+      for (const item of data) {
+        if (!item || typeof item.symbol !== "string") continue;
+
+        const symbol = item.symbol as StockSymbol;
+        const price = validPrice(item.price);
+
+        const quote = normalizeStockQuote(
+          item.quote,
+          "SNAPSHOT"
+        );
+
+        if (quote) snapshotQuotes[symbol] = quote;
+
+        if (price !== null) realPrices[symbol] = price;
+
+        dailyStats[symbol] = {
+          previousClose: validPrice(item.previousClose),
+          dayHigh: validPrice(item.dayHigh),
+          dayLow: validPrice(item.dayLow),
+          dayBarTime:
+            typeof item.dayBarTime === "string"
+              ? item.dayBarTime
+              : null,
+          previousDayBarTime:
+            typeof item.previousDayBarTime === "string"
+              ? item.previousDayBarTime
+              : null,
+        };
+      }
+
+      setStockDailyStats(dailyStats);
+
+      setStockQuotes((previous) =>
+        mergeStockQuotes(previous, snapshotQuotes)
+      );
+
+      if (includePrices) {
+        setStockPrices((prev) => {
+          setPreviousStockPrices(prev);
+          return { ...prev, ...realPrices };
+        });
+      }
     } catch (error) {
       console.error("Stock price update failed:", error);
     }
   }
 
 useEffect(() => {
-  if (!enabled) return;
+  if (!feedEnabled) return;
 
   const timer = setTimeout(() => {
     updateStockPrices();
   }, 0);
 
   return () => clearTimeout(timer);
-}, [enabled]);
+}, [feedEnabled]);
 
 useEffect(() => {
-  if (!enabled) return;
+  if (!feedEnabled) return;
 
   let stopped = false;
   let busy = false;
+  let previousMarketOpen: boolean | null = null;
   const controller = new AbortController();
 
-  async function refreshMarketStatus() {
+  async function refreshMarketStatus(forceStats = false) {
     if (
       stopped ||
       busy ||
@@ -124,11 +313,38 @@ useEffect(() => {
 
       if (stopped) return;
 
-      setStockMarketOpen(Boolean(data.isOpen));
+      const isOpen = Boolean(data.isOpen);
+
+      if (
+        forceStats ||
+        (
+          previousMarketOpen !== null &&
+          (isOpen || previousMarketOpen)
+        )
+      ) {
+        // Refresh daily facts without overwriting WebSocket prices.
+        void updateStockPrices(false);
+      }
+
+      previousMarketOpen = isOpen;
+
+      const closingTime =
+        typeof data.nextClose === "string"
+          ? Date.parse(data.nextClose)
+          : NaN;
+
+      setStockMarketEndsAt(
+        isOpen && Number.isFinite(closingTime)
+          ? closingTime
+          : null
+      );
+
+      setStockMarketOpen(isOpen);
       setStockNextOpen(data.nextOpen ?? null);
     } catch {
       if (!stopped) {
         setStockMarketOpen(false);
+        setStockMarketEndsAt(null);
         setStockNextOpen(null);
       }
     } finally {
@@ -143,9 +359,15 @@ useEffect(() => {
     60_000
   );
 
+  const refreshVisibleStatus = () => {
+    if (document.visibilityState === "visible") {
+      void refreshMarketStatus(true);
+    }
+  };
+
   document.addEventListener(
     "visibilitychange",
-    refreshMarketStatus
+    refreshVisibleStatus
   );
 
   return () => {
@@ -155,17 +377,69 @@ useEffect(() => {
 
     document.removeEventListener(
       "visibilitychange",
-      refreshMarketStatus
+      refreshVisibleStatus
     );
   };
-}, [enabled]);
+}, [feedEnabled]);
 
 useEffect(() => {
-  if (!enabled || !simulatorReady) return;
+  if (!feedEnabled || !simulatorReady) return;
 
   let socket: WebSocket | null = null;
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   let stopped = false;
+
+  let pendingQuotes: StockQuotes = {};
+  let quoteTimer: ReturnType<typeof setTimeout> | null = null;
+
+  function clearQuoteBuffer() {
+    if (quoteTimer !== null) {
+      clearTimeout(quoteTimer);
+      quoteTimer = null;
+    }
+
+    pendingQuotes = {};
+  }
+
+  function invalidateStreamingQuotes() {
+    clearQuoteBuffer();
+
+    setStockQuotes((previous) => {
+      const next = { ...previous };
+
+      for (const [key, quote] of Object.entries(previous)) {
+        if (quote?.delivery !== "STREAM") continue;
+
+        next[key as StockSymbol] = {
+          ...quote,
+          delivery: "LAST_KNOWN",
+        };
+      }
+
+      return next;
+    });
+  }
+
+  function queueQuote(symbol: StockSymbol, quote: StockQuote) {
+    pendingQuotes = mergeStockQuotes(
+      pendingQuotes,
+      { [symbol]: quote }
+    );
+
+    if (quoteTimer !== null) return;
+
+    quoteTimer = setTimeout(() => {
+      quoteTimer = null;
+      if (stopped) return;
+
+      const incoming = pendingQuotes;
+      pendingQuotes = {};
+
+      setStockQuotes((previous) =>
+        mergeStockQuotes(previous, incoming)
+      );
+    }, 100);
+  }
 
   const connect = () => {
     if (stopped) return;
@@ -174,7 +448,36 @@ useEffect(() => {
 
     socket.onmessage = (event) => {
       try {
+        if (stopped) return;
+
         const message = JSON.parse(event.data);
+
+        if (message.type === "quoteStatus") {
+          if (message.connected === false) {
+            invalidateStreamingQuotes();
+          }
+
+          return;
+        }
+
+        if (message.type === "quote") {
+          if (
+            typeof message.symbol !== "string" ||
+            !/^[A-Z]{1,8}$/.test(message.symbol)
+          ) return;
+
+          const quote = normalizeStockQuote(
+            message,
+            "STREAM"
+          );
+
+          if (quote) {
+            queueQuote(message.symbol as StockSymbol, quote);
+          }
+
+          return;
+        }
+
         if (message.type !== "trade") return;
 
         const symbol = message.symbol as StockSymbol;
@@ -197,6 +500,9 @@ useEffect(() => {
 
     socket.onclose = () => {
       if (stopped) return;
+
+      invalidateStreamingQuotes();
+
       reconnectTimer = setTimeout(connect, 5000);
     };
   };
@@ -206,9 +512,10 @@ useEffect(() => {
   return () => {
     stopped = true;
     if (reconnectTimer) clearTimeout(reconnectTimer);
+    invalidateStreamingQuotes();
     socket?.close();
   };
-}, [enabled, simulatorReady, setHistory]);
+}, [feedEnabled, simulatorReady, setHistory]);
 
 useEffect(() => {
   if (
@@ -399,11 +706,33 @@ useEffect(() => {
   setHistory,
 ]);
 
+const stockDayChanges: Partial<Record<StockSymbol, number>> = {};
+
+for (const [key, stats] of Object.entries(stockDailyStats)) {
+  const symbol = key as StockSymbol;
+  const price = stockPrices[symbol];
+
+  if (
+    stats.previousClose !== null &&
+    stats.previousClose > 0 &&
+    typeof price === "number" &&
+    Number.isFinite(price) &&
+    price > 0
+  ) {
+    stockDayChanges[symbol] =
+      ((price - stats.previousClose) / stats.previousClose) * 100;
+  }
+}
+
 return {
   stockPrices,
+  stockDailyStats,
+  stockQuotes,
+  stockDayChanges,
   previousStockPrices,
   stockMarketOpen,
   stockNextOpen,
+  stockMarketEndsAt,
   updateStockPrices,
 };
 
