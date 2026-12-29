@@ -15,6 +15,10 @@ export const gabyContextTool: OpenAI.ChatCompletionFunctionTool = {
       "Referenced fields are available, not missing. " +
       "CURRENT_POSITION includes current simulator holdings and any supplied order preview. " +
       "PORTFOLIO_VALUATION provides calculated position values, gross unrealized P/L, returns, allocated margin and combined account equity using available market reference prices. " +
+      "LEARNING_PROGRESS retrieves the user's recorded Basic Academy reading completion and checkpoint status. " +
+      "STRUCTURAL_EVIDENCE provides chronological local and major swing highs and lows, exact candle drawing references, and up to 40 recent completed candle closes from the active chart. It supports geometric pattern analysis without full raw candle history. " +
+      "ENGINE_PATTERN_ANALYSIS reports the existing simulator pattern engine's heuristic classification for explaining that engine's output, rather than verified chart geometry. " +
+      "Retrieve CANDLE_HISTORY when additional OHLC, volume, or historical evidence is necessary and not already represented in the structural evidence. " +
       "General trading education may not require additional context.",
     strict: true,
     parameters: {
@@ -28,7 +32,10 @@ export const gabyContextTool: OpenAI.ChatCompletionFunctionTool = {
               "CURRENT_MARKET",
               "ACTIVE_INFO_PANEL",
               "DAILY_MARKET_BRIEF",
+              "LEARNING_PROGRESS",
               "CANDLE_HISTORY",
+              "STRUCTURAL_EVIDENCE",
+              "ENGINE_PATTERN_ANALYSIS",
               "MARKET_DATA",
               "REJECTION_ANALYSIS",
               "NEAREST_SUPPORT",
@@ -152,7 +159,10 @@ export type GabyContextCategory =
   | "CURRENT_MARKET"
   | "ACTIVE_INFO_PANEL"
   | "DAILY_MARKET_BRIEF"
+  | "LEARNING_PROGRESS"
   | "CANDLE_HISTORY"
+  | "STRUCTURAL_EVIDENCE"
+  | "ENGINE_PATTERN_ANALYSIS"
   | "MARKET_DATA"
   | "REJECTION_ANALYSIS"
   | "NEAREST_SUPPORT"

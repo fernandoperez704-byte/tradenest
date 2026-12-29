@@ -205,40 +205,163 @@ function percentDistance(price: number, ma: number): number {
   return ((price - ma) / ma) * 100;
 }
 
-function getSwingHighs(candles: Candle[], lookback = 5): number[] {
+function getSwingIndices(
+  candles: Candle[],
+  side: "HIGH" | "LOW",
+  lookback = 5
+): number[] {
   const swings: number[] = [];
+
   for (let i = lookback; i < candles.length - lookback; i++) {
     const current = candles[i];
     const leftCandles = candles.slice(i - lookback, i);
     const rightCandles = candles.slice(i + 1, i + 1 + lookback);
 
-    const isSwingHigh =
-      leftCandles.every((candle) => current.high > candle.high) &&
-      rightCandles.every((candle) => current.high > candle.high);
+    const isSwing =
+      side === "HIGH"
+        ? leftCandles.every(
+            candle => current.high > candle.high
+          ) &&
+          rightCandles.every(
+            candle => current.high > candle.high
+          )
+        : leftCandles.every(
+            candle => current.low < candle.low
+          ) &&
+          rightCandles.every(
+            candle => current.low < candle.low
+          );
 
-    if (isSwingHigh) {
-      swings.push(current.high);
+    if (isSwing) {
+      swings.push(i);
     }
   }
+
   return swings;
 }
 
+// Preserve the existing engine output and calculations.
+function getSwingHighs(candles: Candle[], lookback = 5): number[] {
+  return getSwingIndices(candles, "HIGH", lookback)
+    .map(index => candles[index].high);
+}
+
 function getSwingLows(candles: Candle[], lookback = 5): number[] {
-  const swings: number[] = [];
-  for (let i = lookback; i < candles.length - lookback; i++) {
-    const current = candles[i];
-    const leftCandles = candles.slice(i - lookback, i);
-    const rightCandles = candles.slice(i + 1, i + 1 + lookback);
+  return getSwingIndices(candles, "LOW", lookback)
+    .map(index => candles[index].low);
+}
 
-    const isSwingLow =
-      leftCandles.every((candle) => current.low < candle.low) &&
-      rightCandles.every((candle) => current.low < candle.low);
+export type GabyStructuralPoint = {
+  time: number;
+  candlePrice: "HIGH" | "LOW";
+  price: number;
+  scale: "LOCAL" | "MAJOR";
+};
 
-    if (isSwingLow) {
-      swings.push(current.low);
+export function getGabyStructuralEvidence(
+  candles: Candle[]
+) {
+  if (!Array.isArray(candles) || candles.length < 2) {
+    return null;
+  }
+
+  const recent = candles.slice(-200);
+
+  // Conservatively exclude the latest potentially forming candle.
+  const completed = recent.slice(0, -1);
+
+  const timestamps = completed.map(candle => {
+    const value = candle?.time;
+
+    if (
+      typeof value !== "number" &&
+      typeof value !== "string"
+    ) return NaN;
+
+    const numeric = Number(value);
+
+    return Number.isFinite(numeric) && numeric > 0
+      ? numeric < 100000000000
+        ? numeric * 1000
+        : numeric
+      : typeof value === "string"
+        ? Date.parse(value)
+        : NaN;
+  });
+
+  const invalid = completed.some((candle, index) =>
+    !Number.isSafeInteger(timestamps[index]) ||
+    timestamps[index] <= 0 ||
+    (
+      index > 0 &&
+      timestamps[index] <= timestamps[index - 1]
+    ) ||
+    !Number.isFinite(candle?.high) ||
+    !Number.isFinite(candle?.low) ||
+    candle.low <= 0 ||
+    candle.high < candle.low
+  );
+
+  if (invalid) return null;
+
+  const points = new Map<string, GabyStructuralPoint>();
+
+  const sides = ["HIGH", "LOW"] as const;
+
+  for (const side of sides) {
+    for (const lookback of [2, 5]) {
+      const indices = getSwingIndices(
+        completed,
+        side,
+        lookback
+      );
+
+      for (const index of indices) {
+        const candle = completed[index];
+
+        points.set(`${index}:${side}`, {
+          time: timestamps[index],
+          candlePrice: side,
+          price: side === "HIGH"
+            ? candle.high
+            : candle.low,
+          scale: lookback === 5 ? "MAJOR" : "LOCAL",
+        });
+      }
     }
   }
-  return swings;
+
+  return {
+    source: "OBSERVED_CANDLE_SWINGS",
+    candleCount: completed.length,
+    latestCandleExcluded: true,
+
+    localLookback: 2,
+    majorLookback: 5,
+
+    startTime: timestamps[0],
+    endTime: timestamps[timestamps.length - 1],
+
+    // Compact close history for evaluating recent formations
+    // without retrieving complete OHLC candle objects.
+    recentCompletedCloses: {
+      columns: ["time", "close"],
+      rows: completed.slice(-40)
+        .map((candle, index) => [
+          timestamps[
+            Math.max(0, completed.length - 40) + index
+          ],
+          candle.close,
+        ])
+        .filter(row =>
+          Number.isFinite(row[1]) && row[1] > 0
+        ),
+    },
+
+    points: [...points.values()].sort(
+      (a, b) => a.time - b.time
+    ),
+  };
 }
 
 function groupZones(levels: number[], tolerancePercent = 0.0025): PriceZone[] {

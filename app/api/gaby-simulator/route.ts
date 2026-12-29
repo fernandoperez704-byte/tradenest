@@ -1,4 +1,9 @@
 import { createGabyMarketDataLoader } from "@/lib/gaby/core/gabyMarketDataContext";
+import {
+  validateGabyTimeframeCommand,
+  validateGabyChartDestination,
+} from "@/lib/gaby/core/gabyChartNavigation";
+import { loadGabyBasicLearningProgress } from "@/lib/gaby/core/gabyLearningProgress";
 import { buildGabyAccountSnapshot } from "@/lib/gaby/core/gabyAccountContext";
 import {
   loadGabyWebsiteAccountSnapshot,
@@ -19,6 +24,7 @@ import {
   getGabyWebsiteLesson,
 } from "@/lib/gaby/core/gabyAccessPolicy";
 import { isCommunityFounder } from "@/lib/community/communityIdentity";
+import { getGabyStructuralEvidence } from "@/lib/gabyMarketIntelligence";
 import {
   deferGabyContext,
   type GabyAvailableContext,
@@ -55,6 +61,7 @@ import {
 
 import { adminDb } from "@/lib/firebaseAdmin";
 import { validateGabyDiagram } from "@/lib/gaby/core/gabyDiagram";
+import { buildGabyMarketVisual } from "@/lib/gaby/core/gabyMarketVisual";
 import {
   buildSpotOrderPreview,
   getSpotOrderFeeRate,
@@ -182,6 +189,7 @@ function validateDynamicChartDrawings(
     ? market.history
     : [];
 
+
   const positive = (v: unknown): v is number =>
     typeof v === "number" &&
     Number.isFinite(v) &&
@@ -269,7 +277,6 @@ function validateDynamicChartDrawings(
 
     if (
       !candleTimes.has(time) ||
-      !validPrice(raw.price) ||
       !Number.isInteger(futureBars) ||
       futureBars < 0 ||
       futureBars > 30 ||
@@ -278,9 +285,41 @@ function validateDynamicChartDrawings(
       return null;
     }
 
+    let price = raw.price;
+
+    // Resolve observed candle coordinates deterministically.
+    if (raw.candlePrice !== undefined) {
+      const anchor = raw.candlePrice;
+
+      if (
+        futureBars !== 0 ||
+        (
+          anchor !== "OPEN" &&
+          anchor !== "HIGH" &&
+          anchor !== "LOW" &&
+          anchor !== "CLOSE"
+        )
+      ) {
+        return null;
+      }
+
+      const candle = history.find(
+        item => normalizeTime(item?.time) === time
+      );
+
+      if (!candle) return null;
+
+      price = candle[anchor.toLowerCase()];
+    }
+
+    if (!validPrice(price)) {
+      return null;
+    }
+
+
     return {
       time,
-      price: raw.price,
+      price,
       ...(futureBars > 0 ? { futureBars } : {}),
     };
   };
@@ -544,6 +583,47 @@ function validateDynamicChartDrawings(
         break;
       }
 
+      case "CANDLE_HIGHLIGHT": {
+        const time = normalizeTime(raw.time);
+
+        if (
+          !Number.isSafeInteger(time) ||
+          !candleTimes.has(time) ||
+          (raw.futureBars ?? 0) !== 0
+        ) return null;
+
+        const candle = history.find(
+          item => normalizeTime(item?.time) === time
+        );
+
+        if (!candle) return null;
+
+        const { open, high, low, close } = candle;
+
+        if (
+          !validPrice(open) ||
+          !validPrice(high) ||
+          !validPrice(low) ||
+          !validPrice(close) ||
+          low > Math.min(open, close) ||
+          high < Math.max(open, close)
+        ) return null;
+
+        drawings.push({
+          kind: "CANDLE_HIGHLIGHT",
+          point: { time, price: high },
+          open,
+          high,
+          low,
+          close,
+          color,
+          role,
+          label,
+        });
+
+        break;
+      }
+
       case "MARKER": {
         const point = validatePoint(raw.point);
 
@@ -578,6 +658,17 @@ function validateChartCommand(value: unknown, market: any) {
 
   const command = value as Record<string, any>;
   const { action, target } = command;
+
+  if (action === "SET_CHART") {
+    return validateGabyChartDestination(command);
+  }
+
+  if (action === "SET_TIMEFRAME") {
+    return validateGabyTimeframeCommand(
+      command,
+      market.marketMode
+    );
+  }
 
   if (action === "DRAW") {
     const drawings = validateDynamicChartDrawings(
@@ -957,10 +1048,11 @@ function validateChartCommand(value: unknown, market: any) {
   return { action, target, index, count };
 }
 
-function validatePanelCommand(
+async function validatePanelCommand(
   value: unknown,
   reportAvailable: boolean,
-  reviewedTrades: Array<{ snapshotId?: unknown }>
+  reviewedTrades: Array<{ snapshotId?: unknown }>,
+  marketLoader?: unknown
 ) {
   if (!value || typeof value !== "object") {
     return null;
@@ -1020,10 +1112,36 @@ function validatePanelCommand(
     return null;
   }
 
+  const marketVisualRequested =
+    content.type === "MARKET_INFO" &&
+    content.visual?.type === "MARKET_DATA";
+
+  const marketVisual =
+    marketVisualRequested &&
+    typeof marketLoader === "function"
+      ? await buildGabyMarketVisual(
+          content.visual,
+          marketLoader as (requests: unknown) => Promise<unknown>
+        )
+      : null;
+
   const diagram =
     content.visual?.type === "DYNAMIC"
       ? validateGabyDiagram(content.visual.diagram)
       : null;
+
+  if (
+    marketVisualRequested &&
+    process.env.NODE_ENV === "development"
+  ) {
+    console.log("[Gaby Verified Market Visual]", {
+      available: marketVisual !== null,
+      timeframe: marketVisual?.timeframe ?? null,
+      candles: marketVisual?.timestamps.length ?? 0,
+      series: marketVisual?.diagram.priceCharts?.length ?? 0,
+      priceScale: marketVisual?.diagram.priceScale ?? null,
+    });
+  }
 
   const clean = (value: unknown, limit: number) =>
     typeof value === "string"
@@ -1036,14 +1154,22 @@ function validatePanelCommand(
       type: content.type,
       title: clean(content.title, 200),
       subtitle: clean(content.subtitle, 300),
-      description: clean(content.description, 3000),
+      description:
+        marketVisualRequested && !marketVisual
+          ? [
+              clean(content.description, 2600),
+              "The requested chart is unavailable because sufficient matching historical candle data could not be retrieved.",
+            ].filter(Boolean).join("\n\n")
+          : clean(content.description, 3000),
 
-      visual: diagram
-        ? {
-            type: "DYNAMIC",
-            diagram,
-          }
-        : null,
+      visual: marketVisual ?? (
+        diagram
+          ? {
+              type: "DYNAMIC",
+              diagram,
+            }
+          : null
+      ),
 
       sections: Array.isArray(content.sections)
         ? content.sections.slice(0, 12)
@@ -1357,7 +1483,7 @@ export async function POST(req: Request) {
           bouncePressure: market.bouncePressure ?? null,
           momentumStage: market.momentumStage ?? null,
           marketConviction: market.marketConviction ?? null,
-          patternAnalysis: market.patternAnalysis ?? null,
+
           selectedDrawingTools: Array.isArray(market.selectedDrawingTools)
             ? market.selectedDrawingTools
                 .filter((tool: unknown) => typeof tool === "string")
@@ -1375,6 +1501,26 @@ export async function POST(req: Request) {
           chartHighlightState:
             market.chartHighlightState ?? null,
         },
+
+        ENGINE_PATTERN_ANALYSIS: deferGabyContext(async () => ({
+          ...chartContext,
+          patternAnalysis: market.patternAnalysis ?? null,
+          classificationStatus:
+            market.patternAnalysis == null
+              ? "NO_ENGINE_CLASSIFICATION"
+              : "HEURISTIC_CANDIDATE_NOT_GEOMETRY_VERIFIED",
+        })),
+
+        STRUCTURAL_EVIDENCE: deferGabyContext(async () => {
+          const evidence = getGabyStructuralEvidence(chartHistory);
+
+          if (!evidence) return null;
+
+          return {
+            ...chartContext,
+            ...evidence,
+          };
+        }),
 
         CANDLE_HISTORY: {
           ...chartContext,
@@ -1746,6 +1892,10 @@ export async function POST(req: Request) {
     availableContext = {
       ...availableContext,
 
+      LEARNING_PROGRESS: deferGabyContext(() =>
+        loadGabyBasicLearningProgress(userId)
+      ),
+
       DAILY_MARKET_BRIEF: deferGabyContext(async () => {
         const report = await getDailyMarketBrief();
 
@@ -1889,8 +2039,54 @@ export async function POST(req: Request) {
             : null
         : null;
 
+    const currentNavigationChart =
+      validateGabyChartDestination({
+        action: "SET_CHART",
+        target: "CHART",
+        marketMode: market?.marketMode,
+        symbol: market?.selectedCoin,
+        timeframe: market?.selectedTimeframe,
+      });
+
+    const requestedReturnChart =
+      market?.chartNavigationContext?.returnChart;
+
+    const returnNavigationChart =
+      validateGabyChartDestination({
+        action: "SET_CHART",
+        target: "CHART",
+        marketMode: requestedReturnChart?.marketMode,
+        symbol: requestedReturnChart?.symbol,
+        timeframe: requestedReturnChart?.timeframe,
+      });
+
     const runtimeContext = {
       simulatorLayout,
+
+      chartNavigation:
+        !websitePage && market
+          ? {
+              currentChart: currentNavigationChart
+                ? {
+                    marketMode: currentNavigationChart.marketMode,
+                    symbol: currentNavigationChart.symbol,
+                    timeframe: currentNavigationChart.timeframe,
+                  }
+                : null,
+
+              returnChart: returnNavigationChart
+                ? {
+                    marketMode: returnNavigationChart.marketMode,
+                    symbol: returnNavigationChart.symbol,
+                    timeframe: returnNavigationChart.timeframe,
+                  }
+                : null,
+
+              chartReady:
+                market.chartNavigationContext?.chartReady === true,
+            }
+          : null,
+
       chartAnnotationSummary,
       utcDateTime: now.toISOString(),
       timeZone,
@@ -1961,6 +2157,9 @@ export async function POST(req: Request) {
 
                   DAILY_MARKET_BRIEF:
                     availableContext.DAILY_MARKET_BRIEF,
+
+                  LEARNING_PROGRESS:
+                    availableContext.LEARNING_PROGRESS,
 
                   ...(paidUser
                     ? {
@@ -2157,12 +2356,11 @@ export async function POST(req: Request) {
       });
     }
 
-    const validatedPanelCommand = validatePanelCommand(
+    const validatedPanelCommand = await validatePanelCommand(
       result.panelCommand,
-
       (retrieved.report?.developmentReport?.totalTrades ?? 0) >= 20,
-
-      retrieved.reviews?.recentReviews ?? []
+      retrieved.reviews?.recentReviews ?? [],
+      availableContext?.MARKET_DATA
     );
 
     const requestedPanelAction =

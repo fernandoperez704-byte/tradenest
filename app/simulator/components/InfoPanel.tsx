@@ -3,6 +3,7 @@ import TradeReviewChart from "./TradeReviewChart";
 import TraderDevelopmentReport from "./TraderDevelopmentReport";
 import GabyDynamicVisual from "./GabyDynamicVisual";
 import type { GabyDiagram } from "@/lib/gaby/core/gabyDiagram";
+import type { GabyMarketVisual } from "@/lib/gaby/core/gabyMarketVisual";
 export type InfoPanelType = "WHITEPAPER" | "TRADE_REVIEW" | "TRADER_REPORT" | "MARKET_INFO" | "NEWS";
 
 export type InfoPanelSection = {
@@ -18,10 +19,13 @@ export type InfoPanelContent = {
   image?: string;
   description?: string;
   sourceUrl?: string;
-  visual?: {
-    type: "DYNAMIC";
-    diagram: GabyDiagram;
-  } | null;
+  visual?:
+    | {
+        type: "DYNAMIC";
+        diagram: GabyDiagram;
+      }
+    | GabyMarketVisual
+    | null;
 
   sections?: InfoPanelSection[];
 
@@ -118,10 +122,15 @@ const savedResistance =
 
 {content.description && <p className="mt-4 text-sm leading-6 text-zinc-300">{content.description}</p>}
 
-{content.visual?.type === "DYNAMIC" && content.visual.diagram && (
+{content.visual && (
   <GabyDynamicVisual
     diagram={content.visual.diagram}
     title={content.title}
+    marketData={
+      content.visual.type === "MARKET_DATA"
+        ? content.visual
+        : undefined
+    }
   />
 )}
 

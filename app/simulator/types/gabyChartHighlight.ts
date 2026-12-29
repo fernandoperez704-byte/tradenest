@@ -56,6 +56,16 @@ export type GabyChartDrawing = (
       color: GabyDrawingColor;
       label?: string;
     }
+  | {
+      kind: "CANDLE_HIGHLIGHT";
+      point: GabyChartPoint;
+      open: number;
+      high: number;
+      low: number;
+      close: number;
+      color: GabyDrawingColor;
+      label?: string;
+    }
 ) & {
   role?: "GENERAL" | "SUPPORT" | "RESISTANCE";
 };

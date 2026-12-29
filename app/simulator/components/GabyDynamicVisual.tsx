@@ -7,36 +7,105 @@ import {
   validateGabyDiagram,
   type GabyDiagram,
   type GabyPriceChart,
+  type GabyPriceScale,
 } from "@/lib/gaby/core/gabyDiagram";
+
+type MarketVisualMetadata = {
+  timestamps: number[];
+  timeframe: string;
+  latestCandleMayBeIncomplete: boolean;
+};
 
 type Props = {
   diagram: GabyDiagram;
   title: string;
+  marketData?: MarketVisualMetadata;
 };
 
 function DynamicPriceCharts({
   charts,
+  priceScale,
+  marketData,
 }: {
   charts: GabyPriceChart[];
+  priceScale: GabyPriceScale;
+  marketData?: MarketVisualMetadata;
 }) {
-  const allPrices = charts.flatMap((chart) => [
-    ...chart.prices,
-    ...chart.levels.map((level) => level.price),
-  ]);
+  const timestamps = marketData?.timestamps;
 
-  const min = Math.min(...allPrices);
-  const max = Math.max(...allPrices);
+  if (
+    marketData &&
+    (
+      !Array.isArray(timestamps) ||
+      timestamps.length < 3 ||
+      charts.some(chart =>
+        chart.prices.length !== timestamps.length
+      ) ||
+      !timestamps.every((time, index) =>
+        Number.isSafeInteger(time) &&
+        time > 0 &&
+        time <= 8640000000000000 &&
+        (index === 0 || time > timestamps[index - 1])
+      )
+    )
+  ) {
+    return null;
+  }
 
-  const padding =
-    max > min
-      ? (max - min) * 0.12
-      : Math.max(max * 0.05, 1);
+  const formatTime = (time: number) =>
+    new Date(time).toLocaleString("en-US", {
+      timeZone: "UTC",
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    });
+  const toScaleValue = (
+    chart: GabyPriceChart,
+    price: number
+  ) =>
+    priceScale === "PERCENTAGE"
+      ? (price / chart.prices[0] - 1) * 100
+      : price;
 
-  const minimum = Math.max(0, min - padding);
-  const maximum = max + padding;
+  const chartValues = (chart: GabyPriceChart) => [
+    ...chart.prices.map(price =>
+      toScaleValue(chart, price)
+    ),
+    ...chart.levels.map(level =>
+      toScaleValue(chart, level.price)
+    ),
+  ];
 
-  const left = 58;
-  const right = 460;
+  function calculateBounds(values: number[]) {
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+
+    const padding =
+      max > min
+        ? (max - min) * 0.12
+        : Math.max(
+            Math.abs(max) * 0.05,
+            max === 0 ? 1 : Number.MIN_VALUE
+          );
+
+    return {
+      minimum:
+        priceScale === "PERCENTAGE"
+          ? Math.max(-100, min - padding)
+          : Math.max(0, min - padding),
+
+      maximum: max + padding,
+    };
+  }
+
+  const sharedBounds = calculateBounds(
+    charts.flatMap(chartValues)
+  );
+
+  const left = 92;
+  const right = priceScale === "PERCENTAGE" ? 408 : 460;
   const top = 20;
   const bottom = 245;
 
@@ -46,10 +115,7 @@ function DynamicPriceCharts({
       notation: price >= 1000000 ? "compact" : "standard",
     });
 
-  const y = (price: number) =>
-    bottom -
-    ((price - minimum) / (maximum - minimum)) *
-      (bottom - top);
+
 
   return (
     <div
@@ -61,11 +127,62 @@ function DynamicPriceCharts({
             : "grid-cols-1"
       }`}
     >
+      <p className="col-span-full text-xs text-zinc-400">
+        {marketData
+          ? `Verified ${marketData.timeframe} candle closes · UTC`
+          : "Illustrative price paths"} · {
+          priceScale === "PERCENTAGE"
+            ? "Actual prices and shared percentage change from first point"
+            : priceScale === "INDEPENDENT"
+              ? "Independent price axes (compare structure)"
+              : "Shared price axis"
+        }
+      </p>
+
+      {marketData?.latestCandleMayBeIncomplete && (
+        <p className="col-span-full text-xs text-zinc-400">
+          Latest displayed candle may still be forming.
+        </p>
+      )}
+
       {charts.map((chart, chartIndex) => {
+        const { minimum, maximum } =
+          priceScale === "INDEPENDENT"
+            ? calculateBounds(chartValues(chart))
+            : sharedBounds;
+
+        const axisInterval = (maximum - minimum) / 4;
+
+        const percentageDecimals = Math.min(
+          8,
+          Math.max(2, Math.ceil(-Math.log10(axisInterval)) + 1)
+        );
+
+        const formatAxisValue = (value: number) =>
+          priceScale === "PERCENTAGE"
+            ? `${value.toLocaleString("en-US", {
+                maximumFractionDigits: percentageDecimals,
+                notation:
+                  Math.abs(value) >= 100000 ? "compact" : "standard",
+              })}%`
+            : formatPrice(value);
+
+        const yValue = (value: number) =>
+          bottom -
+          ((value - minimum) / (maximum - minimum)) *
+            (bottom - top);
+
+        const y = (price: number) =>
+          yValue(toScaleValue(chart, price));
+
         const x = (index: number) =>
           left +
-          (index / (chart.prices.length - 1)) *
-            (right - left);
+          (
+            timestamps
+              ? (timestamps[index] - timestamps[0]) /
+                (timestamps[timestamps.length - 1] - timestamps[0])
+              : index / (chart.prices.length - 1)
+          ) * (right - left);
 
         return (
           <div
@@ -82,6 +199,38 @@ function DynamicPriceCharts({
               role="img"
               aria-label={chart.title}
             >
+              {priceScale === "PERCENTAGE" && (
+                <g>
+                  <text
+                    x={left - 8}
+                    y={10}
+                    textAnchor="end"
+                    fontSize="11"
+                    fill="#94a3b8"
+                  >
+                    Price
+                  </text>
+
+                  <text
+                    x={right + 8}
+                    y={10}
+                    textAnchor="start"
+                    fontSize="11"
+                    fill="#94a3b8"
+                  >
+                    Change
+                  </text>
+
+                  <line
+                    x1={right}
+                    y1={top}
+                    x2={right}
+                    y2={bottom}
+                    stroke="#475569"
+                  />
+                </g>
+              )}
+
               {Array.from({ length: 5 }, (_, index) => {
                 const price =
                   minimum +
@@ -92,21 +241,40 @@ function DynamicPriceCharts({
                     <line
                       x1={left}
                       x2={right}
-                      y1={y(price)}
-                      y2={y(price)}
+                      y1={yValue(price)}
+                      y2={yValue(price)}
                       stroke="#263345"
                       strokeWidth="1"
                     />
 
                     <text
                       x={left - 8}
-                      y={y(price) + 4}
+                      y={yValue(price) + 4}
                       textAnchor="end"
                       fontSize="12"
                       fill="#94a3b8"
                     >
-                      {formatPrice(price)}
+                      {priceScale === "PERCENTAGE"
+                        ? formatPrice(
+                            Math.max(
+                              0,
+                              chart.prices[0] * (1 + price / 100)
+                            )
+                          )
+                        : formatAxisValue(price)}
                     </text>
+
+                    {priceScale === "PERCENTAGE" && (
+                      <text
+                        x={right + 8}
+                        y={yValue(price) + 4}
+                        textAnchor="start"
+                        fontSize="11"
+                        fill="#94a3b8"
+                      >
+                        {formatAxisValue(price)}
+                      </text>
+                    )}
                   </g>
                 );
               })}
@@ -191,15 +359,39 @@ function DynamicPriceCharts({
                 </g>
               ))}
 
-              <text
-                x={(left + right) / 2}
-                y="275"
-                textAnchor="middle"
-                fontSize="13"
-                fill="#94a3b8"
-              >
-                Time →
-              </text>
+              {timestamps ? (
+                <>
+                  <text
+                    x={left}
+                    y="275"
+                    textAnchor="start"
+                    fontSize="11"
+                    fill="#94a3b8"
+                  >
+                    {formatTime(timestamps[0])}
+                  </text>
+
+                  <text
+                    x={right}
+                    y="275"
+                    textAnchor="end"
+                    fontSize="11"
+                    fill="#94a3b8"
+                  >
+                    {formatTime(timestamps[timestamps.length - 1])}
+                  </text>
+                </>
+              ) : (
+                <text
+                  x={(left + right) / 2}
+                  y="275"
+                  textAnchor="middle"
+                  fontSize="13"
+                  fill="#94a3b8"
+                >
+                  Time →
+                </text>
+              )}
             </svg>
 
             {chart.levels.map((level, index) => (
@@ -253,6 +445,7 @@ function DynamicPriceCharts({
 export default function GabyDynamicVisual({
   diagram,
   title,
+  marketData,
 }: Props) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
 
@@ -264,6 +457,8 @@ export default function GabyDynamicVisual({
     return (
       <DynamicPriceCharts
         charts={validatedDiagram.priceCharts}
+        priceScale={validatedDiagram.priceScale ?? "SHARED"}
+        marketData={marketData}
       />
     );
   }

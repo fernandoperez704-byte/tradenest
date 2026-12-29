@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { GABY_RESPONSE_LANGUAGE_POLICY } from "./gabyCore";
 
 import {
   gabyKnowledgeTool,
@@ -117,6 +118,7 @@ export async function generateGabyIndependentResponse(
 
   const request: OpenAI.Responses.ResponseCreateParamsNonStreaming = {
     model: "gpt-5.6-luna",
+    instructions: GABY_RESPONSE_LANGUAGE_POLICY,
     input,
     store: false,
     tools,

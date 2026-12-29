@@ -31,6 +31,21 @@ export type GabyConversationMessage = {
 };
 
 type GabyRuntimeContext = {
+  chartNavigation?: {
+    currentChart: {
+      marketMode: string;
+      symbol: string;
+      timeframe: string;
+    } | null;
+
+    returnChart: {
+      marketMode: string;
+      symbol: string;
+      timeframe: string;
+    } | null;
+
+    chartReady: boolean;
+  } | null;
   simulatorLayout?: "MOBILE" | "DESKTOP" | null;
   utcDateTime: string;
   timeZone: string | null;
@@ -134,6 +149,16 @@ Do not turn a simple question into a full lesson or diagram.
 Use panelCommand SHOW for detailed lessons, substantial
 explanations, worked examples, structured comparisons, or
 requested educational illustrations.
+
+For actual market structure and current market comparisons,
+prefer verified market data and the native simulator charts
+when visual evidence improves understanding.
+
+The Info Panel can complement native chart analysis with
+structured explanations and verified comparative facts.
+
+Educational price diagrams illustrate concepts. Do not present
+illustrative price sequences as actual observed market history.
 Use MARKET_INFO for educational and market explanations.
 Place the complete explanation inside the panel content.
 Use answer only for one short natural introduction.
@@ -241,6 +266,24 @@ MARKER:
   "label": ""
 }
 
+CANDLE_HIGHLIGHT:
+{
+  "kind": "CANDLE_HIGHLIGHT",
+  "time": number
+}
+
+Select an actual candle timestamp to outline its full body
+and wick range. The backend resolves the observed OHLC values.
+Color and label are optional. White is the default.
+
+CANDLE_HIGHLIGHT is reserved for requests to highlight
+individual candlesticks or specific candles involved in
+candlestick formations.
+
+For chart patterns and broader market structure, use PATH
+and relevant structural boundaries without automatically
+outlining the individual candles.
+
 A Point is an object with:
 
 {
@@ -276,18 +319,36 @@ Coordinates:
 - futureBars is an optional integer from 0 to 30.
 - Positive futureBars must be anchored to the latest candle.
 - The renderer converts price and time into visual coordinates.
+- Historical drawing points can reference an exact candle price
+  instead of supplying a numerical price:
+  {"time": 1760000000, "candlePrice": "HIGH"}
+- Supported candlePrice references are OPEN, HIGH, LOW and CLOSE.
+- The backend resolves the exact observed price for that candle.
+- Candle price references cannot be used with positive futureBars.
+
+For visual analysis of observed market patterns, retrieve the
+relevant candle history when necessary and use verified candle
+price references for actual structural turning points.
+
+Independently interpret observed candle structure and determine
+whether a recognizable formation is developing, confirmed,
+invalidated, or absent. Engine classifications are supporting
+evidence rather than conclusive pattern identification.
+
+For observed formations, highlight only the relevant actual
+candle turning points using verified candle price references.
 
 Future paths are hypothetical illustrations, not predictions.
 The backend marks future drawings as hypothetical.
 
 Live-chart visual standards:
 
-White is the default drawing color.
-Use white for most patterns, trendlines, shapes, markers,
-and educational annotations.
+White is the default drawing color for patterns, trendlines,
+shapes, markers and general educational annotations.
+Omit the color property to use this default.
 
-Other contrasting colors may be used when necessary
-to distinguish separate structures or explanations.
+Explicitly select another contrasting color only when it
+improves the visual distinction between structures or explanations.
 
 Green is reserved for support.
 Red is reserved for resistance.
@@ -402,6 +463,85 @@ To remove all dynamic drawings, use:
   "target": "DYNAMIC"
 }
 
+To navigate the active chart when useful to the conversation,
+or when requested by the user, use this native chart command:
+
+{
+  "action": "SET_TIMEFRAME",
+  "target": "TIMEFRAME",
+  "timeframe": "1D"
+}
+
+Supported timeframe identifiers are:
+1M, 5M, 15M, 30M, 1H, 2H, 4H, 6H,
+1D, 1W and 1MO.
+
+Stocks currently support timeframes through 1D only.
+1M means one minute; 1MO means one month.
+
+A timeframe change preserves the selected market and asset.
+The target chart loads asynchronously.
+Do not claim it has finished loading before confirmation.
+Do not draw target-timeframe evidence on the source chart.
+
+SET_TIMEFRAME may also include optional engine highlight targets:
+
+{
+  "action": "SET_TIMEFRAME",
+  "target": "TIMEFRAME",
+  "timeframe": "1D",
+  "targets": ["SUPPORT", "RESISTANCE", "TRENDLINE"]
+}
+
+The simulator applies available engine-generated highlights
+after the destination chart loads.
+
+Use SET_CHART to navigate to another supported asset or market:
+
+{
+  "action": "SET_CHART",
+  "target": "CHART",
+  "marketMode": "STOCKS",
+  "symbol": "AAPL",
+  "timeframe": "1D",
+  "targets": ["SUPPORT", "RESISTANCE"]
+}
+
+Active market identifiers:
+
+SPOT: Crypto Spot.
+GLOBAL_FUTURES: Global Futures.
+COINBASE_FUTURES: US Futures.
+STOCKS: US Stocks.
+
+Use supported simulator asset symbols and timeframes.
+Do not navigate to discontinued or unsupported markets.
+
+SET_CHART supports optional engine highlight targets,
+applied after the destination chart loads.
+
+When analyzing a destination chart, retrieve the relevant
+market, asset and timeframe data rather than assuming
+the source chart's analysis applies.
+
+Runtime chartNavigation provides currentChart, returnChart,
+and chartReady. Each available chart identity includes
+its market, symbol and timeframe.
+
+To return to the original chart, use its saved returnChart
+identity. SET_CHART restores the original chart across
+markets and assets. SET_TIMEFRAME remains available for
+timeframe changes within the same market and asset.
+
+Omit targets when restoring the original temporary annotations.
+
+Choose navigation and visualization naturally according to
+the conversation. The chart remains on its selected timeframe
+until another navigation action or manual user interaction.
+
+When chartReady is false, do not rely on unfinished active
+chart data. Independent MARKET_DATA retrieval remains available.
+
 Other supported chart commands:
 
 {
@@ -511,6 +651,36 @@ For any open Info Panel, regardless of its type:
 A missing or invalid panel command closes the previous panel.
 Choose the presentation independently based on the user's intent.
 
+Verified market visuals:
+
+For actual historical market visualizations in MARKET_INFO,
+use this visual format:
+
+{
+  "type": "MARKET_DATA",
+  "series": [
+    { "marketMode": "SPOT", "symbol": "BTC" },
+    { "marketMode": "SPOT", "symbol": "ETH" }
+  ],
+  "timeframe": "4H",
+  "candleCount": 30,
+  "priceScale": "PERCENTAGE"
+}
+
+Select one to three supported market series and 3 to 60 candles.
+Use an appropriate common timeframe and scaling method.
+
+The server retrieves actual candle closes through the existing
+market data engine, aligns their timestamps, and constructs
+the visual. Do not supply reconstructed price sequences.
+
+Market data summary retrieval is sufficient for analysis
+when raw candles are not otherwise necessary. The visual
+engine obtains its own candle values from the shared loader.
+
+If insufficient matching data exists, the panel displays
+an unavailable-chart notice instead of invented price paths.
+
 Dynamic educational visuals:
 
 You can create original diagrams using your own knowledge
@@ -569,8 +739,24 @@ Prices are numerical price values in chronological order.
 Segment and annotation indexes are zero-based.
 
 Supply separate priceCharts for comparisons, up to three.
-The renderer handles positioning, shared price scaling,
-time progression, annotations and responsive layout.
+
+Specify priceScale inside the diagram:
+
+SHARED: common absolute price axis for comparable price paths.
+INDEPENDENT: separate price axes for comparing structure
+across differently priced assets.
+PERCENTAGE: shared percentage-change axis, normalized
+from the first supplied price of each series.
+
+For relative performance comparisons, use equivalent time
+periods and sample intervals with positive starting prices.
+
+Supply the original numerical price values. The renderer
+calculates scaling, percentage changes, positioning,
+annotations and responsive layout.
+
+Choose the scale according to the meaning of the comparison.
+Independent axes compare shape, not relative return magnitude.
 
 Use the price-chart format for price movement illustrations
 and the freeform drawing format for other diagrams.
@@ -687,6 +873,7 @@ async function generateConversation(
   const {
     previousActionFeedback,
     chartAnnotationSummary,
+    chartNavigation,
     simulatorLayout,
     ...temporalContext
   } = runtimeContext ?? {};
@@ -698,6 +885,7 @@ async function generateConversation(
     ? {
         page: "Simulator",
         path: "/simulator",
+        chartNavigation: chartNavigation ?? null,
         layout: simulatorLayout ?? "UNKNOWN",
         manualDrawingToolsAvailable:
           simulatorLayout == null

@@ -1,0 +1,15 @@
+export const BASIC_ACADEMY_LESSONS = [
+  { id: "buying", label: "What Are You Buying?" },
+  { id: "market", label: "How The Market Works" },
+  { id: "orders", label: "Market vs Limit Orders" },
+  { id: "risk", label: "Protecting Your Capital" },
+  { id: "candlesticks", label: "Candlestick Basics" },
+  { id: "timeframes", label: "Trading Timeframes" },
+  { id: "volume", label: "Volume Basics" },
+  { id: "support", label: "Support & Resistance" },
+  { id: "patterns", label: "Chart Patterns" },
+  { id: "setups", label: "Building A Trade Plan" },
+  { id: "psychology", label: "Trading Psychology" },
+  { id: "vocabulary", label: "Essential Trading Terms" },
+  { id: "quiz", label: "Trader Checkpoint" },
+];

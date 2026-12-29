@@ -132,6 +132,48 @@ function projectDrawing(
       };
     }
 
+    case "CANDLE_HIGHLIGHT": {
+      const point = projectPoint(drawing.point);
+      const highY = series.priceToCoordinate(drawing.high);
+      const lowY = series.priceToCoordinate(drawing.low);
+
+      if (
+        !point ||
+        highY == null ||
+        lowY == null ||
+        !Number.isFinite(highY) ||
+        !Number.isFinite(lowY)
+      ) return null;
+
+      const logical = timeScale.coordinateToLogical(point.x);
+
+      const nextX =
+        logical == null
+          ? null
+          : timeScale.logicalToCoordinate(logical + 1);
+
+      const spacing =
+        nextX != null &&
+        Number.isFinite(nextX) &&
+        Math.abs(nextX - point.x) > 0
+          ? Math.abs(nextX - point.x)
+          : 8;
+
+      const width = Math.max(2, spacing * 0.9);
+
+      return {
+        ...drawing,
+        point,
+        left: point.x - width / 2,
+        top: Math.min(highY, lowY) - 2,
+        width,
+        height: Math.max(
+          4,
+          Math.abs(lowY - highY) + 4
+        ),
+      };
+    }
+
     case "LABEL":
     case "MARKER": {
       const point = projectPoint(drawing.point);
@@ -953,6 +995,28 @@ const [showDynamicLegend, setShowDynamicLegend] =
                     drawing.point.x,
                     drawing.point.y - 8,
                     drawing.text
+                  );
+
+                case "CANDLE_HIGHLIGHT":
+                  return (
+                    <>
+                      <rect
+                        x={drawing.left}
+                        y={drawing.top}
+                        width={drawing.width}
+                        height={drawing.height}
+                        rx="2"
+                        fill="none"
+                        stroke={color}
+                        strokeWidth="1.5"
+                      />
+
+                      {label(
+                        drawing.point.x,
+                        drawing.top - 8,
+                        drawing.label
+                      )}
+                    </>
                   );
 
                 case "MARKER":

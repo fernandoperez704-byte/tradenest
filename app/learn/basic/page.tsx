@@ -21,21 +21,7 @@ import TradingPsychologyLesson from "./modules/TradingPsychologyLesson";
 import TradingTermsLesson from "./modules/TradingTermsLesson";
 import TraderCheckpointLesson from "./modules/TraderCheckpointLesson";
 
-const lessons = [
-  { id: "buying", label: "What Are You Buying?" },
-  { id: "market", label: "How The Market Works" },
-  { id: "orders", label: "Market vs Limit Orders" },
-  { id: "risk", label: "Protecting Your Capital" },
-  { id: "candlesticks", label: "Candlestick Basics" },
-  { id: "timeframes", label: "Trading Timeframes" },
-  { id: "volume", label: "Volume Basics" },
-  { id: "support", label: "Support & Resistance" },
-  { id: "patterns", label: "Chart Patterns" },
-  { id: "setups", label: "Building A Trade Plan" },
-  { id: "psychology", label: "Trading Psychology" },
-  { id: "vocabulary", label: "Essential Trading Terms" },
-  { id: "quiz", label: "Trader Checkpoint" },
-];
+import { BASIC_ACADEMY_LESSONS as lessons } from "@/lib/basicAcademyLessons";
 
 export default function LearnPage() {
   const { user } = useUser();

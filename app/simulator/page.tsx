@@ -1,6 +1,10 @@
 "use client";
 
 import { buildGabyAccountSnapshot } from "@/lib/gaby/core/gabyAccountContext";
+import {
+  validateGabyTimeframeCommand,
+  validateGabyChartDestination,
+} from "@/lib/gaby/core/gabyChartNavigation";
 
 import {
   COINBASE_FUTURES_PRACTICE_FEE_RATE,
@@ -272,11 +276,7 @@ useEffect(() => {
 
 
 
-  useEffect(() => {
-    if (marketMode === "GLOBAL_FUTURES") {
-      setShowSimulatorGaby(false);
-    }
-  }, [marketMode]);
+
 
   const [experimentMessages, setExperimentMessages] = useState<
     {
@@ -332,7 +332,6 @@ function scrollToMobileGaby() {
 }
 
 function openSimulatorGaby() {
-  if (marketMode === "GLOBAL_FUTURES") return;
   if (showSimulatorGaby) {
     scrollToMobileGaby();
     return;
@@ -438,8 +437,16 @@ useEffect(() => {
 
 const selectedSymbol = marketMode === "STOCKS" ? selectedStock : selectedCoin;
 
+const gabyStockDestinationRef = useRef<StockSymbol | null>(null);
+
 useEffect(() => {
-  if (marketMode === "STOCKS") setSelectedStock("NVDA");
+  if (marketMode === "STOCKS") {
+    setSelectedStock(
+      gabyStockDestinationRef.current ?? "NVDA"
+    );
+  }
+
+  gabyStockDestinationRef.current = null;
 }, [marketMode]);
 
 useEffect(() => {
@@ -577,6 +584,49 @@ const dynamicChartKey = JSON.stringify([
   selectedTimeframe,
 ]);
 
+const [gabyNavigationSession, setGabyNavigationSession] =
+  useState<{
+    userId: string;
+    marketMode: string;
+    symbol: string;
+    originMarketMode: string;
+    originSymbol: string;
+    originTimeframe: string;
+    destinationTimeframe: string;
+    returning: boolean;
+    pendingTargets: GabyAnnotationKey[] | null;
+    original: {
+      annotations: typeof gabyAnnotations;
+      index: number;
+      count: number;
+      scenarioArrows: typeof gabyScenarioArrows;
+      areaHighlights: typeof gabyAreaHighlights;
+      dynamicDrawings: typeof gabyDynamicDrawingState;
+      removedHighlights: typeof removedGabyHighlightState;
+    };
+  } | null>(null);
+
+const gabyNavigationChartReady =
+  candlesReadyFor ===
+    `${marketMode}-${selectedSymbol}-${selectedTimeframe}` &&
+  history.length > 0;
+
+function clearGabyNavigationDrawings() {
+  setGabyAnnotations([]);
+  setGabyScenarioArrows([]);
+  setGabyAreaHighlights([]);
+
+  setGabyDynamicDrawingState({
+    chartKey: "",
+    highlights: [],
+  });
+
+  setRemovedGabyHighlightState({
+    chartKey: "",
+    ids: [],
+  });
+}
+
 const liveTrendlineId = `trendline-${dynamicChartKey}`;
 
 const gabyDynamicHighlights = useMemo(
@@ -595,6 +645,67 @@ const activePinnedGabyChartHighlights = useMemo(
     ),
   [pinnedGabyChartHighlights, dynamicChartKey]
 );
+
+useEffect(() => {
+  const navigation = gabyNavigationSession;
+
+  if (!navigation) return;
+
+  if (
+    navigation.userId !== (user?.id ?? "") ||
+    navigation.marketMode !== marketMode ||
+    navigation.symbol !== selectedSymbol ||
+    navigation.destinationTimeframe !== selectedTimeframe
+  ) {
+    setGabyNavigationSession(null);
+    clearGabyNavigationDrawings();
+    return;
+  }
+
+  if (!gabyNavigationChartReady) return;
+
+  if (navigation.returning) {
+    const original = navigation.original;
+
+    setGabyAnnotations(
+      navigation.pendingTargets ?? original.annotations
+    );
+
+    setGabyAnnotationIndex(
+      navigation.pendingTargets === null ? original.index : 0
+    );
+
+    setGabyAnnotationCount(
+      navigation.pendingTargets === null ? original.count : 1
+    );
+
+    setGabyScenarioArrows(original.scenarioArrows);
+    setGabyAreaHighlights(original.areaHighlights);
+    setGabyDynamicDrawingState(original.dynamicDrawings);
+    setRemovedGabyHighlightState(original.removedHighlights);
+
+    setGabyNavigationSession(null);
+    return;
+  }
+
+  if (navigation.pendingTargets !== null) {
+    setGabyAnnotationIndex(0);
+    setGabyAnnotationCount(1);
+    setGabyAnnotations(navigation.pendingTargets);
+
+    setGabyNavigationSession({
+      ...navigation,
+      pendingTargets: null,
+    });
+  }
+}, [
+  gabyNavigationSession,
+  gabyNavigationChartReady,
+  marketMode,
+  selectedSymbol,
+  selectedTimeframe,
+  user?.id,
+]);
 
 useEffect(() => {
   const removedIds = new Set(
@@ -4576,6 +4687,9 @@ const dynamicGeometryPrices = dynamicDrawings.flatMap(
           drawing.end.price,
         ];
 
+      case "CANDLE_HIGHLIGHT":
+        return [drawing.low, drawing.high];
+
       case "LABEL":
       case "MARKER":
         return [drawing.point.price];
@@ -6757,6 +6871,7 @@ const watchlist = marketMode === "STOCKS"
       .map((coin) => ({ ...coin, price: prices[coin.symbol] }));
 
 const clearTemporaryGabyHighlights = () => {
+  setGabyNavigationSession(null);
   setGabyAnnotations([]);
   setGabyScenarioArrows([]);
   setGabyAreaHighlights([]);
@@ -6898,7 +7013,33 @@ setSelectedCoin={handleSelectSymbol}
   }
   marketMode={marketMode}
   selectedTimeframe={selectedTimeframe}
-  setSelectedTimeframe={setSelectedTimeframe}
+  setSelectedTimeframe={(timeframe) => {
+    if (timeframe === selectedTimeframe) return;
+
+    if (gabyNavigationSession) {
+      clearGabyNavigationDrawings();
+
+      if (
+        gabyNavigationSession.userId === (user?.id ?? "") &&
+        gabyNavigationSession.marketMode === marketMode &&
+        gabyNavigationSession.symbol === selectedSymbol &&
+        gabyNavigationSession.originMarketMode === marketMode &&
+        gabyNavigationSession.originSymbol === selectedSymbol &&
+        timeframe === gabyNavigationSession.originTimeframe
+      ) {
+        setGabyNavigationSession({
+          ...gabyNavigationSession,
+          destinationTimeframe: timeframe,
+          returning: true,
+          pendingTargets: null,
+        });
+      } else {
+        setGabyNavigationSession(null);
+      }
+    }
+
+    setSelectedTimeframe(timeframe);
+  }}
 now={now}
 stockMarketOpen={stockMarketOpen}
 stockNextOpen={stockNextOpen}
@@ -6927,7 +7068,7 @@ onSetHorizontalLineLabelPosition={handleSetHorizontalLineLabelPosition}
   history={history}
   onDrawingToolsChange={handleDrawingToolsChange}
   onAskGaby={openSimulatorGaby}
-  gabyChartHighlights={marketMode === "GLOBAL_FUTURES" ? [] : gabyChartHighlights}
+  gabyChartHighlights={gabyChartHighlights}
   tourStep={tourStep}
 />
 
@@ -6938,6 +7079,27 @@ onSetHorizontalLineLabelPosition={handleSetHorizontalLineLabelPosition}
   className="relative z-50 mt-3 w-full xl:fixed xl:bottom-[72px] xl:left-[24px] xl:mt-0 xl:w-[400px]"
 >
 <GabySimulatorCoach
+  chartNavigationContext={{
+    chartReady: gabyNavigationChartReady,
+
+    returnChart:
+      gabyNavigationSession &&
+      gabyNavigationSession.userId === (user?.id ?? "") &&
+      gabyNavigationSession.marketMode === marketMode &&
+      gabyNavigationSession.symbol === selectedSymbol &&
+      gabyNavigationSession.destinationTimeframe === selectedTimeframe &&
+      (
+        gabyNavigationSession.originMarketMode !== marketMode ||
+        gabyNavigationSession.originSymbol !== selectedSymbol ||
+        gabyNavigationSession.originTimeframe !== selectedTimeframe
+      )
+        ? {
+            marketMode: gabyNavigationSession.originMarketMode,
+            symbol: gabyNavigationSession.originSymbol,
+            timeframe: gabyNavigationSession.originTimeframe,
+          }
+        : null,
+  }}
   key={user?.id || "guest"}
   userId={user?.id || ""}
   isPaid={isPaid}
@@ -7198,6 +7360,17 @@ onChartCommand={(command) => {
   const action = command?.action;
   const target = command?.target;
 
+  if (
+    gabyNavigationSession &&
+    !gabyNavigationChartReady &&
+    action &&
+    action !== "NONE" &&
+    action !== "SET_TIMEFRAME" &&
+    action !== "SET_CHART"
+  ) {
+    return;
+  }
+
   if (action && action !== "NONE") {
     if (window.innerWidth < 1280 && mobileView !== "TRADE") {
       setMobileView("TRADE");
@@ -7213,6 +7386,112 @@ onChartCommand={(command) => {
         }
       });
     });
+  }
+
+  if (action === "SET_TIMEFRAME" || action === "SET_CHART") {
+    const timeframeNavigation =
+      action === "SET_TIMEFRAME"
+        ? validateGabyTimeframeCommand(command, marketMode)
+        : null;
+
+    const navigation =
+      action === "SET_CHART"
+        ? validateGabyChartDestination(command)
+        : timeframeNavigation
+          ? {
+              ...timeframeNavigation,
+              marketMode,
+              symbol: selectedSymbol,
+            }
+          : null;
+
+    if (!navigation) return;
+
+    const destinationChanged =
+      navigation.marketMode !== marketMode ||
+      navigation.symbol !== selectedSymbol ||
+      navigation.timeframe !== selectedTimeframe;
+
+    const existing =
+      gabyNavigationSession &&
+      gabyNavigationSession.userId === (user?.id ?? "") &&
+      gabyNavigationSession.marketMode === marketMode &&
+      gabyNavigationSession.symbol === selectedSymbol &&
+      gabyNavigationSession.destinationTimeframe === selectedTimeframe
+        ? gabyNavigationSession
+        : null;
+
+    if (
+      !existing &&
+      !destinationChanged &&
+      navigation.targets === undefined
+    ) {
+      return;
+    }
+
+    const original = existing?.original ?? {
+      annotations: gabyAnnotations,
+      index: gabyAnnotationIndex,
+      count: gabyAnnotationCount,
+      scenarioArrows: gabyScenarioArrows,
+      areaHighlights: gabyAreaHighlights,
+      dynamicDrawings: gabyDynamicDrawingState,
+      removedHighlights: removedGabyHighlightState,
+    };
+
+    const originMarketMode =
+      existing?.originMarketMode ?? marketMode;
+
+    const originSymbol =
+      existing?.originSymbol ?? selectedSymbol;
+
+    const originTimeframe =
+      existing?.originTimeframe ?? selectedTimeframe;
+
+    const returning =
+      existing !== null &&
+      navigation.marketMode === originMarketMode &&
+      navigation.symbol === originSymbol &&
+      navigation.timeframe === originTimeframe;
+
+    if (destinationChanged) {
+      clearGabyNavigationDrawings();
+    }
+
+    setGabyNavigationSession({
+      userId: user?.id ?? "",
+      marketMode: navigation.marketMode,
+      symbol: navigation.symbol,
+      originMarketMode,
+      originSymbol,
+      originTimeframe,
+      destinationTimeframe: navigation.timeframe,
+      returning,
+      pendingTargets: navigation.targets ?? null,
+      original,
+    });
+
+    if (navigation.marketMode !== marketMode) {
+      setActiveBottomTab("POSITIONS");
+      setShowMarketMenu(false);
+
+      if (navigation.marketMode === "STOCKS") {
+        gabyStockDestinationRef.current =
+          navigation.symbol as StockSymbol;
+      }
+
+      setMarketMode(navigation.marketMode);
+    }
+
+    if (navigation.marketMode === "STOCKS") {
+      setSelectedStock(navigation.symbol as StockSymbol);
+    } else {
+      setSelectedCoin(navigation.symbol as AssetSymbol);
+    }
+
+    setSelectedTimeframe(navigation.timeframe);
+
+    return;
   }
 
   if (action === "PIN" && target === "DYNAMIC") {
@@ -7318,6 +7597,7 @@ onChartCommand={(command) => {
               case "ZONE":
                 return [drawing.start, drawing.end];
 
+              case "CANDLE_HIGHLIGHT":
               case "LABEL":
               case "MARKER":
                 return [drawing.point];

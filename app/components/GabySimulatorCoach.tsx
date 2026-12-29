@@ -132,6 +132,15 @@ experimentPortfolioContext: {
 ) => void;
 
 
+chartNavigationContext?: {
+  chartReady: boolean;
+  returnChart: {
+    marketMode: string;
+    symbol: string;
+    timeframe: string;
+  } | null;
+};
+
 onChartCommand?: (command: any) => void;
 onInfoPanelCommand?: (command: any) => void;
 infoPanelContent?: InfoPanelContent | null;
@@ -194,6 +203,7 @@ onChartCommand,
 onInfoPanelCommand,
 infoPanelContent,
 chartHighlightState,
+chartNavigationContext,
 }: GabySimulatorCoachProps) {
   const { user } = useUser();
   const { openSignIn } = useClerk();
@@ -822,6 +832,7 @@ function selectTradingExperience(
               },
 
           marketContext: {
+            chartNavigationContext,
             marketMode: mode,
             globalFuturesMarketFacts:
               mode === "GLOBAL_FUTURES"

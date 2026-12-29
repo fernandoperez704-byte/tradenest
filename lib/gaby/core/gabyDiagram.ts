@@ -90,9 +90,15 @@ export type GabyPriceChart = {
   }>;
 };
 
+export type GabyPriceScale =
+  | "SHARED"
+  | "INDEPENDENT"
+  | "PERCENTAGE";
+
 export type GabyDiagram = {
   elements: GabyDiagramElement[];
   priceCharts?: GabyPriceChart[];
+  priceScale?: GabyPriceScale;
 };
 
 function isObject(
@@ -450,9 +456,46 @@ export function validateGabyDiagram(
       priceCharts.push(chart);
     }
 
+    const priceScale =
+      value.priceScale ??
+      (priceCharts.length > 1 ? "INDEPENDENT" : "SHARED");
+
+    if (
+      priceScale !== "SHARED" &&
+      priceScale !== "INDEPENDENT" &&
+      priceScale !== "PERCENTAGE"
+    ) {
+      return null;
+    }
+
+    if (priceScale === "PERCENTAGE") {
+      for (const chart of priceCharts) {
+        const initialPrice = chart.prices[0];
+
+        if (initialPrice <= 0) return null;
+
+        const values = [
+          ...chart.prices,
+          ...chart.levels.map(level => level.price),
+        ];
+
+        if (values.some(price => {
+          const change = (price / initialPrice - 1) * 100;
+
+          return (
+            !Number.isFinite(change) ||
+            Math.abs(change) > 1000000000000
+          );
+        })) {
+          return null;
+        }
+      }
+    }
+
     return {
       elements: [],
       priceCharts,
+      priceScale,
     };
   }
 
