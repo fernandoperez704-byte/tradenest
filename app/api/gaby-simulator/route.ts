@@ -26,6 +26,11 @@ import {
 import { isCommunityFounder } from "@/lib/community/communityIdentity";
 import { getGabyStructuralEvidence } from "@/lib/gabyMarketIntelligence";
 import {
+  withGabyUsageMeter,
+  enableGabyFreeAllowance,
+  GabyAllowanceError,
+} from "@/lib/gaby/core/gabyEngine";
+import {
   deferGabyContext,
   type GabyAvailableContext,
 } from "@/lib/gaby/core/gabyContextTool";
@@ -35,10 +40,7 @@ import {
   buildTraderDevelopmentReportFromSnapshot,
 } from "@/lib/traderDevelopment/report";
 import { getDailyMarketBrief } from "@/lib/news/getDailyMarketBrief";
-import {
-  reserveGabyQuestion,
-  refundGabyQuestion,
-} from "@/lib/gabyUsage";
+import { checkGabyCostAllowance } from "@/lib/gabyUsage";
 import { getGabyLongTermMemory } from "@/lib/gaby/memory/gabyMemoryStorage";
 import {
   converseWithGaby,
@@ -1195,7 +1197,11 @@ async function validatePanelCommand(
 }
 
 export async function POST(req: Request) {
-  let reservedFreeQuestionUserId: string | null = null;
+  return withGabyUsageMeter(() => handleGabyRequest(req));
+}
+
+async function handleGabyRequest(req: Request) {
+
 
   try {
     const { userId } = await auth();
@@ -1811,6 +1817,25 @@ export async function POST(req: Request) {
 
     const now = new Date();
 
+    const usage = await checkGabyCostAllowance(userId);
+
+    if (!usage.allowed) {
+      return Response.json({
+        answer:
+          "You've used your free Gaby allowance. Upgrade to TradeNestX Pro to continue using Gaby.",
+        upgradeRequired: true,
+      });
+    }
+
+    const paidUser = usage.isPaid;
+
+    if (!paidUser) {
+      enableGabyFreeAllowance(
+        userId,
+        usage.remaining ?? 0
+      );
+    }
+
     const websiteTopic = websitePage
       ? await classifyGabyTopic(
           messages[messages.length - 1].content,
@@ -1822,26 +1847,8 @@ export async function POST(req: Request) {
       return Response.json({ answer: OFF_TOPIC_REDIRECT });
     }
 
-    const freeSupport =
+    const supportOnly =
       websitePage === "SUPPORT" && websiteTopic === "SUPPORT";
-
-    const usage = freeSupport
-      ? { allowed: true, isPaid: await isPaidUser(userId) }
-      : await reserveGabyQuestion(userId);
-
-    if (!usage.allowed) {
-      return Response.json({
-        answer:
-          "You've used your 5 free Gaby questions. Upgrade to TradeNestX Pro for unlimited Gaby access.",
-        upgradeRequired: true,
-      });
-    }
-
-    if (!freeSupport && !usage.isPaid) {
-      reservedFreeQuestionUserId = userId;
-    }
-
-    const paidUser = usage.isPaid;
 
     const verifiedFounder = isCommunityFounder(userId);
 
@@ -2104,7 +2111,6 @@ export async function POST(req: Request) {
         userContext
       );
 
-      reservedFreeQuestionUserId = null;
 
       return Response.json({ answer });
     }
@@ -2122,7 +2128,7 @@ export async function POST(req: Request) {
       console.log("[Gaby V2 Website]", {
         page: websitePage,
         memoryEnabled,
-        freeSupport,
+        supportOnly,
       });
     } else {
       console.log("[Gaby Info Panel State]", {
@@ -2147,7 +2153,7 @@ export async function POST(req: Request) {
               lesson: getGabyWebsiteLesson(websitePage, body.lesson),
               memoryEnabled,
             },
-            freeSupport
+            supportOnly
               ? undefined
               : {
                   MARKET_DATA: createGabyMarketDataLoader({
@@ -2271,7 +2277,6 @@ export async function POST(req: Request) {
         }
       }
 
-      reservedFreeQuestionUserId = null;
 
       return Response.json({ answer, actionFeedback });
     }
@@ -2439,26 +2444,30 @@ export async function POST(req: Request) {
       actionFeedback,
     });
 
-    reservedFreeQuestionUserId = null;
 
     return response;
 
   } catch (error) {
+    if (error instanceof GabyAllowanceError) {
+      if (error.reason === "CONCURRENT") {
+        return Response.json({
+          answer:
+            "Your available Gaby allowance is currently being processed. Please try again shortly.",
+        });
+      }
+
+      return Response.json({
+        answer:
+          "Your remaining free Gaby allowance is not enough for this request. Try a shorter conversation or upgrade to TradeNestX Pro.",
+        upgradeRequired: true,
+      });
+    }
+
     console.error("Gaby simulator failed:", error);
 
     return Response.json(
       { error: "Gaby simulator failed" },
       { status: 500 }
     );
-  } finally {
-    if (reservedFreeQuestionUserId) {
-      try {
-        await refundGabyQuestion(
-          reservedFreeQuestionUserId
-        );
-      } catch (error) {
-        console.error("Failed to refund Gaby question:", error);
-      }
-    }
   }
 }

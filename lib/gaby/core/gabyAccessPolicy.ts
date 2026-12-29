@@ -1,4 +1,4 @@
-import { generateGabyResponse } from "./gabyEngine";
+import { generateGabyTopicResponse } from "./gabyEngine";
 
 type ConversationMessage = {
   role: "user" | "assistant";
@@ -17,7 +17,7 @@ export async function classifyGabyTopic(
     .map((item) => `${item.role}: ${item.content}`)
     .join("\n");
 
-const completion = await generateGabyResponse({
+const completion = await generateGabyTopicResponse({
     messages: [
       {
         role: "system",

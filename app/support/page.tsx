@@ -84,7 +84,7 @@ const sections = [
     items: [
       [
         "How many free Gaby questions do I get?",
-        "Free users receive 5 total Gaby questions. TradeNestX Pro includes unlimited Gaby access.",
+        "Free users receive a one-time Gaby usage allowance shared across the platform. TradeNestX Pro includes unlimited Gaby access.",
       ],
       [
         "Can Gaby tell me what to buy or sell?",

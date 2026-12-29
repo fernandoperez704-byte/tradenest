@@ -495,7 +495,7 @@ export default function HomePage() {
           <p><span className="mr-2 text-cyan-400">✓</span> Advanced Academy</p>
           <p><span className="mr-2 text-cyan-400">✓</span> Market Education</p>
           <p><span className="mr-2 text-cyan-400">✓</span> Trading Simulator</p>
-          <p><span className="mr-2 text-cyan-400">✓</span> 5 Gaby questions</p>
+          <p><span className="mr-2 text-cyan-400">✓</span> Gaby AI trial access</p>
           <p><span className="mr-2 text-cyan-400">✓</span> Gaby Support</p>
           <p><span className="mr-2 text-cyan-400">✓</span> Community access</p>
         </div>

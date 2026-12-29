@@ -1477,8 +1477,8 @@ SUPPORT, ACCOUNTS, FREE & PRO
 FREE ACCESS
 
 - Users must sign in to use account-based TradeNestX features.
-- Free users receive 5 total Gaby questions.
-- After the 5 free Gaby questions have been used, TradeNestX Pro is required for additional Gaby questions.
+- Free Gaby access is limited by usage rather than a fixed number of questions.
+- Free Gaby access uses a one-time usage allowance shared across the Simulator, Academy, and Support. Once exhausted, TradeNestX Pro is required for continued Gaby access.
 - Free users can use the trading simulator for practice.
 - Free simulator activity does not persist permanently.
 - Refreshing, leaving, or returning later may reset unsaved Free simulator activity.
