@@ -123,7 +123,6 @@ export default function HomePage() {
 
     <div className="mt-5 grid gap-8 md:grid-cols-[0.95fr_1.05fr] md:items-start">
 
-      {/* LEFT */}
       <div>
         <h2 className="text-3xl font-black leading-tight text-white md:text-4xl">
           Most platforms give traders more tools.
@@ -134,24 +133,18 @@ export default function HomePage() {
         </p>
       </div>
 
-      {/* RIGHT */}
       <div className="space-y-5 text-sm leading-7 text-zinc-400 md:text-base">
         <p>
-          Having access to professional trading tools does not necessarily
-          make someone a better trader. Understanding when, why and how
+          Having access to trading tools does not necessarily make
+          someone a better trader. Understanding when, why and how
           to use them is what matters.
         </p>
 
         <p>
-          TradeNestX was created to help traders develop their own judgment,
-          understand the consequences of their decisions and recognize the
-          difference between a well-planned trade and a fortunate outcome.
-        </p>
-
-        <p>
-          The objective is not to predict every market movement or chase
-          quick profits, but to develop the knowledge, discipline and
-          confidence to make informed decisions independently.
+          TradeNestX brings education, market understanding, practical
+          experience and AI coaching together to help traders develop
+          their own judgment, recognize mistakes and make more
+          disciplined decisions.
         </p>
 
         <p className="font-bold text-white">
@@ -161,9 +154,6 @@ export default function HomePage() {
       </div>
 
     </div>
-
-
-
   </div>
 </section>
 
@@ -181,53 +171,38 @@ export default function HomePage() {
 
     <p className="mt-4 max-w-3xl text-sm leading-7 text-zinc-400 md:text-base">
       Explore structured trading lessons with visual examples, practical
-      explanations and knowledge assessments. Learn at your own pace
-      and explore topics in any order, regardless of your experience level.
+      explanations and knowledge assessments. Both Academies are free
+      for registered users, with the freedom to learn at your own pace
+      and explore topics in any order.
     </p>
 
     <div className="mt-10 grid gap-8 md:grid-cols-2">
 
-      {/* BASIC ACADEMY */}
       <div>
         <h3 className="text-2xl font-black text-white">
           Basic Academy
         </h3>
 
         <p className="mt-3 text-sm leading-7 text-zinc-400 md:text-base">
-          Develop a strong foundation by understanding how trading works,
-          how prices move and how trading decisions affect your capital.
+          Understand how trading works, how to read charts, manage risk
+          and recognize the emotional influences behind trading decisions.
+          Build a strong foundation before putting real capital at risk.
         </p>
-
-        <p className="mt-3 text-sm leading-7 text-zinc-400 md:text-base">
-          Learn to interpret charts, manage risk, recognize emotional
-          influences and develop a structured approach to trading before
-          putting real capital at risk.
-        </p>
-
       </div>
 
-      {/* ADVANCED ACADEMY */}
       <div>
         <h3 className="text-2xl font-black text-white">
           Advanced Academy
         </h3>
 
         <p className="mt-3 text-sm leading-7 text-zinc-400 md:text-base">
-          Develop a deeper understanding of technical analysis, market
-          behavior and the relationships between price, momentum and
-          market structure.
+          Explore technical analysis, market structure, momentum,
+          price behavior and advanced trading concepts. Learn to combine
+          analytical techniques and understand their limitations.
         </p>
-
-        <p className="mt-3 text-sm leading-7 text-zinc-400 md:text-base">
-          Learn how to interpret complex market conditions, combine
-          analytical techniques, evaluate their limitations and apply
-          your knowledge across different trading environments.
-        </p>
-
       </div>
 
     </div>
-
   </div>
 </section>
 
@@ -244,16 +219,10 @@ export default function HomePage() {
     </h2>
 
     <p className="mt-4 max-w-3xl text-sm leading-7 text-zinc-400 md:text-base">
-      Expand your financial knowledge by exploring the cryptocurrency
-      market, stock market and global economy. Understand the technologies
-      behind digital assets, how companies and investment products work,
-      and how economic developments influence financial markets.
-    </p>
-
-    <p className="mt-4 max-w-3xl text-sm leading-7 text-zinc-400 md:text-base">
-      Discover the underlying mechanisms, opportunities and risks that
-      shape the financial world, helping you develop a broader perspective
-      beyond technical analysis and price movements.
+      Explore cryptocurrency, blockchain technology, stocks,
+      investment products and the global economy. Understand how
+      financial markets work, what influences their behavior and
+      the opportunities and risks behind them.
     </p>
 
   </div>
@@ -272,130 +241,92 @@ export default function HomePage() {
     </h2>
 
     <p className="mt-4 max-w-3xl text-sm leading-7 text-zinc-400 md:text-base">
-      Gaby is designed specifically for the TradeNestX learning experience.
-      More than a conversational AI, she connects trading education,
-      market intelligence and practical experience to support you
-      throughout your trading journey.
+      More than a conversational AI, Gaby is integrated into the
+      TradeNestX learning and trading environment, connecting
+      market intelligence, education and practical experience
+      to support your development as a trader.
     </p>
 
     <div className="mt-10 grid gap-8 border-t border-white/10 pt-8 md:grid-cols-2">
 
-      {/* PERSONAL TRADING EDUCATION */}
       <div>
         <h3 className="text-2xl font-black text-white">
-          Personal Trading Education
+          Interactive Trading Education
         </h3>
 
         <p className="mt-3 text-sm leading-7 text-zinc-400 md:text-base">
-          Ask questions, explore unfamiliar concepts and receive detailed
-          explanations adapted to your level of understanding. Learn not
-          only what a trading concept means, but why it matters and how
+          Explore trading concepts through personalized explanations,
+          visual examples and interactive educational displays.
+          Understand not only what a concept means, but how and why
           it applies in practice.
         </p>
       </div>
 
-      {/* LIVE MARKET INTELLIGENCE */}
       <div>
         <h3 className="text-2xl font-black text-white">
-          Live Market Intelligence
+          Market Intelligence
         </h3>
 
         <p className="mt-3 text-sm leading-7 text-zinc-400 md:text-base">
           Explore current market conditions using real market data.
-          Gaby analyzes market direction, price structure, momentum,
-          potential reversals and the relationships between different
-          trading timeframes, explaining the reasoning behind her
-          observations.
+          Gaby independently evaluates market direction, price structure,
+          momentum and different timeframes, explaining the evidence
+          behind her observations.
         </p>
       </div>
 
-      {/* INTERACTIVE CHART ANALYSIS */}
       <div>
         <h3 className="text-2xl font-black text-white">
           Interactive Chart Analysis
         </h3>
 
         <p className="mt-3 text-sm leading-7 text-zinc-400 md:text-base">
-          Gaby goes beyond written explanations by visually highlighting
-          important price levels directly on your trading chart, helping
-          you connect market analysis with what you actually see.
+          Explore chart formations, candlesticks, trend lines and
+          important price levels through visual annotations directly
+          on your trading chart. Navigate markets and timeframes
+          with Gaby as you learn.
         </p>
       </div>
 
-      {/* VOICE AND TEXT CONVERSATIONS */}
       <div>
         <h3 className="text-2xl font-black text-white">
-          Voice and Text Conversations
+          Natural Conversations
         </h3>
 
         <p className="mt-3 text-sm leading-7 text-zinc-400 md:text-base">
-          Interact with Gaby using your voice or keyboard directly
-          within the trading environment, without interrupting
-          your chart analysis or simulator practice.
-        </p>
-
-      </div>
-
-      {/* TRADE ANALYSIS AND FEEDBACK */}
-      <div>
-        <h3 className="text-2xl font-black text-white">
-          Trade Analysis and Feedback
-        </h3>
-
-        <p className="mt-3 text-sm leading-7 text-zinc-400 md:text-base">
-          Review your trading decisions, evaluate your entries and
-          exits, identify potential mistakes and understand how your
-          approach to risk and trade management could improve.
+          Communicate with Gaby through voice or text in English
+          or Spanish. Ask follow-up questions, explore unfamiliar
+          concepts and receive guidance using TradeNestX features.
         </p>
       </div>
 
-      {/* PERSONAL TRADER DEVELOPMENT */}
       <div>
         <h3 className="text-2xl font-black text-white">
           Personal Trader Development
         </h3>
 
         <p className="mt-3 text-sm leading-7 text-zinc-400 md:text-base">
-          Track your development over time through personalized
-          reports that evaluate your trading habits, consistency,
-          discipline and overall progress as a trader.
+          With Pro, review your trading decisions, evaluate entries
+          and exits, identify recurring mistakes and assess your
+          discipline and risk management through personalized
+          trade reviews and Trader Development Reports.
         </p>
-
       </div>
 
-      {/* PLATFORM GUIDANCE */}
       <div>
         <h3 className="text-2xl font-black text-white">
-          Platform Guidance
+          Personal Learning Memory
         </h3>
 
         <p className="mt-3 text-sm leading-7 text-zinc-400 md:text-base">
-          Receive assistance navigating TradeNestX, understanding its
-          features and learning how to use its trading tools across
-          desktop and mobile devices.
+          With Pro, Gaby can remember relevant learning goals,
+          preferences and concepts from previous conversations,
+          supporting a more personalized and continuous coaching
+          experience.
         </p>
       </div>
 
     </div>
-
-    {/* CONTINUOUS DEVELOPMENT */}
-    <div className="mt-10 border-t border-white/10 pt-8">
-
-      <h3 className="text-2xl font-black text-white">
-        Continuously evolving.
-      </h3>
-
-      <p className="mt-3 max-w-3xl text-sm leading-7 text-zinc-400 md:text-base">
-        Gaby&apos;s capabilities continue to expand as TradeNestX develops,
-        with ongoing improvements to her market understanding, analytical
-        abilities, educational knowledge and interaction with the
-        trading environment.
-      </p>
-
-
-
-    </div>
-
   </div>
 </section>
 
@@ -412,45 +343,81 @@ export default function HomePage() {
     </h2>
 
     <p className="mt-4 max-w-3xl text-sm leading-7 text-zinc-400 md:text-base">
-      Practice stock, cryptocurrency spot and futures trading using
-      real market data, interactive charts, technical analysis tools
-      and simulated capital. Unlike a conventional demo account
-      focused primarily on trade execution, TradeNestX is designed
-      to turn practical trading experience into an ongoing learning
-      process.
+      Practice trading cryptocurrency, futures and stocks using real
+      market data, interactive charts and simulated capital.
+      Experience real-time market conditions where supported,
+      apply what you learn and develop your trading approach
+      without risking real money.
     </p>
 
-    <div className="mt-10 grid gap-8 md:grid-cols-2">
+    <p className="mt-4 max-w-3xl text-sm leading-7 text-zinc-400 md:text-base">
+      With Gaby integrated directly into the simulator,
+      every practice session becomes an opportunity to learn.
+    </p>
 
-      {/* PRACTICE WITH PURPOSE */}
-      <div>
-        <h3 className="text-2xl font-black text-white">
-          Practice With Purpose
-        </h3>
+  </div>
+</section>
 
-        <p className="mt-3 text-sm leading-7 text-zinc-400 md:text-base">
-          Apply what you learn in the Academy directly within the
-          trading environment, test your understanding of market
-          conditions and develop your own trading approach without
-          risking real capital.
-        </p>
-      </div>
+{/* MARKET NEWS */}
+<section className="bg-black px-5 py-12 md:px-10 md:py-16">
+  <div className="mx-auto max-w-[1200px] border-t border-white/10 pt-12">
 
-      {/* LEARN FROM EVERY TRADE */}
-      <div>
-        <h3 className="text-2xl font-black text-white">
-          Learn From Every Trade
-        </h3>
+    <p className="text-xs font-black uppercase tracking-[0.24em] text-cyan-400">
+      Market News &amp; Intelligence
+    </p>
 
-        <p className="mt-3 text-sm leading-7 text-zinc-400 md:text-base">
-          With Gaby integrated into the simulator, you can examine
-          the reasoning behind your trading decisions and learn
-          from their outcomes rather than simply measuring
-          profits and losses.
-        </p>
-      </div>
+    <h2 className="mt-4 text-3xl font-black leading-tight text-white md:text-4xl">
+      Understand what is shaping the markets.
+    </h2>
 
-    </div>
+    <p className="mt-4 max-w-3xl text-sm leading-7 text-zinc-400 md:text-base">
+      Explore daily market briefs covering cryptocurrency, stocks
+      and the global economy. Discover significant financial
+      developments and educational breakdowns that help you
+      understand why market events matter.
+    </p>
+
+    <Link
+      href="/news"
+      className="mt-5 inline-block text-sm font-bold text-cyan-300 hover:text-white"
+    >
+      Explore Market News
+    </Link>
+
+  </div>
+</section>
+
+{/* TRADENESTX COMMUNITY */}
+<section className="bg-black px-5 py-12 md:px-10 md:py-16">
+  <div className="mx-auto max-w-[1200px] border-t border-white/10 pt-12">
+
+    <p className="text-xs font-black uppercase tracking-[0.24em] text-cyan-400">
+      TradeNestX Community
+    </p>
+
+    <h2 className="mt-4 text-3xl font-black leading-tight text-white md:text-4xl">
+      Connect, discuss and learn together.
+    </h2>
+
+    <p className="mt-4 max-w-3xl text-sm leading-7 text-zinc-400 md:text-base">
+      Join the built-in TradeNestX live chat to discuss markets,
+      exchange trading perspectives and share educational insights
+      with other traders in real time.
+    </p>
+
+    <p className="mt-4 max-w-3xl text-sm leading-7 text-zinc-400 md:text-base">
+      Explore daily discussion topics from Gaby and integrated
+      market information. Community access is free for all
+      registered users, without leaving the platform or
+      requiring an external community application.
+    </p>
+
+    <Link
+      href="/community"
+      className="mt-5 inline-block text-sm font-bold text-cyan-300 hover:text-white"
+    >
+      Explore the Community
+    </Link>
 
   </div>
 </section>

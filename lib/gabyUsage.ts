@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { isPaidUser } from "@/lib/subscription";
 import { GABY_FREE_ALLOWANCE } from "@/lib/gaby/core/gabyUsageCost";
@@ -278,5 +279,129 @@ export async function settleGabyCost(
   console.log("[Gaby Allowance Settlement]", {
     actualCost,
     reservationId,
+  });
+}
+
+const GABY_REQUEST_WINDOW_MS = 60_000;
+const GABY_MAX_REQUESTS_PER_WINDOW = 10;
+const GABY_REQUEST_LEASE_MS = 300_000;
+
+type GabyRequestGate =
+  | {
+      allowed: true;
+      leaseId: string;
+    }
+  | {
+      allowed: false;
+      reason: "ACTIVE" | "RATE_LIMIT";
+      retryAfterSeconds: number;
+    };
+
+function getGabyRequestControl(userId: string) {
+  return adminDb
+    .collection("gabyUsage")
+    .doc(userId)
+    .collection("requestControl")
+    .doc("state");
+}
+
+export async function acquireGabyRequest(
+  userId: string
+): Promise<GabyRequestGate> {
+  const ref = getGabyRequestControl(userId);
+  const leaseId = randomUUID();
+
+  return adminDb.runTransaction<GabyRequestGate>(
+    async (transaction) => {
+      const snap = await transaction.get(ref);
+      const data = snap.data();
+      const now = Date.now();
+
+      const activeUntil = data?.activeUntil ?? 0;
+      const starts = data?.starts ?? [];
+
+      if (
+        typeof activeUntil !== "number" ||
+        !Number.isSafeInteger(activeUntil) ||
+        activeUntil < 0 ||
+        !Array.isArray(starts) ||
+        starts.some(
+          (value: unknown) =>
+            typeof value !== "number" ||
+            !Number.isSafeInteger(value) ||
+            value < 0
+        )
+      ) {
+        throw new Error("Invalid Gaby request control state.");
+      }
+
+      if (activeUntil > now) {
+        return {
+          allowed: false,
+          reason: "ACTIVE",
+          retryAfterSeconds: 3,
+        };
+      }
+
+      const recentStarts = starts.filter(
+        (time: number) =>
+          time > now - GABY_REQUEST_WINDOW_MS
+      );
+
+      if (
+        recentStarts.length >=
+        GABY_MAX_REQUESTS_PER_WINDOW
+      ) {
+        return {
+          allowed: false,
+          reason: "RATE_LIMIT",
+          retryAfterSeconds: Math.max(
+            1,
+            Math.ceil(
+              (
+                Math.min(...recentStarts) +
+                GABY_REQUEST_WINDOW_MS -
+                now
+              ) / 1000
+            )
+          ),
+        };
+      }
+
+      transaction.set(
+        ref,
+        {
+          activeLeaseId: leaseId,
+          activeUntil: now + GABY_REQUEST_LEASE_MS,
+          starts: [...recentStarts, now],
+        },
+        { merge: true }
+      );
+
+      return {
+        allowed: true,
+        leaseId,
+      };
+    }
+  );
+}
+
+export async function releaseGabyRequest(
+  userId: string,
+  leaseId: string
+) {
+  const ref = getGabyRequestControl(userId);
+
+  await adminDb.runTransaction(async (transaction) => {
+    const snap = await transaction.get(ref);
+
+    if (snap.data()?.activeLeaseId !== leaseId) {
+      return;
+    }
+
+    transaction.update(ref, {
+      activeLeaseId: null,
+      activeUntil: 0,
+    });
   });
 }

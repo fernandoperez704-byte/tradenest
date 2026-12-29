@@ -1,16 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  collection,
-  doc,
-  onSnapshot,
-  or,
-  where,
-  query,
-} from "firebase/firestore";
-import { db } from "../../firebase";
-
 const STARTING_BALANCE = 10_000;
 const STRATEGY_VERSION = "v3";
 
@@ -48,55 +38,136 @@ const [autoTradeStatus, setAutoTradeStatus] = useState<{
 });
 
   useEffect(() => {
-    const tradesQuery = query(
-      collection(db, "gabyAutoTrades"),
-      or(
-        where("strategyVersion", "==", STRATEGY_VERSION),
-        where("status", "==", "OPEN")
-      )
-    );
+    let disposed = false;
+    let inFlight = false;
+    let accessDenied = false;
+    let lastAttempt = 0;
 
-    const unsubscribe = onSnapshot(
-      tradesQuery,
-      (snapshot) => {
-        const records = snapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        })) as BenchmarkTrade[];
+    const controller = new AbortController();
+
+    function parseDate(value: unknown): Date | null {
+      if (typeof value !== "string") return null;
+
+      const date = new Date(value);
+
+      return Number.isFinite(date.getTime())
+        ? date
+        : null;
+    }
+
+    async function refresh() {
+      if (
+        disposed ||
+        inFlight ||
+        accessDenied ||
+        document.visibilityState !== "visible" ||
+        Date.now() - lastAttempt < 60_000
+      ) {
+        return;
+      }
+
+      lastAttempt = Date.now();
+      inFlight = true;
+
+      try {
+        const response = await fetch(
+          "/api/admin/auto-trade",
+          {
+            cache: "no-store",
+            signal: controller.signal,
+          }
+        );
+
+        if (disposed) return;
+
+        if (
+          response.status === 401 ||
+          response.status === 403
+        ) {
+          accessDenied = true;
+          setTrades([]);
+          setAutoTradeStatus({
+            lastCheck: null,
+            lastDecision: null,
+            lastReason: null,
+          });
+          setError("Access denied.");
+          return;
+        }
+
+        if (!response.ok) {
+          throw new Error("Unable to load benchmark data.");
+        }
+
+        const data = await response.json();
+
+        if (disposed) return;
+
+        if (!Array.isArray(data.trades)) {
+          throw new Error("Invalid benchmark response.");
+        }
+
+        const records: BenchmarkTrade[] = data.trades.map(
+          (trade: Omit<BenchmarkTrade, "lastPriceUpdate"> & {
+            lastPriceUpdate?: string | null;
+          }) => {
+            const date = parseDate(trade.lastPriceUpdate);
+
+            return {
+              ...trade,
+              lastPriceUpdate: date
+                ? { toDate: () => date }
+                : undefined,
+            };
+          }
+        );
 
         records.sort((a, b) =>
           (b.openedAt ?? "").localeCompare(a.openedAt ?? "")
         );
 
         setTrades(records);
+
+        setAutoTradeStatus({
+          lastCheck: parseDate(data.autoTradeStatus?.lastCheck),
+          lastDecision: data.autoTradeStatus?.lastDecision ?? null,
+          lastReason: data.autoTradeStatus?.lastReason ?? null,
+        });
+
         setError(null);
-        setLoading(false);
-      },
-      (error) => {
-        console.error("Failed to load Gaby benchmark:", error);
-        setError("Unable to load benchmark data.");
-        setLoading(false);
+      } catch {
+        if (!disposed) {
+          setError("Unable to load benchmark data.");
+        }
+      } finally {
+        inFlight = false;
+
+        if (!disposed) {
+          setLoading(false);
+        }
       }
+    }
+
+    void refresh();
+
+    const timer = window.setInterval(refresh, 60_000);
+
+    document.addEventListener(
+      "visibilitychange",
+      refresh
     );
 
-    return unsubscribe;
+    return () => {
+      disposed = true;
+      controller.abort();
+      window.clearInterval(timer);
+
+      document.removeEventListener(
+        "visibilitychange",
+        refresh
+      );
+    };
   }, []);
-
-useEffect(() => {
-  const stateRef = doc(db, "gabyAutoTradeState", "v1");
-
-  const unsubscribe = onSnapshot(stateRef, (snapshot) => {
-    const data = snapshot.data();
-
-    setAutoTradeStatus({
-      lastCheck: data?.lastCheck?.toDate?.() ?? null,
-      lastDecision: data?.lastDecision ?? null,
-      lastReason: data?.lastReason ?? null,
-    });
-  });
-
-  return unsubscribe;
-}, []);
 
   const closedTrades = trades.filter(
     (trade) =>

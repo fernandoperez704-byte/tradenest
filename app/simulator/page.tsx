@@ -1624,6 +1624,7 @@ const {
   tradeReviewsLoaded,
   userId: user?.id ?? null,
   userName: user?.firstName || "Trader",
+  isPaid,
 
   onReportRequired: () => {
     setInfoPanelContent({

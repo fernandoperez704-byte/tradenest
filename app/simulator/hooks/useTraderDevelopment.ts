@@ -21,6 +21,7 @@ type UseTraderDevelopmentProps = {
   tradeReviewsLoaded: boolean;
   userId: string | null;
   userName: string;
+  isPaid: boolean;
   onReportRequired?: () => void;
 };
 
@@ -31,6 +32,7 @@ export function useTraderDevelopment({
   tradeReviewsLoaded,
   userId,
   userName,
+  isPaid,
   onReportRequired,
 }: UseTraderDevelopmentProps) {
   const previousReviewedTradeCountRef = useRef<number | null>(null);
@@ -235,7 +237,7 @@ function registerStockReview(trade: {
     ...prev,
   ]);
 
-  if (userId) {
+  if (userId && isPaid) {
     void fetch("/api/simulator-trade-reviews", {
       method: "POST",
       headers: {

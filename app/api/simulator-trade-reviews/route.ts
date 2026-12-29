@@ -29,11 +29,7 @@ export async function POST(req: Request) {
 
     const reviewsRef = adminDb.collection("tradeReviews");
 
-    const isStockReview =
-      body.action === "SAVE_REVIEW" &&
-      body.review?.mode === "STOCKS";
-
-    if (!isStockReview && !(await isPaidUser(userId))) {
+    if (!(await isPaidUser(userId))) {
       return NextResponse.json(
         { error: "Pro subscription required" },
         { status: 403 }

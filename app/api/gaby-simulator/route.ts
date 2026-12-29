@@ -40,7 +40,11 @@ import {
   buildTraderDevelopmentReportFromSnapshot,
 } from "@/lib/traderDevelopment/report";
 import { getDailyMarketBrief } from "@/lib/news/getDailyMarketBrief";
-import { checkGabyCostAllowance } from "@/lib/gabyUsage";
+import {
+  checkGabyCostAllowance,
+  acquireGabyRequest,
+  releaseGabyRequest,
+} from "@/lib/gabyUsage";
 import { getGabyLongTermMemory } from "@/lib/gaby/memory/gabyMemoryStorage";
 import {
   converseWithGaby,
@@ -1201,6 +1205,10 @@ export async function POST(req: Request) {
 }
 
 async function handleGabyRequest(req: Request) {
+  let requestLease: {
+    userId: string;
+    leaseId: string;
+  } | null = null;
 
 
   try {
@@ -1826,6 +1834,29 @@ async function handleGabyRequest(req: Request) {
         upgradeRequired: true,
       });
     }
+
+    const requestGate = await acquireGabyRequest(userId);
+
+    if (!requestGate.allowed) {
+      console.log("[Gaby Request Protection]", {
+        reason: requestGate.reason,
+        retryAfterSeconds: requestGate.retryAfterSeconds,
+      });
+
+      return Response.json({
+        answer:
+          requestGate.reason === "ACTIVE"
+            ? "I'm still processing your previous request. Please wait until it finishes."
+            : "You're sending requests too quickly. Please try again shortly.",
+        rateLimited: true,
+        retryAfterSeconds: requestGate.retryAfterSeconds,
+      });
+    }
+
+    requestLease = {
+      userId,
+      leaseId: requestGate.leaseId,
+    };
 
     const paidUser = usage.isPaid;
 
@@ -2469,5 +2500,19 @@ async function handleGabyRequest(req: Request) {
       { error: "Gaby simulator failed" },
       { status: 500 }
     );
+  } finally {
+    if (requestLease) {
+      try {
+        await releaseGabyRequest(
+          requestLease.userId,
+          requestLease.leaseId
+        );
+      } catch (error) {
+        console.error(
+          "Gaby request protection release failed:",
+          error
+        );
+      }
+    }
   }
 }
