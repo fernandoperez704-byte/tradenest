@@ -181,6 +181,73 @@ function normalizeArticleUrl(articleUrl: string): string {
   return `${hostname}${pathname}`;
 }
 
+function normalizeVerificationUrl(
+  articleUrl: string
+): string | null {
+  try {
+    const url = new URL(articleUrl);
+
+    if (
+      url.protocol !== "https:" ||
+      url.username ||
+      url.password ||
+      url.port
+    ) {
+      return null;
+    }
+
+    const hostname = url.hostname
+      .toLowerCase()
+      .replace(/^www\./, "");
+
+    if (!Object.hasOwn(trustedPublishers, hostname)) {
+      return null;
+    }
+
+    const trackingParameters = [
+      "utm_source",
+      "utm_medium",
+      "utm_campaign",
+      "utm_content",
+      "utm_term",
+      "utm_id",
+    ];
+
+    for (const parameter of trackingParameters) {
+      url.searchParams.delete(parameter);
+    }
+
+    return `${hostname}${url.pathname}${url.search}`;
+  } catch {
+    return null;
+  }
+}
+
+function matchesVerifiedSource(
+  articleUrl: string,
+  sourceUrls: ReadonlySet<string>
+): boolean {
+  if (sourceUrls.has(articleUrl)) {
+    return true;
+  }
+
+  const normalized = normalizeVerificationUrl(articleUrl);
+
+  if (normalized === null) {
+    return false;
+  }
+
+  for (const sourceUrl of sourceUrls) {
+    if (
+      normalizeVerificationUrl(sourceUrl) === normalized
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 function normalizeHeadline(title: string): string {
   return title
     .toLowerCase()
@@ -202,6 +269,12 @@ export function filterVerifiedHeadlines(
   }
 
   const verified: DailyMarketHeadline[] = [];
+
+  const rejections: Record<string, number> = {};
+
+  function reject(reason: string) {
+    rejections[reason] = (rejections[reason] ?? 0) + 1;
+  }
   const seenUrls = new Set<string>();
   const seenTitles = new Set<string>();
 
@@ -215,20 +288,32 @@ export function filterVerifiedHeadlines(
       !isNonEmptyString(headline.summary) ||
       !isNonEmptyString(headline.gabyInsight)
     ) {
+      reject("Missing required fields");
+      continue;
+    }
+
+    const dateValidation = validatePublicationDate(
+      headline.publishedAt,
+      now
+    );
+
+    if (!dateValidation.valid) {
+      reject(dateValidation.reason);
       continue;
     }
 
     if (
-      !validatePublicationDate(
-        headline.publishedAt,
-        now
-      ).valid ||
       !validatePublisherUrl(
         headline.url,
         headline.source
-      ) ||
-      !sourceUrls.has(headline.url)
+      )
     ) {
+      reject("Invalid publisher URL");
+      continue;
+    }
+
+    if (!matchesVerifiedSource(headline.url, sourceUrls)) {
+      reject("Source URL not matched");
       continue;
     }
 
@@ -244,6 +329,7 @@ export function filterVerifiedHeadlines(
       seenUrls.has(normalizedUrl) ||
       seenTitles.has(normalizedTitle)
     ) {
+      reject("Duplicate headline");
       continue;
     }
 
@@ -262,6 +348,13 @@ export function filterVerifiedHeadlines(
     if (verified.length === 10) {
       break;
     }
+  }
+
+  if (Object.keys(rejections).length > 0) {
+    console.log(
+      "[Daily Market Brief] Headline rejection reasons",
+      rejections
+    );
   }
 
   return verified;
@@ -335,7 +428,7 @@ export function validateDailyMarketBrief(
         errors.push(`${label}: Invalid publisher URL`);
       }
 
-      if (!sourceUrls.has(headline.url)) {
+      if (!matchesVerifiedSource(headline.url, sourceUrls)) {
         errors.push(`${label}: Source URL not matched`);
       }
 
@@ -384,7 +477,7 @@ export function validateDailyMarketBrief(
             headline.url === topic.sourceUrl
         );
 
-      if (!matchesHeadline || !sourceUrls.has(topic.sourceUrl)) {
+      if (!matchesHeadline || !matchesVerifiedSource(topic.sourceUrl, sourceUrls)) {
         errors.push("Daily topic source does not match a verified headline");
       }
     }

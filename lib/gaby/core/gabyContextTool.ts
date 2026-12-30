@@ -10,7 +10,9 @@ export const gabyContextTool: OpenAI.ChatCompletionFunctionTool = {
       "to answer the user's question accurately. " +
       "Request only relevant context categories. " +
       "MARKET_SCAN provides cached market-wide spot crypto analysis from completed daily candles. Use it for broad daily market comparisons instead of retrieving assets individually. Read each row according to its columns. Respect coverage, unavailable assets and candle timestamps; it is not an intraday scan or trade recommendation. " +
-      "MARKET_DATA retrieves independent market, asset and timeframe analysis, including higher or lower timeframes not visible on the active chart. " +
+      "CURRENT_MARKET supplies active-chart market facts, including available direction, structure, moving averages, nearest support and resistance. " +
+      "Select additional relevant categories together when they provide necessary evidence or detail beyond the active-chart facts. " +
+      "MARKET_DATA retrieves independent market, asset and timeframe analysis when additional data, independent verification, or other assets and timeframes are needed. Avoid retrieving an equivalent dataset solely to repeat facts already supplied by the active chart. " +
       "When a category contains sharedFieldsFrom and sharedFields, " +
       "read those identical fields from the named source category. " +
       "Referenced fields are available, not missing. " +
@@ -106,7 +108,7 @@ export const gabyContextTool: OpenAI.ChatCompletionFunctionTool = {
         engineHighlightPlan: {
           type: "object",
           description:
-            "Preserve an explicitly intended native chart highlighting action. " +
+            "Independently plan useful native chart highlights for the current request, including when the user has not explicitly requested a drawing. " +
             "Use empty targets when no chart action is intended, including text-only conversations or requests not to draw.",
           properties: {
             targets: {

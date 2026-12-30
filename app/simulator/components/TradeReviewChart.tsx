@@ -6,6 +6,7 @@ import {
   ColorType,
   createChart,
   createSeriesMarkers,
+  TickMarkType,
 } from "lightweight-charts";
 
 type PriceZone = { low: number; high: number } | number;
@@ -89,11 +90,36 @@ timeScale: {
   borderColor: "#3f3f46",
   timeVisible: true,
   secondsVisible: false,
-  tickMarkFormatter: (time: any) =>
-    new Date(Number(time) * 1000).toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-    }),
+  tickMarkFormatter: (
+    time: unknown,
+    tickMarkType: TickMarkType
+  ) => {
+    const date = new Date(Number(time) * 1000);
+
+    switch (tickMarkType) {
+      case TickMarkType.Year:
+        return date.toLocaleDateString([], {
+          year: "numeric",
+        });
+
+      case TickMarkType.Month:
+        return date.toLocaleDateString([], {
+          month: "short",
+        });
+
+      case TickMarkType.DayOfMonth:
+        return date.toLocaleDateString([], {
+          month: "short",
+          day: "numeric",
+        });
+
+      default:
+        return date.toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+    }
+  },
 },
     });
 

@@ -142,6 +142,47 @@ function getReviewedTrades(
       const raw = data.review ?? data;
       const engine = raw.engine ?? null;
 
+      const tradeResult = data.tradeResult;
+      const tradeContext = data.tradeContext;
+      const coin = raw.coin ?? data.coin ?? null;
+      const mode = raw.mode ?? data.mode ?? engine?.mode ?? null;
+
+      const openedAt = tradeContext?.createdAt;
+      const closedAt = tradeResult?.closedAt;
+      const entryPrice = tradeResult?.entryPrice;
+      const exitPrice = tradeResult?.exitPrice;
+
+      const savedChartTrade =
+        mode === "SPOT" &&
+        typeof coin === "string" &&
+        /^[A-Z0-9]{1,20}$/.test(coin) &&
+        typeof openedAt === "string" &&
+        typeof closedAt === "string" &&
+        Number.isFinite(Date.parse(openedAt)) &&
+        Number.isFinite(Date.parse(closedAt)) &&
+        Date.parse(closedAt) >= Date.parse(openedAt) &&
+        typeof entryPrice === "number" &&
+        Number.isFinite(entryPrice) &&
+        entryPrice > 0 &&
+        typeof exitPrice === "number" &&
+        Number.isFinite(exitPrice) &&
+        exitPrice > 0 &&
+        typeof engine?.timeframe === "string" &&
+        [
+          "1M", "5M", "15M", "30M", "1H",
+          "2H", "4H", "6H", "1D", "1W", "1MO",
+        ].includes(engine.timeframe)
+          ? {
+              coin,
+              entryPrice,
+              exitPrice,
+              closedAt,
+              tradeContext: {
+                createdAt: openedAt,
+              },
+            }
+          : null;
+
       const createdAt = raw.createdAt ?? data.createdAt;
 
       const timestamp =
@@ -154,6 +195,7 @@ function getReviewedTrades(
         ...(engine ?? {}),
 
         engine,
+        savedChartTrade,
         snapshotId: raw.snapshotId ?? data.snapshotId ?? doc.id,
         coin: raw.coin ?? data.coin ?? null,
         mode: raw.mode ?? data.mode ?? engine?.mode ?? null,
@@ -892,21 +934,45 @@ function validateChartCommand(value: unknown, market: any) {
       !Number.isInteger(index) ||
       index < 0 ||
       !Number.isInteger(count) ||
-      count < 1 ||
-      (targets.includes("TRENDLINE") &&
-        !market.detectedTrendline) ||
-      (targets.includes("SUPPORT") &&
-        !hasRenderableZones(supports, index, count)) ||
-      (targets.includes("RESISTANCE") &&
-        !hasRenderableZones(resistances, index, count))
+      count < 1
     ) {
+      return null;
+    }
+
+    const renderableTargets = targets.filter((item) => {
+      if (item === "TRENDLINE") {
+        return Boolean(market.detectedTrendline);
+      }
+
+      if (item === "SUPPORT") {
+        return hasRenderableZones(supports, index, count);
+      }
+
+      if (item === "RESISTANCE") {
+        return hasRenderableZones(resistances, index, count);
+      }
+
+      return false;
+    });
+
+    if (renderableTargets.length !== targets.length) {
+      console.log("[Gaby Highlight Availability]", {
+        requested: targets,
+        available: renderableTargets,
+        unavailable: targets.filter(
+          (item) => !renderableTargets.includes(item)
+        ),
+      });
+    }
+
+    if (renderableTargets.length === 0) {
       return null;
     }
 
     return {
       action,
       target,
-      targets,
+      targets: renderableTargets,
       index,
       count,
     };
@@ -1091,7 +1157,12 @@ function validateChartCommand(value: unknown, market: any) {
 async function validatePanelCommand(
   value: unknown,
   reportAvailable: boolean,
-  reviewedTrades: Array<{ snapshotId?: unknown }>,
+  reviewedTrades: Array<{
+    snapshotId?: unknown;
+    coin?: unknown;
+    engine?: unknown;
+    savedChartTrade?: unknown;
+  }>,
   marketLoader?: unknown
 ) {
   if (!value || typeof value !== "object") {
@@ -1127,20 +1198,41 @@ async function validatePanelCommand(
   if (content.type === "TRADE_REVIEW") {
     const snapshotId = content.snapshotId;
 
-    if (
-      typeof snapshotId !== "string" ||
-      !reviewedTrades.some(
-        (review) => review.snapshotId === snapshotId
-      )
-    ) {
+    if (typeof snapshotId !== "string") {
       return null;
     }
+
+    const matchedReview = reviewedTrades.find(
+      (review) => review.snapshotId === snapshotId
+    );
+
+    if (!matchedReview) {
+      return null;
+    }
+
+    const engine = matchedReview.engine;
 
     return {
       action: "SHOW",
       type: "TRADE_REVIEW",
-      title: "Trade Review",
+      title:
+        typeof matchedReview.coin === "string"
+          ? `Trade Review - ${matchedReview.coin}`
+          : "Trade Review",
       snapshotId,
+      ...(engine &&
+      typeof engine === "object" &&
+      !Array.isArray(engine)
+        ? {
+            data: {
+              review: {
+                snapshotId,
+                engine,
+              },
+              trade: matchedReview.savedChartTrade ?? null,
+            },
+          }
+        : {}),
     };
   }
 
@@ -2328,7 +2420,11 @@ async function handleGabyRequest(req: Request) {
                   retrieved.reviews.totalReviewedTrades,
 
                 recentReviews: retrieved.reviews.recentReviews.map(
-                  ({ engine: _engine, ...facts }) => facts
+                  ({
+                    engine: _engine,
+                    savedChartTrade: _savedChartTrade,
+                    ...facts
+                  }) => facts
                 ),
               };
             }),
@@ -2873,9 +2969,11 @@ async function handleGabyRequest(req: Request) {
   } finally {
     if (requestLease) {
       try {
+        const lease = requestLease;
+
         await releaseGabyRequest(
-          requestLease.userId,
-          requestLease.leaseId
+          lease.userId,
+          lease.leaseId
         );
       } catch (error) {
         console.error(

@@ -1179,6 +1179,25 @@ function selectTradingExperience(
                 trade,
               },
             });
+          } else if (
+            typeof snapshotId === "string" &&
+            panelCommand.data?.review?.snapshotId === snapshotId &&
+            panelCommand.data?.review?.engine &&
+            typeof panelCommand.data.review.engine === "object" &&
+            !Array.isArray(panelCommand.data.review.engine)
+          ) {
+            dispatchPanel({
+              action: "SHOW",
+              type: "TRADE_REVIEW",
+              title: panelCommand.title || "Trade Review",
+              description: panelCommand.data.trade
+                ? "Saved review from the TradeNestX Trade Review Engine."
+                : "Saved review from the TradeNestX Trade Review Engine. The original trade chart is not available in the loaded history.",
+              data: {
+                review: panelCommand.data.review,
+                trade: panelCommand.data.trade ?? null,
+              },
+            });
           } else {
             recordInterfaceFeedback(
               "INFO_PANEL", panelCommand, "SKIPPED",

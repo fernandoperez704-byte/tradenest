@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getCryptoLogoUrl } from "../data/assetLogos";
 
 import {
@@ -17,6 +17,12 @@ type SortMode =
   | "VOLUME";
 
 type SortDirection = "ASC" | "DESC";
+
+type DirectionFilter =
+  | "ALL"
+  | "BULLISH"
+  | "BEARISH"
+  | "TRANSITION";
 
 const scannerColumns = [
   { label: "Asset", key: "ASSET" },
@@ -84,6 +90,21 @@ export default function MarketScannerPanel({
   const [error, setError] = useState("");
 
   const [sort, setSort] = useState<SortMode>("ASSET");
+
+  const [directionFilter, setDirectionFilter] =
+    useState<DirectionFilter>("ALL");
+
+  const tableScrollRef = useRef<HTMLDivElement>(null);
+
+  function toggleDirection(filter: DirectionFilter) {
+    setDirectionFilter(previous =>
+      previous === filter ? "ALL" : filter
+    );
+
+    if (tableScrollRef.current) {
+      tableScrollRef.current.scrollTop = 0;
+    }
+  }
 
   const [sortDirection, setSortDirection] =
     useState<SortDirection>("ASC");
@@ -220,6 +241,11 @@ export default function MarketScannerPanel({
     ).length,
   };
 
+  const visibleRows = rows.filter(row =>
+    directionFilter === "ALL" ||
+    (row.available && row.direction === directionFilter)
+  );
+
   return (
     <section className="min-w-0 rounded-xl border border-zinc-800 bg-[#0f172a] p-3">
 
@@ -278,17 +304,43 @@ export default function MarketScannerPanel({
       {snapshot && (
         <>
           <div className="my-3 flex flex-wrap items-center gap-2 text-xs">
-            <span className="rounded-lg border border-green-500/20 px-3 py-2 font-bold text-green-400">
-              Bullish {counts.bullish}
-            </span>
-
-            <span className="rounded-lg border border-red-500/20 px-3 py-2 font-bold text-red-400">
-              Bearish {counts.bearish}
-            </span>
-
-            <span className="rounded-lg border border-zinc-700 px-3 py-2 font-bold text-zinc-400">
-              Transition {counts.transition}
-            </span>
+            {([
+              {
+                key: "BULLISH",
+                label: "Bullish",
+                count: counts.bullish,
+                inactive: "border-green-500/20 text-green-400 hover:bg-green-500/10",
+                active: "border-green-400 bg-green-500/15 text-green-400",
+              },
+              {
+                key: "BEARISH",
+                label: "Bearish",
+                count: counts.bearish,
+                inactive: "border-red-500/20 text-red-400 hover:bg-red-500/10",
+                active: "border-red-400 bg-red-500/15 text-red-400",
+              },
+              {
+                key: "TRANSITION",
+                label: "Transition",
+                count: counts.transition,
+                inactive: "border-zinc-700 text-zinc-400 hover:bg-zinc-700/30",
+                active: "border-zinc-400 bg-zinc-700/40 text-white",
+              },
+            ] as const).map(filter => (
+              <button
+                key={filter.key}
+                type="button"
+                aria-pressed={directionFilter === filter.key}
+                onClick={() => toggleDirection(filter.key)}
+                className={`cursor-pointer rounded-lg border px-3 py-2 font-bold transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan-400 ${
+                  directionFilter === filter.key
+                    ? filter.active
+                    : filter.inactive
+                }`}
+              >
+                {filter.label} {filter.count}
+              </button>
+            ))}
 
             <select
               aria-label="Sort scanner results"
@@ -307,7 +359,16 @@ export default function MarketScannerPanel({
             </select>
           </div>
 
-          <div className="education-scrollbar hidden max-h-[320px] overflow-auto xl:block">
+          {visibleRows.length === 0 && (
+            <p className="py-4 text-center text-xs text-zinc-400">
+              No assets match this direction.
+            </p>
+          )}
+
+          <div
+            ref={tableScrollRef}
+            className="education-scrollbar hidden max-h-[320px] overflow-auto xl:block"
+          >
             <table className="w-full text-left text-xs">
               <thead className="sticky top-0 bg-[#111827] text-zinc-400">
                 <tr>
@@ -353,7 +414,7 @@ export default function MarketScannerPanel({
               </thead>
 
               <tbody>
-                {rows.map(row => (
+                {visibleRows.map(row => (
                   <tr
                     key={row.symbol}
                     className="border-t border-zinc-800 hover:bg-cyan-500/5"
@@ -407,7 +468,7 @@ export default function MarketScannerPanel({
           </div>
 
           <div className="education-scrollbar max-h-[55vh] space-y-2 overflow-y-auto xl:hidden">
-            {rows.map(row => (
+            {visibleRows.map(row => (
               <button
                 key={row.symbol}
                 type="button"
