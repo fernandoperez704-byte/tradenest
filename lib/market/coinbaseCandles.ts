@@ -46,7 +46,8 @@ export async function getCoinbaseCandles(
   symbol = "BTC",
   timeframe = "1M",
   requestedStart = 0,
-  requestedEnd = 0
+  requestedEnd = 0,
+  signal?: AbortSignal
 ) {
   const productId = productMap[symbol] || "BTC-USD";
 
@@ -76,6 +77,7 @@ export async function getCoinbaseCandles(
   ) => {
     const response = await fetch(buildUrl(start, end), {
       cache: "no-store",
+      ...(signal ? { signal } : {}),
       headers: { "User-Agent": "TradeNestX" },
     });
 

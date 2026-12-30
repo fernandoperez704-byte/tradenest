@@ -5,6 +5,7 @@ import {
   isGabyDrawingTool,
 } from "@/app/simulator/types/gabyChartCommand";
 import { createGabyMarketDataLoader } from "@/lib/gaby/core/gabyMarketDataContext";
+import { readGabySpotDailyScan } from "@/lib/market/marketScannerCache";
 import {
   validateGabyTimeframeCommand,
   validateGabyChartDestination,
@@ -1808,6 +1809,10 @@ async function handleGabyRequest(req: Request) {
       };
 
       availableContext = {
+        MARKET_SCAN: deferGabyContext(
+          readGabySpotDailyScan
+        ),
+
         MARKET_DATA: createGabyMarketDataLoader({
           marketMode: market.marketMode,
           symbol: market.selectedCoin,
@@ -2548,6 +2553,10 @@ async function handleGabyRequest(req: Request) {
             supportOnly
               ? undefined
               : {
+                  MARKET_SCAN: deferGabyContext(
+                    readGabySpotDailyScan
+                  ),
+
                   MARKET_DATA: createGabyMarketDataLoader({
                     marketMode: null,
                     symbol: null,

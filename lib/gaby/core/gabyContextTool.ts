@@ -9,6 +9,7 @@ export const gabyContextTool: OpenAI.ChatCompletionFunctionTool = {
       "Independently determine which information is necessary " +
       "to answer the user's question accurately. " +
       "Request only relevant context categories. " +
+      "MARKET_SCAN provides cached market-wide spot crypto analysis from completed daily candles. Use it for broad daily market comparisons instead of retrieving assets individually. Read each row according to its columns. Respect coverage, unavailable assets and candle timestamps; it is not an intraday scan or trade recommendation. " +
       "MARKET_DATA retrieves independent market, asset and timeframe analysis, including higher or lower timeframes not visible on the active chart. " +
       "When a category contains sharedFieldsFrom and sharedFields, " +
       "read those identical fields from the named source category. " +
@@ -37,6 +38,7 @@ export const gabyContextTool: OpenAI.ChatCompletionFunctionTool = {
               "STRUCTURAL_EVIDENCE",
               "ENGINE_PATTERN_ANALYSIS",
               "MARKET_DATA",
+              "MARKET_SCAN",
               "REJECTION_ANALYSIS",
               "NEAREST_SUPPORT",
               "NEAREST_RESISTANCE",
@@ -164,6 +166,7 @@ export type GabyContextCategory =
   | "STRUCTURAL_EVIDENCE"
   | "ENGINE_PATTERN_ANALYSIS"
   | "MARKET_DATA"
+  | "MARKET_SCAN"
   | "REJECTION_ANALYSIS"
   | "NEAREST_SUPPORT"
   | "NEAREST_RESISTANCE"

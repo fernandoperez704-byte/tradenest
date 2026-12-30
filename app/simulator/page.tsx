@@ -38,6 +38,7 @@ import OffshoreFuturesTradingPanel from "./components/OffshoreFuturesTradingPane
 import CoinbaseFuturesTradingPanel from "./components/CoinbaseFuturesTradingPanel";
 import AccountSummaryCard from "./components/AccountSummaryCard";
 import PortfolioPanel from "./components/PortfolioPanel";
+import MarketScannerPanel from "./components/MarketScannerPanel";
 import PortfolioTabs from "./components/PortfolioTabs";
 import PortfolioPositions from "./components/PortfolioPositions";
 import PortfolioHistory from "./components/PortfolioHistory";
@@ -534,6 +535,105 @@ const [detectedTrendline, setDetectedTrendline] =
   const [indicatorPanel, setIndicatorPanel] =
   useState<"VOLUME" | "RSI">("VOLUME");
   const [activeBottomTab, setActiveBottomTab] = useState<"POSITIONS" | "HISTORY" | "ORDERS">("POSITIONS");
+
+  const [showMarketScanner, setShowMarketScanner] =
+    useState(false);
+
+  const scannerActive =
+    showMarketScanner && marketMode === "SPOT";
+
+  const scannerPanelRef = useRef<HTMLDivElement>(null);
+
+  function scrollBackToChart() {
+    requestAnimationFrame(() => {
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth",
+      });
+    });
+  }
+
+  function closeMarketScanner() {
+    setShowMarketScanner(false);
+    scrollBackToChart();
+  }
+
+  useEffect(() => {
+    if (!scannerActive) return;
+
+    const panel = scannerPanelRef.current;
+
+    if (!panel) return;
+
+    let frame = 0;
+
+    function revealScanner() {
+      cancelAnimationFrame(frame);
+
+      frame = requestAnimationFrame(() => {
+        const bounds = panel!.getBoundingClientRect();
+
+        const availableHeight =
+          window.innerHeight - 85;
+
+        const top =
+          bounds.height > availableHeight
+            ? bounds.top + window.scrollY - 65
+            : bounds.bottom +
+              window.scrollY -
+              window.innerHeight +
+              16;
+
+        window.scrollTo({
+          top: Math.max(0, top),
+          behavior: "smooth",
+        });
+      });
+    }
+
+    const observer = new ResizeObserver(
+      revealScanner
+    );
+
+    observer.observe(panel);
+
+    revealScanner();
+
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [scannerActive]);
+
+  useEffect(() => {
+    if (marketMode !== "SPOT") {
+      setShowMarketScanner(false);
+    }
+  }, [marketMode]);
+
+  useEffect(() => {
+    const desktop = window.matchMedia(
+      "(min-width: 1280px)"
+    );
+
+    function closeScannerOnMobile() {
+      if (!desktop.matches) {
+        setShowMarketScanner(false);
+      }
+    }
+
+    desktop.addEventListener(
+      "change",
+      closeScannerOnMobile
+    );
+
+    return () => {
+      desktop.removeEventListener(
+        "change",
+        closeScannerOnMobile
+      );
+    };
+  }, []);
 const [selectedCandleDate, setSelectedCandleDate] = useState<string>("Hover a candle");
   const [searchTerm, setSearchTerm] = useState("");
 const [prices, setPrices] = useState<
@@ -7135,6 +7235,11 @@ reviews={marketMode === "GLOBAL_FUTURES" ? [] : tradeReviews}
     searchTerm={searchTerm}
   setSearchTerm={setSearchTerm}
   watchlist={watchlist}
+  watchlistPriceChanges={
+    marketMode === "STOCKS"
+      ? stockDayChanges
+      : displayPriceChanges
+  }
 setSelectedCoin={handleSelectSymbol}
   selectedCoin={selectedSymbol}
   currentPrice={currentPrice}
@@ -8602,13 +8707,37 @@ resetAccount={() => setShowResetModal(true)}
   tourStep={tourStep}
 >
   
+<div ref={scannerPanelRef}>
 <PortfolioTabs
   activeBottomTab={activeBottomTab}
-  setActiveBottomTab={setActiveBottomTab}
+  setActiveBottomTab={tab => {
+    setShowMarketScanner(false);
+    setActiveBottomTab(tab);
+  }}
   marketMode={marketMode}
+  scannerActive={scannerActive}
+  onScannerSelect={() => {
+    if (scannerActive) {
+      closeMarketScanner();
+    } else {
+      setShowMarketScanner(true);
+    }
+  }}
 />
 
-{activeBottomTab === "POSITIONS" && (
+{scannerActive && (
+  <MarketScannerPanel
+    onClose={closeMarketScanner}
+    onSelectSymbol={symbol => {
+      setSelectedCoin(symbol as AssetSymbol);
+      setSelectedTimeframe("1D");
+      scrollBackToChart();
+    }}
+  />
+)}
+</div>
+
+{!scannerActive && activeBottomTab === "POSITIONS" && (
 <PortfolioPositions
   marketMode={marketMode}
   positions={positions}
@@ -8639,7 +8768,7 @@ closeStockPosition={closeStockPosition}
 />
 )}
 
-{activeBottomTab === "HISTORY" && (
+{!scannerActive && activeBottomTab === "HISTORY" && (
 <PortfolioHistory
   globalFuturesOpenPositions={globalFuturesPositions}
   marketMode={marketMode}
@@ -8653,7 +8782,7 @@ closeStockPosition={closeStockPosition}
 />
 )}
 
-{activeBottomTab === "ORDERS" && (
+{!scannerActive && activeBottomTab === "ORDERS" && (
   <PortfolioOrders
     marketMode={marketMode}
     stockPendingOrders={stockPendingOrders}

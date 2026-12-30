@@ -2,6 +2,7 @@
 import { getGlobalFuturesProductId } from "@/lib/market/globalFuturesAssets";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { EngineSelector, EngineType } from "./EngineSelector";
+import MobileAssetSearch from "./MobileAssetSearch";
 import { buildTrendAnalysis } from "../../../lib/traderDevelopment/trendAnalysis";
 import { buildRiskAnalysis } from "../../../lib/traderDevelopment/riskAnalysis";
 import { buildEntryQualityAnalysis } from "../../../lib/traderDevelopment/entryQualityAnalysis";
@@ -27,6 +28,8 @@ watchlist: {
   name: string;
   price: number | undefined;
 }[];
+
+watchlistPriceChanges: Partial<Record<string, number | null>>;
 
 setSelectedCoin: (coin: any) => void;
 
@@ -87,6 +90,7 @@ export default function ChartWorkspace({
 searchTerm,
 setSearchTerm,
 watchlist,
+watchlistPriceChanges,
 setSelectedCoin,
 selectedCoin,
   currentPrice,
@@ -432,58 +436,17 @@ return (
     }`}
   >
 
-<div className="mb-3 grid grid-cols-[0.9fr_1.1fr] gap-2 xl:hidden">
-  <button
-    onClick={() => setMobileView("WATCHLIST")}
-    className="flex h-[40px] items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-3 text-sm font-black text-cyan-300"
-  >
-    ← Back
-  </button>
-
-  <div className="relative">
-    <input
-      type="text"
-      placeholder="Search assets..."
-      value={searchTerm}
-      onChange={(e) => setSearchTerm(e.target.value)}
-      className="h-[40px] w-full min-w-0 rounded-xl border border-cyan-500/40 bg-[#0f172a] px-3 text-sm text-white placeholder:text-zinc-500 shadow-[0_0_14px_rgba(34,211,238,0.10)] transition-all duration-200 hover:border-cyan-400/60 hover:shadow-[0_0_20px_rgba(34,211,238,0.18)] focus:border-cyan-400 focus:shadow-[0_0_24px_rgba(34,211,238,0.28)] focus:outline-none"
-    />
-
-    {searchTerm.trim() !== "" && (
-      <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-56 overflow-y-auto scrollbar-hide rounded-xl border border-zinc-700 bg-[#0f172a] shadow-xl">
-        {watchlist
-          .filter((coin) => {
-            const search = searchTerm.toLowerCase();
-
-            return (
-              coin.symbol.toLowerCase().startsWith(search) ||
-              coin.name.toLowerCase().startsWith(search)
-            );
-          })
-          .slice(0, 6)
-          .map((coin) => (
-            <button
-              key={coin.symbol}
-              onClick={() => {
-                setSelectedCoin(coin.symbol);
-                setSearchTerm("");
-              }}
-              className="block w-full border-b border-zinc-800 px-3 py-2.5 text-left last:border-b-0 hover:bg-cyan-500/10"
-            >
-              <p className="text-sm font-black text-white">
-                {coin.symbol}
-              </p>
-
-              <p className="text-xs text-zinc-500">
-                {coin.name}
-              </p>
-            </button>
-          ))}
-      </div>
-    )}
-  </div>
-</div>
-
+{mobileView === "TRADE" && (
+  <MobileAssetSearch
+    marketMode={marketMode}
+    searchTerm={searchTerm}
+    setSearchTerm={setSearchTerm}
+    watchlist={watchlist}
+    priceChanges={watchlistPriceChanges}
+    onBack={() => setMobileView("WATCHLIST")}
+    onSelect={symbol => setSelectedCoin(symbol)}
+  />
+)}
 
 <div className="mb-2 border-b border-zinc-800 pb-2 xl:hidden">
   <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] grid-rows-[auto_auto_auto] items-center gap-x-2 gap-y-0.5">
