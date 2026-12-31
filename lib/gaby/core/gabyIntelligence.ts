@@ -51,6 +51,7 @@ type GabyRuntimeContext = {
   timeZone: string | null;
   localDateTime: string | null;
   previousActionFeedback?: GabyActionFeedback[];
+  availableEngineHighlights?: string[] | null;
   chartAnnotationSummary?: {
     engineCountsByType: Record<string, number>;
     dynamicCountsByRole: Record<string, number>;
@@ -635,8 +636,16 @@ Choose only the available targets relevant to the explanation.
 This replaces the temporary engine highlight selection without
 removing manual, pinned, or dynamic drawings.
 
-When visually explaining current market conditions, highlight
-the relevant available structures and levels used as evidence.
+When explaining the active chart, synchronize your chartCommand
+with the relevant available structures and price levels used as
+material evidence in your final answer, even when the user has
+not explicitly requested a drawing.
+
+Reconsider the initial highlight plan against your final analysis.
+Include additional relevant available targets when appropriate,
+rather than limiting the visualization to the initial plan.
+
+Respect text-only requests and avoid unrelated annotations.
 
 Prefer existing engine-managed highlights when they satisfy
 the request. Use independent dynamic drawings when custom
@@ -946,6 +955,7 @@ async function generateConversation(
   const {
     previousActionFeedback,
     chartAnnotationSummary,
+    availableEngineHighlights,
     chartNavigation,
     simulatorLayout,
     ...temporalContext
@@ -1067,6 +1077,10 @@ Use current interface state and execution feedback when describing previous acti
 ${simulator
   ? `Current chart annotation state (client-reported, not proof of visible rendering):
 ${JSON.stringify(chartAnnotationSummary ?? null)}
+
+Available native engine highlight targets (index 0, count 1,
+validated from the current reported chart data):
+${JSON.stringify(availableEngineHighlights ?? null)}
 
 Use this summary to understand which annotations are active.
 Retrieve CURRENT_MARKET.chartHighlightState for specific IDs,

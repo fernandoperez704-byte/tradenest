@@ -707,7 +707,11 @@ function validateDynamicChartDrawings(
   return drawings;
 }
 
-function validateChartCommand(value: unknown, market: any) {
+function validateChartCommand(
+  value: unknown,
+  market: any,
+  logAvailability = true
+) {
   if (!value || typeof value !== "object" || !market) {
     return null;
   }
@@ -956,7 +960,10 @@ function validateChartCommand(value: unknown, market: any) {
       return false;
     });
 
-    if (renderableTargets.length !== targets.length) {
+    if (
+      logAvailability &&
+      renderableTargets.length !== targets.length
+    ) {
       console.log("[Gaby Highlight Availability]", {
         requested: targets,
         available: renderableTargets,
@@ -2478,6 +2485,29 @@ async function handleGabyRequest(req: Request) {
       }
     }
 
+    const validatedEngineHighlights = market
+      ? validateChartCommand(
+          {
+            action: "SHOW",
+            target: "ENGINE_HIGHLIGHTS",
+            targets: ["SUPPORT", "RESISTANCE", "TRENDLINE"],
+            index: 0,
+            count: 1,
+          },
+          market,
+          false
+        )
+      : null;
+
+    const availableEngineHighlights =
+      validatedEngineHighlights &&
+      "targets" in validatedEngineHighlights &&
+      Array.isArray(validatedEngineHighlights.targets)
+        ? validatedEngineHighlights.targets
+        : market
+          ? []
+          : null;
+
     const runtimeChartState = market?.chartHighlightState;
 
     const chartAnnotationSummary = (() => {
@@ -2593,6 +2623,7 @@ async function handleGabyRequest(req: Request) {
           : null,
 
       chartAnnotationSummary,
+      availableEngineHighlights,
       utcDateTime: now.toISOString(),
       timeZone,
       localDateTime,
