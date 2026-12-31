@@ -2,7 +2,12 @@ import type {
   SpotDailyScanResult,
 } from "@/lib/market/marketScanner";
 
+export type ScannerMarketMode = "SPOT" | "STOCKS";
+
 type Snapshot = {
+  marketMode: ScannerMarketMode;
+  sessionDate?: string;
+  sessionValidUntil?: number;
   dayStart: number;
   generatedAt: number;
   expiresAt: number;
@@ -16,20 +21,40 @@ export type ScanResponse = {
   snapshot: Snapshot | null;
 };
 
-let cached: ScanResponse | null = null;
-let pending: Promise<ScanResponse> | null = null;
+const cached = new Map<
+  ScannerMarketMode,
+  ScanResponse
+>();
 
-export async function loadScanner(): Promise<ScanResponse> {
+const pending = new Map<
+  ScannerMarketMode,
+  Promise<ScanResponse>
+>();
+
+export async function loadScanner(
+  marketMode: ScannerMarketMode = "SPOT"
+): Promise<ScanResponse> {
+  const existing = cached.get(marketMode);
+
   if (
-    cached?.snapshot &&
-    cached.snapshot.expiresAt > Date.now()
+    existing?.snapshot &&
+    existing.snapshot.expiresAt > Date.now()
   ) {
-    return cached;
+    return existing;
   }
 
-  if (pending) return pending;
+  const activeRequest = pending.get(marketMode);
 
-  pending = fetch("/api/market-scanner", {
+  if (activeRequest) {
+    return activeRequest;
+  }
+
+  const endpoint =
+    marketMode === "SPOT"
+      ? "/api/market-scanner"
+      : `/api/market-scanner?marketMode=${marketMode}`;
+
+  const request = fetch(endpoint, {
     method: "POST",
     cache: "no-store",
   })
@@ -53,19 +78,28 @@ export async function loadScanner(): Promise<ScanResponse> {
 
       if (
         result.snapshot &&
+        result.snapshot.marketMode !== marketMode
+      ) {
+        throw new Error("Scanner market mismatch.");
+      }
+
+      if (
+        result.snapshot &&
         (
           result.status === "READY" ||
           result.status === "PARTIAL"
         )
       ) {
-        cached = result;
+        cached.set(marketMode, result);
       }
 
       return result;
     })
     .finally(() => {
-      pending = null;
+      pending.delete(marketMode);
     });
 
-  return pending;
+  pending.set(marketMode, request);
+
+  return request;
 }

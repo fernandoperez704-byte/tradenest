@@ -94,17 +94,26 @@ export default function MobileAssetSearch({
 
   const rootRef = useRef<HTMLDivElement>(null);
 
-  const isSpot = marketMode === "SPOT";
+  const scannerMode =
+    marketMode === "SPOT" || marketMode === "STOCKS"
+      ? marketMode
+      : null;
+
+  const hasScanner = scannerMode !== null;
+
+  useEffect(() => {
+    setFilter("ALL");
+  }, [marketMode]);
 
   // Retrieve shared facts only when mobile search opens.
   useEffect(() => {
-    if (!open || !isSpot) return;
+    if (!open || !scannerMode) return;
 
     let active = true;
 
     setLoading(true);
 
-    loadScanner()
+    loadScanner(scannerMode)
       .then(result => {
         if (active) setScan(result);
       })
@@ -118,7 +127,7 @@ export default function MobileAssetSearch({
     return () => {
       active = false;
     };
-  }, [open, isSpot]);
+  }, [open, scannerMode]);
 
   useEffect(() => {
     if (!open) return;
@@ -152,9 +161,17 @@ export default function MobileAssetSearch({
   const currentDayStart =
     Math.floor(Date.now() / 86_400_000) * 86_400_000;
 
+  const candidate = scan?.snapshot;
+
   const snapshot =
-    isSpot && scan?.snapshot?.dayStart === currentDayStart
-      ? scan.snapshot
+    candidate &&
+    candidate.marketMode === scannerMode &&
+    (
+      scannerMode === "SPOT"
+        ? candidate.dayStart === currentDayStart
+        : Number(candidate.sessionValidUntil) > Date.now()
+    )
+      ? candidate
       : null;
 
   const directions = useMemo(() => {
@@ -178,13 +195,13 @@ export default function MobileAssetSearch({
         asset.name.toLowerCase().startsWith(query);
 
       const matchesDirection =
-        !isSpot ||
+        !hasScanner ||
         filter === "ALL" ||
         directions.get(asset.symbol) === filter;
 
       return matches && matchesDirection;
     });
-  }, [watchlist, searchTerm, filter, directions, isSpot]);
+  }, [watchlist, searchTerm, filter, directions, hasScanner]);
 
   return (
     <div
@@ -220,7 +237,7 @@ export default function MobileAssetSearch({
       {open && (
         <div className="absolute inset-x-0 top-full z-50 mt-1 overflow-hidden rounded-xl border border-zinc-700 bg-[#0f172a] shadow-xl">
 
-          {isSpot && (
+          {hasScanner && (
             <div className="border-b border-zinc-800 p-2">
               <div className="grid grid-cols-4 gap-1">
                 {([
@@ -249,6 +266,13 @@ export default function MobileAssetSearch({
                 ))}
               </div>
 
+              {marketMode === "STOCKS" &&
+                snapshot?.sessionDate && (
+                  <p className="mt-2 text-[10px] text-zinc-500">
+                    Completed session: {snapshot.sessionDate}
+                  </p>
+                )}
+
               {!snapshot && (
                 <p className="mt-2 text-[10px] text-zinc-500">
                   {loading
@@ -263,7 +287,9 @@ export default function MobileAssetSearch({
                   Daily direction
                 </span>
                 <span className="text-right">
-                  24H change
+                  {marketMode === "STOCKS"
+                    ? "Quote change"
+                    : "24H change"}
                 </span>
               </div>
             </div>
@@ -285,7 +311,7 @@ export default function MobileAssetSearch({
                     setFilter("ALL");
                   }}
                   className={`grid w-full items-center gap-2 border-b border-zinc-800 px-3 py-2.5 text-left last:border-b-0 hover:bg-cyan-500/10 ${
-                    isSpot
+                    hasScanner
                       ? "grid-cols-[minmax(0,1fr)_minmax(72px,0.65fr)_68px]"
                       : "grid-cols-[minmax(0,1fr)_68px]"
                   }`}
@@ -307,7 +333,7 @@ export default function MobileAssetSearch({
                     </span>
                   </span>
 
-                  {isSpot && (
+                  {hasScanner && (
                     <span className={`whitespace-nowrap text-center text-[13px] leading-none font-bold ${
                       direction === "BULLISH"
                         ? "text-green-400"

@@ -6,6 +6,10 @@ import {
 } from "@/lib/market/marketScannerCache";
 
 import {
+  getSharedStockDailyScan,
+} from "@/lib/market/stockMarketScannerCache";
+
+import {
   loadSpotDailyScan,
 } from "@/lib/market/marketScannerData";
 
@@ -13,7 +17,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
-export async function POST() {
+export async function POST(request: Request) {
   try {
     const { userId } = await auth();
 
@@ -24,9 +28,24 @@ export async function POST() {
       );
     }
 
-    const result = await getSharedSpotDailyScan(
-      loadSpotDailyScan
-    );
+    const marketMode =
+      new URL(request.url).searchParams.get("marketMode") ??
+      "SPOT";
+
+    if (
+      marketMode !== "SPOT" &&
+      marketMode !== "STOCKS"
+    ) {
+      return NextResponse.json(
+        { error: "Unsupported scanner market." },
+        { status: 400 }
+      );
+    }
+
+    const result =
+      marketMode === "STOCKS"
+        ? await getSharedStockDailyScan()
+        : await getSharedSpotDailyScan(loadSpotDailyScan);
 
     return NextResponse.json(result, {
       status:

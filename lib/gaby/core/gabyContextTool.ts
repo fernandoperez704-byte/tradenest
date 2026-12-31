@@ -9,7 +9,7 @@ export const gabyContextTool: OpenAI.ChatCompletionFunctionTool = {
       "Independently determine which information is necessary " +
       "to answer the user's question accurately. " +
       "Request only relevant context categories. " +
-      "MARKET_SCAN provides cached market-wide spot crypto analysis from completed daily candles. Use it for broad daily market comparisons instead of retrieving assets individually. Read each row according to its columns. Respect coverage, unavailable assets and candle timestamps; it is not an intraday scan or trade recommendation. " +
+      "MARKET_SCAN provides cached Crypto Spot analysis. STOCK_MARKET_SCAN provides cached US Stocks and ETFs analysis from completed trading sessions. Select the relevant market according to the user's request or active market context. Use these categories for broad daily market comparisons instead of retrieving assets individually. Read each row according to its columns and respect coverage, unavailable assets and session dates. Scanner results are not intraday scans or trade recommendations. " +
       "CURRENT_MARKET supplies active-chart market facts, including available direction, structure, moving averages, nearest support and resistance. " +
       "Select additional relevant categories together when they provide necessary evidence or detail beyond the active-chart facts. " +
       "MARKET_DATA retrieves independent market, asset and timeframe analysis when additional data, independent verification, or other assets and timeframes are needed. Avoid retrieving an equivalent dataset solely to repeat facts already supplied by the active chart. " +
@@ -41,6 +41,7 @@ export const gabyContextTool: OpenAI.ChatCompletionFunctionTool = {
               "ENGINE_PATTERN_ANALYSIS",
               "MARKET_DATA",
               "MARKET_SCAN",
+              "STOCK_MARKET_SCAN",
               "REJECTION_ANALYSIS",
               "NEAREST_SUPPORT",
               "NEAREST_RESISTANCE",
@@ -169,6 +170,7 @@ export type GabyContextCategory =
   | "ENGINE_PATTERN_ANALYSIS"
   | "MARKET_DATA"
   | "MARKET_SCAN"
+  | "STOCK_MARKET_SCAN"
   | "REJECTION_ANALYSIS"
   | "NEAREST_SUPPORT"
   | "NEAREST_RESISTANCE"

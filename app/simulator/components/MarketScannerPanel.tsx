@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getCryptoLogoUrl } from "../data/assetLogos";
+import { getCryptoLogoUrl, getStockLogoUrl } from "../data/assetLogos";
 
 import {
   loadScanner,
   type ScanResponse,
+  type ScannerMarketMode,
 } from "../data/marketScannerClient";
 
 type SortMode =
@@ -35,8 +36,10 @@ const scannerColumns = [
 
 function ScannerAssetLogo({
   symbol,
+  marketMode,
 }: {
   symbol: string;
+  marketMode: ScannerMarketMode;
 }) {
   const [failed, setFailed] = useState(false);
 
@@ -53,7 +56,11 @@ function ScannerAssetLogo({
 
   return (
     <img
-      src={getCryptoLogoUrl(symbol)}
+      src={
+        marketMode === "STOCKS"
+          ? getStockLogoUrl(symbol)
+          : getCryptoLogoUrl(symbol)
+      }
       alt=""
       width={20}
       height={20}
@@ -76,9 +83,11 @@ function changeLabel(value: number) {
 }
 
 export default function MarketScannerPanel({
+  marketMode,
   onSelectSymbol,
   onClose,
 }: {
+  marketMode: ScannerMarketMode;
   onSelectSymbol: (symbol: string) => void;
   onClose: () => void;
 }) {
@@ -135,7 +144,7 @@ export default function MarketScannerPanel({
     setLoading(true);
     setError("");
 
-    loadScanner()
+    loadScanner(marketMode)
       .then(data => {
         if (active) setResult(data);
       })
@@ -155,9 +164,12 @@ export default function MarketScannerPanel({
     return () => {
       active = false;
     };
-  }, []);
+  }, [marketMode]);
 
-  const snapshot = result?.snapshot;
+  const snapshot =
+    result?.snapshot?.marketMode === marketMode
+      ? result.snapshot
+      : null;
 
   const rows = useMemo(() => {
     const items = [...(snapshot?.rows ?? [])];
@@ -252,16 +264,24 @@ export default function MarketScannerPanel({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-black text-white">
-            Crypto Spot · Daily Scanner
+            {marketMode === "STOCKS"
+              ? "US Stocks & ETFs"
+              : "Crypto Spot"} · Daily Scanner
           </h3>
 
           <p className="mt-1 text-[11px] text-zinc-400">
             {snapshot
               ? `${snapshot.analyzedAssets}/${snapshot.totalAssets} analyzed · ${
-                  new Date(
-                    snapshot.dayStart - 86_400_000
-                  ).toISOString().slice(0, 10)
-                } UTC daily candle`
+                  marketMode === "STOCKS"
+                    ? snapshot.sessionDate
+                    : new Date(
+                        snapshot.dayStart - 86_400_000
+                      ).toISOString().slice(0, 10)
+                } ${
+                  marketMode === "STOCKS"
+                    ? "completed session"
+                    : "UTC daily candle"
+                }`
               : "Completed daily candles"}
           </p>
         </div>
@@ -425,7 +445,7 @@ export default function MarketScannerPanel({
                         onClick={() => onSelectSymbol(row.symbol)}
                         className="flex items-center gap-2 font-black text-white hover:text-cyan-400"
                       >
-                        <ScannerAssetLogo symbol={row.symbol} />
+                        <ScannerAssetLogo symbol={row.symbol} marketMode={marketMode} />
                         {row.symbol}
                       </button>
                     </td>
@@ -477,7 +497,7 @@ export default function MarketScannerPanel({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2 text-sm font-black text-white">
-                    <ScannerAssetLogo symbol={row.symbol} />
+                    <ScannerAssetLogo symbol={row.symbol} marketMode={marketMode} />
                     {row.symbol}
                   </span>
 

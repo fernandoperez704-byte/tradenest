@@ -537,10 +537,16 @@ const [detectedTrendline, setDetectedTrendline] =
   const [activeBottomTab, setActiveBottomTab] = useState<"POSITIONS" | "HISTORY" | "ORDERS">("POSITIONS");
 
   const [showMarketScanner, setShowMarketScanner] =
-    useState(false);
+    useState<"SPOT" | "STOCKS" | null>(null);
+
+  const scannerMarketMode =
+    marketMode === "SPOT" || marketMode === "STOCKS"
+      ? marketMode
+      : null;
 
   const scannerActive =
-    showMarketScanner && marketMode === "SPOT";
+    scannerMarketMode !== null &&
+    showMarketScanner === scannerMarketMode;
 
   const scannerPanelRef = useRef<HTMLDivElement>(null);
 
@@ -554,7 +560,7 @@ const [detectedTrendline, setDetectedTrendline] =
   }
 
   function closeMarketScanner() {
-    setShowMarketScanner(false);
+    setShowMarketScanner(null);
     scrollBackToChart();
   }
 
@@ -606,9 +612,7 @@ const [detectedTrendline, setDetectedTrendline] =
   }, [scannerActive]);
 
   useEffect(() => {
-    if (marketMode !== "SPOT") {
-      setShowMarketScanner(false);
-    }
+    setShowMarketScanner(null);
   }, [marketMode]);
 
   useEffect(() => {
@@ -618,7 +622,7 @@ const [detectedTrendline, setDetectedTrendline] =
 
     function closeScannerOnMobile() {
       if (!desktop.matches) {
-        setShowMarketScanner(false);
+        setShowMarketScanner(null);
       }
     }
 
@@ -8711,7 +8715,7 @@ resetAccount={() => setShowResetModal(true)}
 <PortfolioTabs
   activeBottomTab={activeBottomTab}
   setActiveBottomTab={tab => {
-    setShowMarketScanner(false);
+    setShowMarketScanner(null);
     setActiveBottomTab(tab);
   }}
   marketMode={marketMode}
@@ -8720,16 +8724,18 @@ resetAccount={() => setShowResetModal(true)}
     if (scannerActive) {
       closeMarketScanner();
     } else {
-      setShowMarketScanner(true);
+      setShowMarketScanner(scannerMarketMode);
     }
   }}
 />
 
-{scannerActive && (
+{scannerActive && scannerMarketMode && (
   <MarketScannerPanel
+    key={scannerMarketMode}
+    marketMode={scannerMarketMode}
     onClose={closeMarketScanner}
     onSelectSymbol={symbol => {
-      setSelectedCoin(symbol as AssetSymbol);
+      handleSelectSymbol(symbol as SimulatorSymbol);
       setSelectedTimeframe("1D");
       scrollBackToChart();
     }}

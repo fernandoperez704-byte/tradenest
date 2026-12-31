@@ -64,7 +64,7 @@ export default function PortfolioTabs({
   : "Spot Orders"}
         </button>
 
-        {marketMode === "SPOT" && onScannerSelect && (
+        {(marketMode === "SPOT" || marketMode === "STOCKS") && onScannerSelect && (
           <button
             type="button"
             onClick={onScannerSelect}

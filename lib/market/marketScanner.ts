@@ -6,29 +6,25 @@ import {
 const DAY_MS = 86_400_000;
 const MIN_HISTORY = 100;
 
-export function analyzeSpotDailyMarket(
+function analyzeCompletedDailyMarket(
   symbol: string,
   candles: Candle[],
-  now = Date.now()
+  expectedLatest: number,
+  expectedPrevious: number,
+  getCompletedKey: (time: number) => number | null
 ) {
-  const dayStart =
-    Math.floor(now / DAY_MS) * DAY_MS;
-
-  const expectedLatest = dayStart - DAY_MS;
-
   const unique = new Map<number, Candle>();
 
   for (const candle of candles) {
     const time = Number(candle.time);
 
-    if (
-      !Number.isFinite(time) ||
-      time <= 0 ||
-      time >= dayStart ||
-      time % DAY_MS !== 0
-    ) {
+    if (!Number.isFinite(time) || time <= 0) {
       continue;
     }
+
+    const sessionKey = getCompletedKey(time);
+
+    if (sessionKey === null) continue;
 
     if (
       ![
@@ -36,10 +32,7 @@ export function analyzeSpotDailyMarket(
         candle.high,
         candle.low,
         candle.close,
-      ].every(
-        value =>
-          Number.isFinite(value) && value > 0
-      ) ||
+      ].every(value => Number.isFinite(value) && value > 0) ||
       candle.high < Math.max(
         candle.open,
         candle.close,
@@ -47,7 +40,8 @@ export function analyzeSpotDailyMarket(
       ) ||
       candle.low > Math.min(
         candle.open,
-        candle.close
+        candle.close,
+        candle.high
       ) ||
       typeof candle.volume !== "number" ||
       !Number.isFinite(candle.volume) ||
@@ -56,7 +50,7 @@ export function analyzeSpotDailyMarket(
       continue;
     }
 
-    unique.set(time, candle);
+    unique.set(sessionKey, candle);
   }
 
   const history = [...unique.entries()]
@@ -78,7 +72,9 @@ export function analyzeSpotDailyMarket(
     };
   }
 
-  if (Number(latest.time) !== expectedLatest) {
+  if (
+    getCompletedKey(Number(latest.time)) !== expectedLatest
+  ) {
     return {
       symbol,
       available: false as const,
@@ -87,8 +83,7 @@ export function analyzeSpotDailyMarket(
   }
 
   if (
-    Number(previous.time) !==
-    expectedLatest - DAY_MS
+    getCompletedKey(Number(previous.time)) !== expectedPrevious
   ) {
     return {
       symbol,
@@ -110,8 +105,7 @@ export function analyzeSpotDailyMarket(
     dailyChangePercent: Number(
       (
         ((latest.close - previous.close) /
-          previous.close) *
-        100
+          previous.close) * 100
       ).toFixed(2)
     ),
 
@@ -126,5 +120,120 @@ export function analyzeSpotDailyMarket(
   };
 }
 
+export function analyzeSpotDailyMarket(
+  symbol: string,
+  candles: Candle[],
+  now = Date.now()
+) {
+  const dayStart = Math.floor(now / DAY_MS) * DAY_MS;
+  const expectedLatest = dayStart - DAY_MS;
+
+  return analyzeCompletedDailyMarket(
+    symbol,
+    candles,
+    expectedLatest,
+    expectedLatest - DAY_MS,
+    time =>
+      time < dayStart && time % DAY_MS === 0
+        ? time
+        : null
+  );
+}
+
+const stockDateFormatter = new Intl.DateTimeFormat(
+  "en-US",
+  {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }
+);
+
+export function getStockSessionDate(time: number): string {
+  if (
+    !Number.isFinite(time) ||
+    !Number.isFinite(new Date(time).getTime())
+  ) {
+    return "";
+  }
+
+  const parts = stockDateFormatter.formatToParts(
+    new Date(time)
+  );
+
+  const part = (type: string) =>
+    parts.find(item => item.type === type)?.value ?? "";
+
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+export function getCompletedStockSessionDates(
+  calendarDates: string[],
+  now = Date.now()
+): string[] {
+  const today = getStockSessionDate(now);
+
+  return [...new Set(calendarDates)]
+    .filter(date => {
+      if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+        date >= today
+      ) {
+        return false;
+      }
+
+      const time = Date.parse(`${date}T00:00:00Z`);
+
+      return (
+        Number.isFinite(time) &&
+        new Date(time).toISOString().slice(0, 10) === date
+      );
+    })
+    .sort();
+}
+
+export function analyzeStockDailyMarket(
+  symbol: string,
+  candles: Candle[],
+  calendarDates: string[],
+  now = Date.now()
+) {
+  const completedDates = getCompletedStockSessionDates(
+    calendarDates,
+    now
+  );
+
+  const latestDate = completedDates.at(-1);
+  const previousDate = completedDates.at(-2);
+
+  if (!latestDate || !previousDate) {
+    return {
+      symbol,
+      available: false as const,
+      reason: "Completed stock market calendar unavailable.",
+    };
+  }
+
+  const completedSet = new Set(completedDates);
+
+  return analyzeCompletedDailyMarket(
+    symbol,
+    candles,
+    Date.parse(`${latestDate}T00:00:00Z`),
+    Date.parse(`${previousDate}T00:00:00Z`),
+    time => {
+      const date = getStockSessionDate(time);
+
+      return completedSet.has(date)
+        ? Date.parse(`${date}T00:00:00Z`)
+        : null;
+    }
+  );
+}
+
 export type SpotDailyScanResult =
   ReturnType<typeof analyzeSpotDailyMarket>;
+
+export type StockDailyScanResult =
+  ReturnType<typeof analyzeStockDailyMarket>;

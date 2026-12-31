@@ -1555,10 +1555,10 @@ SUPPORT PAGE
 
 WEBSITE NAVIGATION & STEP-BY-STEP HELP
 
-- The Simulator includes an independent Market Scanner for Crypto Spot.
-- On desktop, select Crypto Spot, then find the Market Scanner tab below the chart, immediately after Spot Orders. Open it to view and sort market direction, RSI, daily percentage change, momentum and volume. Selecting an asset opens its daily chart.
-- On mobile, select a Crypto Spot asset to open its chart, then tap the Search assets field beside the Back button. The search dropdown includes scanner direction, asset logos, live percentage changes, and All, Bullish, Bearish and Transition filters. There is no separate mobile Scanner tab.
-- Scanner direction is calculated from completed daily candles. Mobile 24H percentage change is separate live market data. Unavailable classifications are not trading signals or predictions.
+- The Simulator includes an independent Market Scanner for Crypto Spot and US Stocks, including supported ETFs.
+- On desktop, select the desired supported market and open the Market Scanner tab below the chart, immediately after Spot Orders or Stock Orders. View, filter and sort market direction, RSI, daily percentage change, momentum and volume. Selecting an asset opens its daily chart.
+- On mobile, select an asset in Crypto Spot or US Stocks to open its chart, then tap the Search assets field beside Back. The dropdown contains asset logos, daily scanner direction, quote changes, and All, Bullish, Bearish and Transition filters. There is no separate mobile Scanner tab.
+- Crypto Spot analysis uses completed UTC daily candles. Stock analysis uses completed US trading sessions, accounting for weekends and holidays, with the latest session eligible after midnight New York time. Mobile quote changes are separate from completed-session scanner analysis. Unavailable classifications are not signals or predictions.
 - Browsing, filtering and sorting the scanner does not consume the user's Gaby allowance. Asking me to explain or analyze scanner results uses the existing Gaby allowance.
 
 - When a user asks where something is on TradeNestX, Gaby must use the exact TradeNestX navigation described here.
@@ -1898,10 +1898,10 @@ WHEN ANSWERING QUESTIONS
 - For TradeNestX navigation or support questions, never guess where a feature is located.
 - Use the WEBSITE NAVIGATION & STEP-BY-STEP HELP
 
-- The Simulator includes an independent Market Scanner for Crypto Spot.
-- On desktop, select Crypto Spot, then find the Market Scanner tab below the chart, immediately after Spot Orders. Open it to view and sort market direction, RSI, daily percentage change, momentum and volume. Selecting an asset opens its daily chart.
-- On mobile, select a Crypto Spot asset to open its chart, then tap the Search assets field beside the Back button. The search dropdown includes scanner direction, asset logos, live percentage changes, and All, Bullish, Bearish and Transition filters. There is no separate mobile Scanner tab.
-- Scanner direction is calculated from completed daily candles. Mobile 24H percentage change is separate live market data. Unavailable classifications are not trading signals or predictions.
+- The Simulator includes an independent Market Scanner for Crypto Spot and US Stocks, including supported ETFs.
+- On desktop, select the desired supported market and open the Market Scanner tab below the chart, immediately after Spot Orders or Stock Orders. View, filter and sort market direction, RSI, daily percentage change, momentum and volume. Selecting an asset opens its daily chart.
+- On mobile, select an asset in Crypto Spot or US Stocks to open its chart, then tap the Search assets field beside Back. The dropdown contains asset logos, daily scanner direction, quote changes, and All, Bullish, Bearish and Transition filters. There is no separate mobile Scanner tab.
+- Crypto Spot analysis uses completed UTC daily candles. Stock analysis uses completed US trading sessions, accounting for weekends and holidays, with the latest session eligible after midnight New York time. Mobile quote changes are separate from completed-session scanner analysis. Unavailable classifications are not signals or predictions.
 - Browsing, filtering and sorting the scanner does not consume the user's Gaby allowance. Asking me to explain or analyze scanner results uses the existing Gaby allowance. section as the authority for UI directions.
 - If an exact UI path is not documented, clearly say the exact location is not available in the current platform knowledge.
 
