@@ -40,13 +40,12 @@ import AccountSummaryCard from "./components/AccountSummaryCard";
 import PortfolioPanel from "./components/PortfolioPanel";
 import MarketScannerPanel from "./components/MarketScannerPanel";
 import { useMarketScanner } from "./hooks/useMarketScanner";
+import { useGabyPanelNavigation } from "./hooks/useGabyPanelNavigation";
 import PortfolioTabs from "./components/PortfolioTabs";
 import PortfolioPositions from "./components/PortfolioPositions";
 import PortfolioHistory from "./components/PortfolioHistory";
 import PortfolioOrders from "./components/PortfolioOrders";
-import InfoPanel, {
-  type InfoPanelContent,
-} from "./components/InfoPanel";
+import InfoPanel from "./components/InfoPanel";
 import SimulatorTour from "./components/SimulatorTour";
 import { WATCHLIST } from "./data/watchlist";
 import {
@@ -294,64 +293,17 @@ useEffect(() => {
 
 
 
-const [infoPanelContent, setInfoPanelContent] =
-  useState<InfoPanelContent | null>(null);
-
-function closeInfoPanel() {
-  setInfoPanelContent(null);
-
-  requestAnimationFrame(() => {
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
-  });
-}
-
-const infoPanelRef = useRef<HTMLDivElement | null>(null);
-const mobileGabyRef = useRef<HTMLDivElement | null>(null);
-
-useEffect(() => {
-  if (!infoPanelContent) return;
-
-  requestAnimationFrame(() => {
-    const top =
-      (infoPanelRef.current?.getBoundingClientRect().top ?? 0) +
-      window.scrollY -
-      65;
-
-    window.scrollTo({
-      top,
-      behavior: "smooth",
-    });
-  });
-}, [infoPanelContent]);
-
-function scrollToMobileGaby() {
-  if (window.innerWidth >= 1280) return;
-
-  requestAnimationFrame(() => {
-    mobileGabyRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
-  });
-}
-
-function openSimulatorGaby() {
-  if (showSimulatorGaby) {
-    scrollToMobileGaby();
-    return;
-  }
-
-  setShowSimulatorGaby(true);
-}
-
-useEffect(() => {
-  if (showSimulatorGaby) {
-    scrollToMobileGaby();
-  }
-}, [showSimulatorGaby]);
+  const {
+    infoPanelContent,
+    setInfoPanelContent,
+    closeInfoPanel,
+    infoPanelRef,
+    mobileGabyRef,
+    openSimulatorGaby,
+  } = useGabyPanelNavigation(
+    showSimulatorGaby,
+    setShowSimulatorGaby
+  );
 
   const [showGabyHint, setShowGabyHint] = useState(true);
   const [gabyChartHighlights, setGabyChartHighlights] =
