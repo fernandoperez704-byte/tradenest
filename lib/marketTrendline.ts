@@ -29,34 +29,15 @@ function detectTrendline(
 
   const bullish = structure === "BULLISH";
 
-  // Focus only on the current active move.
-  const recent = history.slice(-40);
+  // Use available history, not a predetermined candle window.
+  const recent = history;
   const latestIndex = recent.length - 1;
 
-  if (latestIndex < 12) return null;
-
-  // Don't allow the current few candles to become the start.
-  const startSearch = recent.slice(0, -6);
-
-  let startIndex = 0;
-
-  for (let i = 1; i < startSearch.length; i++) {
-    const better = bullish
-      ? startSearch[i].low < startSearch[startIndex].low
-      : startSearch[i].high > startSearch[startIndex].high;
-
-    if (better) startIndex = i;
-  }
-
-  // Find meaningful swings only AFTER the active move started.
+  // Identify confirmed structural swings.
   const swings = recent
     .map((candle, index) => ({ candle, index }))
     .filter(({ candle, index }) => {
-      if (
-        index <= startIndex + 3 ||
-        index < 2 ||
-        index >= recent.length - 2
-      ) {
+      if (index < 2 || index >= recent.length - 2) {
         return false;
       }
 
@@ -71,40 +52,30 @@ function detectTrendline(
             candle.high > recent[index + 2].high;
     });
 
-  const startPrice = bullish
-    ? recent[startIndex].low
-    : recent[startIndex].high;
+  const priceOf = (swing: (typeof swings)[number]) =>
+    bullish ? swing.candle.low : swing.candle.high;
 
-  if (!Number.isFinite(startPrice) || startPrice <= 0) {
-    return null;
-  }
+  type ActiveTrendline = {
+    startIndex: number;
+    anchorIndex: number;
+    startPrice: number;
+    slope: number;
+    epsilon: number;
+    wickTolerance: number;
+    checkedThrough: number;
+  };
 
-  // Allow minor wick noise relative to the typical candle range,
-  // but do not allow the trendline to cross candle bodies.
-  const ranges = recent
-    .map(candle => candle.high - candle.low)
-    .filter(range => Number.isFinite(range) && range > 0)
-    .sort((a, b) => a - b);
-
-  if (!ranges.length) return null;
-
-  const epsilon =
-    Number.EPSILON * Math.max(1, Math.abs(startPrice)) * 32;
-
-  const wickTolerance = Math.max(
-    epsilon,
-    ranges[Math.floor(ranges.length / 2)] * 0.1
-  );
-
-  function respectsBoundary(
-    slope: number,
-    throughIndex: number
-  ) {
-    for (let i = startIndex; i <= throughIndex; i++) {
+  function firstViolation(
+    line: ActiveTrendline,
+    from: number,
+    through: number
+  ): number | null {
+    for (let i = from; i <= through; i++) {
       const candle = recent[i];
 
       const projected =
-        startPrice + slope * (i - startIndex);
+        line.startPrice +
+        line.slope * (i - line.startIndex);
 
       const wick = bullish ? candle.low : candle.high;
 
@@ -117,7 +88,7 @@ function detectTrendline(
         !Number.isFinite(wick) ||
         !Number.isFinite(body)
       ) {
-        return false;
+        return i;
       }
 
       const wickViolation = bullish
@@ -129,87 +100,160 @@ function detectTrendline(
         : body - projected;
 
       if (
-        wickViolation > wickTolerance ||
-        bodyViolation > epsilon
+        wickViolation > line.wickTolerance ||
+        bodyViolation > line.epsilon
       ) {
-        return false;
+        return i;
       }
     }
 
-    return true;
-  }
-
-  let bestAnchor: (typeof swings)[number] | null = null;
-  let bestSlope = 0;
-  let bestTouchCount = 0;
-
-  for (const candidate of swings) {
-    if (candidate.index - startIndex < 6) continue;
-
-    const candidatePrice = bullish
-      ? candidate.candle.low
-      : candidate.candle.high;
-
-    const candidateSlope =
-      (candidatePrice - startPrice) /
-      (candidate.index - startIndex);
-
-    if (
-      !Number.isFinite(candidateSlope) ||
-      (bullish ? candidateSlope <= 0 : candidateSlope >= 0)
-    ) {
-      continue;
-    }
-
-    if (
-      !respectsBoundary(candidateSlope, candidate.index)
-    ) {
-      continue;
-    }
-
-    // Count confirmed swing points aligned with the candidate.
-    let touchCount = 1;
-
-    for (const swing of swings) {
-      if (swing.index > candidate.index) break;
-
-      const projected =
-        startPrice +
-        candidateSlope * (swing.index - startIndex);
-
-      const swingPrice = bullish
-        ? swing.candle.low
-        : swing.candle.high;
-
-      if (
-        Math.abs(swingPrice - projected) <= wickTolerance
-      ) {
-        touchCount++;
-      }
-    }
-
-    if (
-      touchCount > bestTouchCount ||
-      (
-        touchCount === bestTouchCount &&
-        candidate.index > (bestAnchor?.index ?? -1)
-      )
-    ) {
-      bestAnchor = candidate;
-      bestSlope = candidateSlope;
-      bestTouchCount = touchCount;
-    }
-  }
-
-  if (!bestAnchor) return null;
-
-  // Validate the established structure against subsequent
-  // candles rather than refitting an invalidated channel.
-  if (!respectsBoundary(bestSlope, latestIndex)) {
     return null;
   }
 
-  const slope = bestSlope;
+  let active: ActiveTrendline | null = null;
+  let segmentStart = 0;
+
+  // Process structural events in chronological order.
+  for (let position = 0; position < swings.length; position++) {
+    const anchor = swings[position];
+    const through = anchor.index + 2;
+
+    if (active) {
+      const violation = firstViolation(
+        active,
+        active.checkedThrough + 1,
+        through
+      );
+
+      if (violation !== null) {
+        active = null;
+        segmentStart = violation;
+      } else {
+        active.checkedThrough = through;
+      }
+    }
+
+    const previous = swings[position - 1];
+
+    // Without an active line, opposing structural swings
+    // establish a new potential movement.
+    if (
+      !active &&
+      previous &&
+      previous.index >= segmentStart &&
+      (
+        bullish
+          ? priceOf(anchor) <= priceOf(previous)
+          : priceOf(anchor) >= priceOf(previous)
+      )
+    ) {
+      segmentStart = anchor.index;
+    }
+
+    const earliest = active
+      ? Math.max(segmentStart, active.anchorIndex)
+      : segmentStart;
+
+    // Prefer the newest structurally valid starting point.
+    for (let j = position - 1; j >= 0; j--) {
+      const start = swings[j];
+
+      if (start.index < earliest) break;
+
+      const span = anchor.index - start.index;
+
+      if (span < 6) continue;
+
+      const startPrice = priceOf(start);
+
+      const slope =
+        (priceOf(anchor) - startPrice) / span;
+
+      if (
+        !Number.isFinite(startPrice) ||
+        startPrice <= 0 ||
+        !Number.isFinite(slope) ||
+        (bullish ? slope <= 0 : slope >= 0)
+      ) {
+        continue;
+      }
+
+      // An existing valid line should not be replaced
+      // merely by a flatter candidate.
+      if (
+        active &&
+        Math.abs(slope) <= Math.abs(active.slope)
+      ) {
+        continue;
+      }
+
+      // Calculate tolerance from the candidate move itself.
+      const ranges = recent
+        .slice(start.index, anchor.index + 1)
+        .map(candle => candle.high - candle.low)
+        .filter(range => Number.isFinite(range) && range > 0)
+        .sort((a, b) => a - b);
+
+      if (!ranges.length) continue;
+
+      const epsilon =
+        Number.EPSILON *
+        Math.max(1, Math.abs(startPrice)) *
+        32;
+
+      const wickTolerance = Math.max(
+        epsilon,
+        ranges[Math.floor(ranges.length / 2)] * 0.1
+      );
+
+      // Require meaningful acceleration beyond normal
+      // wick noise before replacing an active trendline.
+      if (
+        active &&
+        (
+          Math.abs(slope) - Math.abs(active.slope)
+        ) * span <= wickTolerance
+      ) {
+        continue;
+      }
+
+      const candidate: ActiveTrendline = {
+        startIndex: start.index,
+        anchorIndex: anchor.index,
+        startPrice,
+        slope,
+        epsilon,
+        wickTolerance,
+        checkedThrough: through,
+      };
+
+      if (
+        firstViolation(
+          candidate,
+          start.index,
+          through
+        ) !== null
+      ) {
+        continue;
+      }
+
+      active = candidate;
+      break;
+    }
+  }
+
+  if (
+    !active ||
+    firstViolation(
+      active,
+      active.checkedThrough + 1,
+      latestIndex
+    ) !== null
+  ) {
+    return null;
+  }
+
+  const { startIndex, startPrice, slope } = active;
 
   const projectedEnd =
     startPrice +
