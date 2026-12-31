@@ -30,6 +30,7 @@ function closeInfoPanel() {
 
 const infoPanelRef = useRef<HTMLDivElement | null>(null);
 const mobileGabyRef = useRef<HTMLDivElement | null>(null);
+const restoreChartOnCloseRef = useRef(false);
 
 useEffect(() => {
   if (!infoPanelContent) return;
@@ -58,6 +59,71 @@ function scrollToMobileGaby() {
   });
 }
 
+function closeSimulatorGaby() {
+  restoreChartOnCloseRef.current = window.innerWidth < 1280;
+
+  if (restoreChartOnCloseRef.current) {
+    const active = document.activeElement;
+
+    if (
+      active instanceof HTMLElement &&
+      mobileGabyRef.current?.contains(active)
+    ) {
+      active.blur();
+    }
+  }
+
+  setShowSimulatorGaby(false);
+}
+
+useEffect(() => {
+  if (showSimulatorGaby || !restoreChartOnCloseRef.current) {
+    return;
+  }
+
+  restoreChartOnCloseRef.current = false;
+
+  if (window.innerWidth >= 1280) return;
+
+  const viewport = window.visualViewport;
+  let frame = 0;
+  let timer = 0;
+
+  function restoreScroll() {
+    cancelAnimationFrame(frame);
+
+    frame = requestAnimationFrame(() => {
+      if (window.innerWidth < 1280) {
+        window.scrollTo({
+          top: 0,
+          behavior: "instant",
+        });
+      }
+    });
+  }
+
+  function stopRestoring() {
+    cancelAnimationFrame(frame);
+    window.clearTimeout(timer);
+
+    viewport?.removeEventListener("resize", restoreScroll);
+    window.removeEventListener("resize", restoreScroll);
+    window.removeEventListener("pointerdown", stopRestoring);
+    window.removeEventListener("wheel", stopRestoring);
+  }
+
+  viewport?.addEventListener("resize", restoreScroll);
+  window.addEventListener("resize", restoreScroll);
+  window.addEventListener("pointerdown", stopRestoring);
+  window.addEventListener("wheel", stopRestoring);
+
+  restoreScroll();
+
+  timer = window.setTimeout(stopRestoring, 700);
+
+  return stopRestoring;
+}, [showSimulatorGaby]);
+
 function openSimulatorGaby() {
   if (showSimulatorGaby) {
     scrollToMobileGaby();
@@ -82,5 +148,6 @@ useEffect(() => {
     mobileGabyRef,
     scrollToMobileGaby,
     openSimulatorGaby,
+    closeSimulatorGaby,
   };
 }

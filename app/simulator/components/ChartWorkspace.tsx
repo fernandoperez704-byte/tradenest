@@ -973,17 +973,27 @@ return (
 
 </div>
 
-<div className="mt-2 grid grid-cols-2 gap-2 xl:hidden">
+<div className="relative mt-2 mr-[clamp(56px,16%,80px)] h-[40px] overflow-hidden rounded-lg border border-cyan-500/50 bg-[#0b2638] xl:hidden">
   <button
+    type="button"
     onClick={() => setMobileView("ORDER")}
-    className="flex h-[40px] items-center justify-center rounded-xl bg-cyan-500 px-4 text-base font-black text-black shadow-[0_0_18px_rgba(6,182,212,0.25)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-cyan-400 hover:shadow-[0_0_28px_rgba(6,182,212,0.45)] active:translate-y-0 active:scale-[0.97] active:bg-cyan-600"
+    style={{
+      width: "calc(50% + 10px)",
+      clipPath: "polygon(0 0, 100% 0, calc(100% - 20px) 100%, 0 100%)",
+    }}
+    className="absolute inset-y-0 left-0 flex items-center justify-center bg-cyan-500 pr-3 text-sm font-black text-black transition-colors hover:bg-cyan-400 active:bg-cyan-600 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
   >
     Trade
   </button>
 
   <button
+    type="button"
     onClick={onAskGaby}
-    className="flex h-[40px] items-center justify-center rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-4 text-base font-black text-cyan-300 shadow-[0_0_14px_rgba(34,211,238,0.12)] transition-all duration-200 hover:-translate-y-0.5 hover:border-cyan-400 hover:bg-cyan-500/20 hover:shadow-[0_0_26px_rgba(34,211,238,0.28)] active:translate-y-0 active:scale-[0.97] active:bg-cyan-500/25"
+    style={{
+      width: "calc(50% + 10px)",
+      clipPath: "polygon(20px 0, 100% 0, 100% 100%, 0 100%)",
+    }}
+    className="absolute inset-y-0 right-0 flex items-center justify-center bg-[#0b2638] pl-3 text-sm font-black text-cyan-300 transition-colors hover:bg-cyan-500/20 active:bg-cyan-500/25 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
   >
     Ask Gaby
   </button>

@@ -250,6 +250,7 @@ useEffect(() => {
     infoPanelRef,
     mobileGabyRef,
     openSimulatorGaby,
+    closeSimulatorGaby,
   } = useGabyPanelNavigation(
     showSimulatorGaby,
     setShowSimulatorGaby
@@ -2025,7 +2026,7 @@ onSetHorizontalLineLabelPosition={handleSetHorizontalLineLabelPosition}
   onConversationEnd={clearTemporaryGabyHighlights}
   onClose={() => {
     clearTemporaryGabyHighlights();
-    setShowSimulatorGaby(false);
+    closeSimulatorGaby();
   }}
   traderDevelopmentEngines={traderDevelopmentEngines}
   normalizedTradeReviews={normalizedTradeReviews}

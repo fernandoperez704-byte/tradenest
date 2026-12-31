@@ -235,7 +235,7 @@ export default function MobileAssetSearch({
       />
 
       {open && (
-        <div className="absolute inset-x-0 top-full z-50 mt-1 overflow-hidden rounded-xl border border-zinc-700 bg-[#0f172a] shadow-xl">
+        <div className="absolute inset-x-0 top-full z-50 mt-1 overflow-hidden rounded-xl border border-cyan-400 bg-[#0f172a] shadow-xl">
 
           {hasScanner && (
             <div className="border-b border-zinc-800 p-2">
