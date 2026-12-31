@@ -48,6 +48,7 @@ import { useChartRendering } from "./hooks/useChartRendering";
 import { useMarketCandleData } from "./hooks/useMarketCandleData";
 import { useSimulatorAccountData } from "./hooks/useSimulatorAccountData";
 import { useSimulatorSession } from "./hooks/useSimulatorSession";
+import { useSimulatorPrices } from "./hooks/useSimulatorPrices";
 import PortfolioTabs from "./components/PortfolioTabs";
 import PortfolioPositions from "./components/PortfolioPositions";
 import PortfolioHistory from "./components/PortfolioHistory";
@@ -2187,113 +2188,10 @@ function getFreshCoinbaseMarginRates(symbol: AssetSymbol) {
   return coinbaseMarginSnapshot.rates[symbol] ?? null;
 }
 
-async function updatePrices() {
-  if (marketMode === "GLOBAL_FUTURES") return;
-  const spotRequestStartedAt = Date.now();
-  try {
-const priceUrl =
-  marketMode === "COINBASE_FUTURES"
-    ? "/api/futures-prices"
-    : "/api/prices";
-
-    const requestStartedAt = Date.now();
-    const response = await fetch(priceUrl);
-    const data = await response.json();
-
-    if (!Array.isArray(data)) {
-      throw new Error("Invalid price data");
-    }
-
-    if (priceUrl === "/api/futures-prices") {
-      applyCoinbaseMarginSnapshot(data, requestStartedAt);
-    }
-
-    const changes24h = data.reduce(
-      (
-        acc: Partial<Record<AssetSymbol, number | null>>,
-        item: any
-      ) => {
-        const symbol = item.symbol.replace(
-          "USDT",
-          ""
-        ) as AssetSymbol;
-
-        acc[symbol] =
-          typeof item.change24h === "number" &&
-          Number.isFinite(item.change24h)
-            ? item.change24h
-            : null;
-
-        return acc;
-      },
-      {}
-    );
-
-    setPriceChanges24h(changes24h);
-
-    const highs24h: Partial<Record<AssetSymbol, number | null>> = {};
-    const lows24h: Partial<Record<AssetSymbol, number | null>> = {};
-
-    data.forEach((item: any) => {
-      const symbol = item.symbol.replace("USDT", "") as AssetSymbol;
-
-      highs24h[symbol] =
-        typeof item.high24h === "number" && Number.isFinite(item.high24h)
-          ? item.high24h
-          : null;
-
-      lows24h[symbol] =
-        typeof item.low24h === "number" && Number.isFinite(item.low24h)
-          ? item.low24h
-          : null;
-    });
-
-    setPriceHighs24h(highs24h);
-    setPriceLows24h(lows24h);
-
-    const realPrices = data.reduce(
-      (
-        acc: Partial<Record<AssetSymbol, number>>,
-        item: any
-      ) => {
-        const symbol = item.symbol.replace(
-          "USDT",
-          ""
-        ) as AssetSymbol;
-
-        acc[symbol] = Number(item.price);
-
-        return acc;
-      },
-      {}
-    );
-
-
-
-if (
-  priceUrl === "/api/prices" &&
-  (
-    !spotPriceSnapshotRef.current ||
-    spotRequestStartedAt >= spotPriceSnapshotRef.current.requestedAt
-  )
+function processLegacyFuturesLiquidations(
+  updated: Record<AssetSymbol, number>
 ) {
-  spotPriceSnapshotRef.current = {
-    requestedAt: spotRequestStartedAt,
-    prices: realPrices,
-  };
-}
-
-setPrices((prev) => {
-  setPreviousPrices(prev);
-
-  const updated = {
-    ...prev,
-    ...realPrices,
-  } as Record<AssetSymbol, number>;
-
-
-
-      setFuturesPositions((prevPositions) => {
+setFuturesPositions((prevPositions) => {
         const liquidatedPositions =
  prevPositions.filter((position) => {
 const positionMarketMode = position.marketMode ?? "FUTURES";
@@ -2352,97 +2250,24 @@ return position.side === "LONG"
   : current < position.liquidationPrice;
         });
       });
-
-      return updated;
-    });
-  } catch (error) {
-    console.error(
-      "Price update failed:",
-      error
-    );
-  }
 }
 
-
-
-const needsCoinbaseMarginData =
-  marketMode === "COINBASE_FUTURES" ||
-  futuresPositions.some(
-    (position) => position.marketMode === "COINBASE_FUTURES"
-  );
-
-useEffect(() => {
-  if (!needsCoinbaseMarginData) return;
-
-  const controller = new AbortController();
-  let refreshing = false;
-
-  async function refreshCoinbaseMarginRates() {
-    if (refreshing) return;
-    refreshing = true;
-
-    const receivedAt = Date.now();
-
-    try {
-      const response = await fetch("/api/futures-prices", {
-        cache: "no-store",
-        signal: controller.signal,
-      });
-
-      if (!response.ok) {
-        throw new Error("Coinbase margin refresh failed");
-      }
-
-      const data = await response.json();
-
-      if (!Array.isArray(data)) {
-        throw new Error("Invalid Coinbase margin data");
-      }
-
-      if (!controller.signal.aborted) {
-        applyCoinbaseMarginSnapshot(data, receivedAt);
-      }
-    } catch (error) {
-      if (!controller.signal.aborted) {
-        console.error("Coinbase margin refresh failed:", error);
-      }
-    } finally {
-      refreshing = false;
-    }
-  }
-
-  if (marketMode !== "COINBASE_FUTURES") {
-    void refreshCoinbaseMarginRates();
-  }
-
-  const interval = setInterval(
-    refreshCoinbaseMarginRates,
-    60_000
-  );
-
-  return () => {
-    clearInterval(interval);
-    controller.abort();
-  };
-}, [needsCoinbaseMarginData, marketMode]);
-
-  useEffect(() => {
-    setNow(new Date());
-    updatePrices();
-
-const priceInterval =
-  marketMode === "COINBASE_FUTURES" ||
-  marketMode === "GLOBAL_FUTURES"
-    ? null
-    : setInterval(updatePrices, 500);
-
-    const clockInterval = setInterval(() => setNow(new Date()), 1000);
-
-    return () => {
-      if (priceInterval) clearInterval(priceInterval);
-      clearInterval(clockInterval);
-    };
-  }, [marketMode, selectedCoin, selectedTimeframe, candlesReadyFor]);
+const { updatePrices } = useSimulatorPrices<AssetSymbol>({
+  marketMode,
+  selectedCoin,
+  selectedTimeframe,
+  candlesReadyFor,
+  futuresPositions,
+  spotPriceSnapshotRef,
+  setPrices,
+  setPreviousPrices,
+  setPriceChanges24h,
+  setPriceHighs24h,
+  setPriceLows24h,
+  setNow,
+  applyCoinbaseMarginSnapshot,
+  processLegacyFuturesLiquidations,
+});
 
 
 
