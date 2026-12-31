@@ -41,6 +41,7 @@ import PortfolioPanel from "./components/PortfolioPanel";
 import MarketScannerPanel from "./components/MarketScannerPanel";
 import { useMarketScanner } from "./hooks/useMarketScanner";
 import { useGabyPanelNavigation } from "./hooks/useGabyPanelNavigation";
+import { useMarketSelection } from "./hooks/useMarketSelection";
 import PortfolioTabs from "./components/PortfolioTabs";
 import PortfolioPositions from "./components/PortfolioPositions";
 import PortfolioHistory from "./components/PortfolioHistory";
@@ -386,37 +387,17 @@ useEffect(() => {
   useState(0); 
 
   const [tourStep, setTourStep] = useState<number | null>(null);
-  const [showMarketMenu, setShowMarketMenu] = useState(false);
-  const [selectedCoin, setSelectedCoin] = useState<AssetSymbol>("BTC");
-  const [selectedStock, setSelectedStock] = useState<StockSymbol>("NVDA");
-  const handleSelectSymbol = (symbol: SimulatorSymbol) => {
-  if (marketMode === "STOCKS") setSelectedStock(symbol as StockSymbol);
-  else setSelectedCoin(symbol as AssetSymbol);
-};
-
-const selectedSymbol = marketMode === "STOCKS" ? selectedStock : selectedCoin;
-
-const gabyStockDestinationRef = useRef<StockSymbol | null>(null);
-
-useEffect(() => {
-  if (marketMode === "STOCKS") {
-    setSelectedStock(
-      gabyStockDestinationRef.current ?? "NVDA"
-    );
-  }
-
-  gabyStockDestinationRef.current = null;
-}, [marketMode]);
-
-useEffect(() => {
-  if (
-    marketMode === "COINBASE_FUTURES" &&
-    ["UNI", "ATOM", "OP", "ENS", "RENDER", "INJ", "ARB"].includes(selectedCoin)
-  ) {
-    setSelectedCoin("BTC");
-  }
-}, [marketMode, selectedCoin]);
-
+  const {
+    showMarketMenu,
+    setShowMarketMenu,
+    selectedCoin,
+    setSelectedCoin,
+    selectedStock,
+    setSelectedStock,
+    handleSelectSymbol,
+    selectedSymbol,
+    gabyStockDestinationRef,
+  } = useMarketSelection(marketMode);
 
   const [mobileView, setMobileViewState] = useState<"WATCHLIST" | "TRADE" | "ORDER">("WATCHLIST");
 
