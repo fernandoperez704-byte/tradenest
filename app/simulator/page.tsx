@@ -39,6 +39,7 @@ import CoinbaseFuturesTradingPanel from "./components/CoinbaseFuturesTradingPane
 import AccountSummaryCard from "./components/AccountSummaryCard";
 import PortfolioPanel from "./components/PortfolioPanel";
 import MarketScannerPanel from "./components/MarketScannerPanel";
+import { useMarketScanner } from "./hooks/useMarketScanner";
 import PortfolioTabs from "./components/PortfolioTabs";
 import PortfolioPositions from "./components/PortfolioPositions";
 import PortfolioHistory from "./components/PortfolioHistory";
@@ -536,108 +537,15 @@ const [detectedTrendline, setDetectedTrendline] =
   useState<"VOLUME" | "RSI">("VOLUME");
   const [activeBottomTab, setActiveBottomTab] = useState<"POSITIONS" | "HISTORY" | "ORDERS">("POSITIONS");
 
-  const [showMarketScanner, setShowMarketScanner] =
-    useState<"SPOT" | "STOCKS" | null>(null);
+  const {
+    setShowMarketScanner,
+    scannerMarketMode,
+    scannerActive,
+    scannerPanelRef,
+    scrollBackToChart,
+    closeMarketScanner,
+  } = useMarketScanner(marketMode);
 
-  const scannerMarketMode =
-    marketMode === "SPOT" || marketMode === "STOCKS"
-      ? marketMode
-      : null;
-
-  const scannerActive =
-    scannerMarketMode !== null &&
-    showMarketScanner === scannerMarketMode;
-
-  const scannerPanelRef = useRef<HTMLDivElement>(null);
-
-  function scrollBackToChart() {
-    requestAnimationFrame(() => {
-      window.scrollTo({
-        top: 0,
-        behavior: "smooth",
-      });
-    });
-  }
-
-  function closeMarketScanner() {
-    setShowMarketScanner(null);
-    scrollBackToChart();
-  }
-
-  useEffect(() => {
-    if (!scannerActive) return;
-
-    const panel = scannerPanelRef.current;
-
-    if (!panel) return;
-
-    let frame = 0;
-
-    function revealScanner() {
-      cancelAnimationFrame(frame);
-
-      frame = requestAnimationFrame(() => {
-        const bounds = panel!.getBoundingClientRect();
-
-        const availableHeight =
-          window.innerHeight - 85;
-
-        const top =
-          bounds.height > availableHeight
-            ? bounds.top + window.scrollY - 65
-            : bounds.bottom +
-              window.scrollY -
-              window.innerHeight +
-              16;
-
-        window.scrollTo({
-          top: Math.max(0, top),
-          behavior: "smooth",
-        });
-      });
-    }
-
-    const observer = new ResizeObserver(
-      revealScanner
-    );
-
-    observer.observe(panel);
-
-    revealScanner();
-
-    return () => {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
-    };
-  }, [scannerActive]);
-
-  useEffect(() => {
-    setShowMarketScanner(null);
-  }, [marketMode]);
-
-  useEffect(() => {
-    const desktop = window.matchMedia(
-      "(min-width: 1280px)"
-    );
-
-    function closeScannerOnMobile() {
-      if (!desktop.matches) {
-        setShowMarketScanner(null);
-      }
-    }
-
-    desktop.addEventListener(
-      "change",
-      closeScannerOnMobile
-    );
-
-    return () => {
-      desktop.removeEventListener(
-        "change",
-        closeScannerOnMobile
-      );
-    };
-  }, []);
 const [selectedCandleDate, setSelectedCandleDate] = useState<string>("Hover a candle");
   const [searchTerm, setSearchTerm] = useState("");
 const [prices, setPrices] = useState<
