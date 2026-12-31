@@ -1254,7 +1254,16 @@ return position.side === "LONG"
       });
 }
 
+const needsCryptoPricesInStocks =
+  Object.values(positions).some(quantity => quantity > 0) ||
+  futuresPositions.length > 0 ||
+  pendingLimitOrder !== null ||
+  pendingFuturesLimitOrder !== null ||
+  pendingCoinbaseFuturesLimitOrder !== null ||
+  globalFuturesPendingOrders.length > 0;
+
 const { updatePrices } = useSimulatorPrices<AssetSymbol>({
+  needsCryptoPricesInStocks,
   marketMode,
   selectedCoin,
   selectedTimeframe,

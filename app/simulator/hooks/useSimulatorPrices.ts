@@ -22,6 +22,7 @@ type DailyStatistics<TSymbol extends string> =
 
 type SimulatorPricesOptions<TSymbol extends string> = {
   marketMode: MarketMode;
+  needsCryptoPricesInStocks: boolean;
   selectedCoin: TSymbol;
   selectedTimeframe: string;
   candlesReadyFor: string;
@@ -62,6 +63,7 @@ type SimulatorPricesOptions<TSymbol extends string> = {
 
 export function useSimulatorPrices<TSymbol extends string>({
   marketMode,
+  needsCryptoPricesInStocks,
   selectedCoin,
   selectedTimeframe,
   candlesReadyFor,
@@ -79,8 +81,14 @@ export function useSimulatorPrices<TSymbol extends string>({
 
   type AssetSymbol = TSymbol;
 
+const skipCryptoPrices =
+  marketMode === "STOCKS" && !needsCryptoPricesInStocks;
+
 async function updatePrices() {
-  if (marketMode === "GLOBAL_FUTURES") return;
+  if (
+    marketMode === "GLOBAL_FUTURES" ||
+    skipCryptoPrices
+  ) return;
   const spotRequestStartedAt = Date.now();
   try {
 const priceUrl =
@@ -266,7 +274,8 @@ useEffect(() => {
 
 const priceInterval =
   marketMode === "COINBASE_FUTURES" ||
-  marketMode === "GLOBAL_FUTURES"
+  marketMode === "GLOBAL_FUTURES" ||
+  skipCryptoPrices
     ? null
     : setInterval(updatePrices, 500);
 
@@ -276,7 +285,13 @@ const priceInterval =
       if (priceInterval) clearInterval(priceInterval);
       clearInterval(clockInterval);
     };
-  }, [marketMode, selectedCoin, selectedTimeframe, candlesReadyFor]);
+  }, [
+    marketMode,
+    selectedCoin,
+    selectedTimeframe,
+    candlesReadyFor,
+    skipCryptoPrices,
+  ]);
 
   return { updatePrices };
 }
