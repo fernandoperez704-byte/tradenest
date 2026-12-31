@@ -1,6 +1,9 @@
 "use client";
 
-import { buildGabyAccountSnapshot } from "@/lib/gaby/core/gabyAccountContext";
+import {
+  buildGabySimulatorPortfolioContext,
+  buildGabyStockExecutionContext,
+} from "./data/gabySimulatorContext";
 import {
   validateGabyTimeframeCommand,
   validateGabyChartDestination,
@@ -2424,142 +2427,32 @@ setTrades={setTrades}
   return positionMarketMode === marketMode;
 })}
   futuresPositionManagement={futuresPositionManagement}
-  experimentPortfolioContext={{
-    positions,
-    spotPositionFacts,
-
-    valuationAccountSnapshot: buildGabyAccountSnapshot({
-      balance,
-      marginUsed,
-      positions,
-      averagePrices,
-      stockPositions,
-      stockAveragePrices,
-      futuresPositions,
-    }),
-
-    globalFuturesMarketFacts:
-      marketMode === "GLOBAL_FUTURES" && globalQuote
-        ? {
-            instrumentName: globalQuote.instrumentName,
-            symbol: globalQuote.symbol,
-            contractSymbol: globalQuote.contractSymbol,
-            quoteCurrency: globalQuote.quoteCurrency,
-
-            lastPrice: globalQuote.price,
-            markPrice: globalQuote.markPrice,
-            bestBid: globalQuote.bid,
-            bestAsk: globalQuote.ask,
-
-            quoteTimestamp: globalQuote.quoteTimestamp,
-            quoteFresh:
-              globalQuote.quoteTimestamp !== null &&
-              Date.now() - globalQuote.quoteTimestamp <= 10000 &&
-              globalQuote.quoteTimestamp - Date.now() <= 5000,
-
-            minimumQuantity: globalQuote.minimumQuantity,
-            contractSize: globalQuote.contractSize,
-            tickSize: globalQuote.tickSize,
-            maxLeverage: globalQuote.maxLeverage,
-
-            makerFeeRate: globalQuote.makerFeeRate,
-            takerFeeRate: globalQuote.takerFeeRate,
-            maxLiquidationFeeRate: globalQuote.maxLiquidationFeeRate,
-
-            currentFunding: globalQuote.currentFunding,
-            funding8h: globalQuote.funding8h,
-
-            practiceExecution: true,
-            marginModel: "ISOLATED_POSITION",
-            fundingSettlementEnabled: false,
-            liquidationCommissionsEnabled: false,
-          }
-        : undefined,
-
-    globalFuturesPendingOrders:
-      marketMode === "GLOBAL_FUTURES"
-        ? globalFuturesPendingOrders.map(order => ({
-            symbol: order.symbol,
-            side: order.request.side,
-            limitPrice: order.limitPrice,
-            quantity: order.quantity,
-            leverage: order.request.leverage,
-            takeProfit: order.request.takeProfit,
-            stopLoss: order.request.stopLoss,
-            placedAt: order.placedAt,
-            status: "PENDING",
-          }))
-        : undefined,
-
-    globalFuturesRecentHistory:
-      marketMode === "GLOBAL_FUTURES"
-        ? futuresHistory
-            .filter(trade => trade.marketMode === "GLOBAL_FUTURES")
-            .slice(0, 10)
-            .map(trade => ({
-              symbol: trade.symbol,
-              side: trade.side,
-              quantity: trade.quantity,
-              leverage: trade.leverage,
-              margin: trade.margin,
-              positionSize: trade.positionSize,
-              entryPrice: trade.entryPrice,
-              exitPrice: trade.exitPrice,
-              grossPnl: trade.grossPnl,
-              netPnl: trade.netPnl,
-              entryFee: trade.entryFee,
-              exitFee: trade.exitFee,
-              totalFees: trade.totalFees,
-              closedReason: trade.closedReason,
-              closedAt: trade.closedAt,
-            }))
-        : undefined,
-    spotOrderDraft:
-      marketMode === "SPOT"
-        ? {
-            side: spotOrderSide,
-            orderType,
-            amount: tradeAmount,
-            limitPrice,
-            sellAll: spotMaxSellCoin === selectedCoin,
-            takeProfit,
-            stopLoss,
-          }
-        : null,
-    futuresPositions:
-      marketMode === "GLOBAL_FUTURES"
-        ? globalFuturesPositions.map(position => {
-            const quote = isGlobalFuturesSymbol(position.symbol)
-              ? globalSnapshot?.quotes[position.symbol]
-              : undefined;
-
-            const mark = quote?.markPrice ?? null;
-
-            const grossUnrealizedPnl =
-              mark !== null && mark > 0
-                ? (mark - position.entryPrice) *
-                  position.quantity *
-                  (position.side === "LONG" ? 1 : -1)
-                : null;
-
-            return {
-              ...position,
-              currentMarkPrice: mark,
-              grossUnrealizedPnl,
-              quoteTimestamp: quote?.quoteTimestamp ?? null,
-              quoteFresh:
-                typeof quote?.quoteTimestamp === "number" &&
-                Date.now() - quote.quoteTimestamp <= 10000 &&
-                quote.quoteTimestamp - Date.now() <= 5000,
-            };
-          })
-        : futuresPositions,
-
-    futuresPositionManagement,
-    stockPositions,
-    stockAveragePrices,
-    stockPrices,
-  }}
+  experimentPortfolioContext={buildGabySimulatorPortfolioContext({
+  positions,
+  spotPositionFacts,
+  balance,
+  marginUsed,
+  averagePrices,
+  stockPositions,
+  stockAveragePrices,
+  futuresPositions,
+  marketMode,
+  globalQuote,
+  globalFuturesPendingOrders,
+  futuresHistory,
+  spotOrderSide,
+  orderType,
+  tradeAmount,
+  limitPrice,
+  spotMaxSellCoin,
+  selectedCoin,
+  takeProfit,
+  stopLoss,
+  globalFuturesPositions,
+  globalSnapshot,
+  futuresPositionManagement,
+  stockPrices,
+})}
   experimentFuturesHistory={futuresHistory}
   balance={balance}
   marginUsed={marginUsed}
@@ -2570,26 +2463,17 @@ setTrades={setTrades}
   selectedTimeframe={selectedTimeframe}
   currentPrice={currentPrice}
   stockExecutionContext={
-    marketMode === "STOCKS"
-      ? {
-          marketOpen: stockMarketOpen,
-          quote: stockQuotes[selectedStock] ?? null,
-          ownedShares: stockPositions[selectedStock] ?? 0,
-          availableShares: stockAvailableShares,
-          averageEntryPrice:
-            stockAveragePrices[selectedStock] ?? null,
-          risk: stockRiskSettings[selectedStock] ?? null,
-          pendingOrders: stockPendingOrders
-            .filter((order) => order.symbol === selectedStock)
-            .map((order) => ({
-              side: order.side,
-              quantity: order.quantity,
-              limitPrice: order.limitPrice,
-              reservedCash: order.reservedCash,
-              risk: order.risk ?? null,
-            })),
-        }
-      : null
+    buildGabyStockExecutionContext({
+  marketMode,
+  stockMarketOpen,
+  stockQuotes,
+  selectedStock,
+  stockPositions,
+  stockAvailableShares,
+  stockAveragePrices,
+  stockRiskSettings,
+  stockPendingOrders,
+})
   }
   stockDayStats={
     marketMode === "STOCKS"
