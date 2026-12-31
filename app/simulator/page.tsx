@@ -1863,7 +1863,7 @@ return (
   tourStep={tourStep}
   selectedCoin={selectedSymbol}
   setSelectedCoin={handleSelectSymbol}
-  
+
   watchlist={watchlist}
   previousPrices={marketMode === "STOCKS" ? previousStockPrices : displayPreviousPrices}
   priceChanges24h={
@@ -1881,7 +1881,7 @@ return (
   setMobileView={setMobileView}
   chartInstanceRef={chartInstanceRef}
   chartRef={chartRef}
-  
+
   showGabyHint={showGabyHint}
   onAskGaby={openSimulatorGaby}
 />
