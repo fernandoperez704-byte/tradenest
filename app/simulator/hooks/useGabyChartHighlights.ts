@@ -154,26 +154,7 @@ export function useGabyHighlightLifecycle({
   user,
   highlightState,
 }: HighlightLifecycleOptions) {
-  const {
-  gabyChartHighlights,
-  setGabyChartHighlights,
-  pinnedGabyChartHighlights,
-  setPinnedGabyChartHighlights,
-  gabyScenarioArrows,
-  setGabyScenarioArrows,
-  gabyAreaHighlights,
-  setGabyAreaHighlights,
-  removedGabyHighlightState,
-  setRemovedGabyHighlightState,
-  gabyDynamicDrawingState,
-  setGabyDynamicDrawingState,
-  gabyAnnotations,
-  setGabyAnnotations,
-  gabyAnnotationCount,
-  setGabyAnnotationCount,
-  gabyAnnotationIndex,
-  setGabyAnnotationIndex,
-  } = highlightState;
+  const { setGabyChartHighlights, pinnedGabyChartHighlights, gabyScenarioArrows, setGabyScenarioArrows, gabyAreaHighlights, setGabyAreaHighlights, removedGabyHighlightState, setRemovedGabyHighlightState, gabyDynamicDrawingState, setGabyDynamicDrawingState, gabyAnnotations, setGabyAnnotations, gabyAnnotationCount, setGabyAnnotationCount, gabyAnnotationIndex, setGabyAnnotationIndex } = highlightState;
 
 const dynamicChartKey = JSON.stringify([
   marketMode,
@@ -522,37 +503,9 @@ export function buildGabyHighlightDisplayState(
   highlightState: ReturnType<typeof useGabyHighlightState>,
   lifecycle: ReturnType<typeof useGabyHighlightLifecycle>
 ) {
-  const {
-  gabyChartHighlights,
-  setGabyChartHighlights,
-  pinnedGabyChartHighlights,
-  setPinnedGabyChartHighlights,
-  gabyScenarioArrows,
-  setGabyScenarioArrows,
-  gabyAreaHighlights,
-  setGabyAreaHighlights,
-  removedGabyHighlightState,
-  setRemovedGabyHighlightState,
-  gabyDynamicDrawingState,
-  setGabyDynamicDrawingState,
-  gabyAnnotations,
-  setGabyAnnotations,
-  gabyAnnotationCount,
-  setGabyAnnotationCount,
-  gabyAnnotationIndex,
-  setGabyAnnotationIndex,
-  } = highlightState;
+  const { gabyChartHighlights, setGabyScenarioArrows, setGabyAreaHighlights, setGabyDynamicDrawingState, setGabyAnnotations } = highlightState;
 
-  const {
-  dynamicChartKey,
-  gabyNavigationSession,
-  setGabyNavigationSession,
-  gabyNavigationChartReady,
-  clearGabyNavigationDrawings,
-  liveTrendlineId,
-  gabyDynamicHighlights,
-  activePinnedGabyChartHighlights,
-  } = lifecycle;
+  const { dynamicChartKey, setGabyNavigationSession, activePinnedGabyChartHighlights } = lifecycle;
 
 const clearTemporaryGabyHighlights = () => {
   setGabyNavigationSession(null);

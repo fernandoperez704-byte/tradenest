@@ -4,26 +4,15 @@ import {
   buildGabySimulatorPortfolioContext,
   buildGabyStockExecutionContext,
 } from "./data/gabySimulatorContext";
-import {
-  validateGabyTimeframeCommand,
-  validateGabyChartDestination,
-} from "@/lib/gaby/core/gabyChartNavigation";
 
-import {
-  COINBASE_FUTURES_PRACTICE_FEE_RATE,
-  getCoinbaseFuturesEntryEconomics,
-  calculateCoinbaseFuturesExitEconomics,
-} from "./data/coinbaseFuturesEconomics";
+
+
 
 
 
 import { useGlobalFuturesMarket } from "./hooks/useGlobalFuturesMarket";
 import GlobalFuturesTradingPanel from "./components/GlobalFuturesTradingPanel";
-import {
-  useGlobalFuturesLiveCandles,
-  normalizeGlobalFuturesChartSeed,
-  type GlobalFuturesChartSeed,
-} from "./hooks/useGlobalFuturesLiveCandles";
+import { useGlobalFuturesLiveCandles, type GlobalFuturesChartSeed } from "./hooks/useGlobalFuturesLiveCandles";
 import { isGlobalFuturesSymbol } from "@/lib/market/globalFuturesAssets";
 import Navbar from "../components/Navbar";
 import GabySimulatorCoach from "../components/GabySimulatorCoach";
@@ -43,12 +32,7 @@ import PortfolioPanel from "./components/PortfolioPanel";
 import MarketScannerPanel from "./components/MarketScannerPanel";
 import { useMarketScanner } from "./hooks/useMarketScanner";
 import { useGabyPanelNavigation } from "./hooks/useGabyPanelNavigation";
-import {
-  useGabyHighlightState,
-  useGabyHighlightLifecycle,
-  buildGabyHighlightDisplayState,
-  type GabyAnnotationKey,
-} from "./hooks/useGabyChartHighlights";
+import { useGabyHighlightState, useGabyHighlightLifecycle, buildGabyHighlightDisplayState } from "./hooks/useGabyChartHighlights";
 import { useMarketSelection } from "./hooks/useMarketSelection";
 import { useMobileSimulatorNavigation } from "./hooks/useMobileSimulatorNavigation";
 import { useChartLifecycle } from "./hooks/useChartLifecycle";
@@ -73,42 +57,16 @@ import PortfolioOrders from "./components/PortfolioOrders";
 import InfoPanel from "./components/InfoPanel";
 import SimulatorTour from "./components/SimulatorTour";
 import { WATCHLIST } from "./data/watchlist";
-import {
-  CRYPTO_ASSETS,
-  COINBASE_SPOT_PRODUCT_IDS,
-  getCryptoPriceFormat,
-} from "@/lib/market/cryptoAssets";
-import {
-  COINBASE_FUTURES_PRODUCT_IDS,
-  COINBASE_FUTURES_CONTRACT_SIZES,
-  buildCoinbaseFuturesPosition,
-  getCoinbaseFuturesLiveMarginDetails,
-  getCoinbaseFuturesLiquidationPrice,
-  isValidCoinbaseFuturesMarginRates,
-  type CoinbaseFuturesMarginRates,
-  getCoinbaseFuturesPriceFormat,
-} from "./data/coinbaseFutures";
-import {
-  prepareGlobalFuturesMarketEntry,
-  prepareGlobalFuturesLimitEntry,
-  prepareGlobalFuturesLimitFill,
-  type GlobalFuturesPendingOrder,
-  prepareGlobalFuturesMarketExit,
-  getGlobalFuturesAutomaticExitReason,
-  type GlobalFuturesExitReason,
-  type GlobalFuturesPosition,
-  type GlobalFuturesMarketRequest,
-} from "@/lib/market/globalFuturesExecution";
+import { CRYPTO_ASSETS, COINBASE_SPOT_PRODUCT_IDS } from "@/lib/market/cryptoAssets";
+import { COINBASE_FUTURES_PRODUCT_IDS } from "./data/coinbaseFutures";
+import { type GlobalFuturesPendingOrder, type GlobalFuturesPosition } from "@/lib/market/globalFuturesExecution";
 
 import { createCoinbaseFuturesOrderBook } from "./data/coinbaseFuturesOrderBook";
 import { useCoinbaseFuturesTopOfBook } from "./hooks/useCoinbaseFuturesTopOfBook";
 import { STOCK_WATCHLIST, type StockSymbol } from "./data/stockWatchlist";
 import { useStockMarket } from "./hooks/useStockMarket";
 import { calculateWilderRSISeries } from "@/lib/market/wilderRSI";
-import {
-  validateGabyToolbarCommand,
-  type GabyChartEngine,
-} from "./types/gabyChartCommand";
+import { type GabyChartEngine } from "./types/gabyChartCommand";
 import {
   subscribeToCoinbaseMarket,
 } from "@/lib/market/coinbaseWebSocket";
@@ -118,26 +76,9 @@ import { useTraderDevelopment } from "./hooks/useTraderDevelopment";
 
 import { useClerk, useUser } from "@clerk/nextjs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  createChart,
-  ColorType,
-  CrosshairMode,
-CandlestickSeries,
-HistogramSeries,
-LineSeries,
-} from "lightweight-charts";
 
-import {
-  getMarketIntelligence,
-  getMultiTimeframeAnalysis,
-  getMovingAverageAnalysis,
-  calculateSMA,
-  getStructureAnalysis,
-  getPriceLocation,
-  getEntryQuality,
-  buildMarketAnalysisSummary,
-  getRejectionCandles,
-} from "@/lib/gabyMarketIntelligence";
+
+import { getMarketIntelligence, getMultiTimeframeAnalysis, getMovingAverageAnalysis, getStructureAnalysis, getPriceLocation, getEntryQuality, buildMarketAnalysisSummary } from "@/lib/gabyMarketIntelligence";
 
 import { reviewTrade } from "@/lib/tradeReview/reviewTrade";
 
@@ -148,29 +89,13 @@ import {
 
 
 
-import type {
-  PricePoint,
-  AssetSymbol,
-  Trade,
-  FuturesCloseReason,
-} from "./types/simulator";
+import type { PricePoint, AssetSymbol, Trade } from "./types/simulator";
 
-import type {
-  GabyChartHighlight,
-  GabyChartDrawing,
-} from "./types/gabyChartHighlight";
+
 
 type SimulatorSymbol = AssetSymbol | StockSymbol;
 
-import {
-  SPOT_MAKER_FEE_RATE,
-  SPOT_TAKER_FEE_RATE,
-  calculateSpotBuyOrder,
-  calculateSpotSale,
-  calculateSpotSellOrder,
-  getSpotOrderPrice,
-  isPositiveOrderNumber,
-} from "./data/spotOrderEconomics";
+import { SPOT_MAKER_FEE_RATE, SPOT_TAKER_FEE_RATE } from "./data/spotOrderEconomics";
 
 const startingBalance = 10000;
 const feeRate = 0.006;
@@ -333,26 +258,7 @@ useEffect(() => {
   const [showGabyHint, setShowGabyHint] = useState(true);
   const gabyHighlightState = useGabyHighlightState();
 
-const {
-  gabyChartHighlights,
-  setGabyChartHighlights,
-  pinnedGabyChartHighlights,
-  setPinnedGabyChartHighlights,
-  gabyScenarioArrows,
-  setGabyScenarioArrows,
-  gabyAreaHighlights,
-  setGabyAreaHighlights,
-  removedGabyHighlightState,
-  setRemovedGabyHighlightState,
-  gabyDynamicDrawingState,
-  setGabyDynamicDrawingState,
-  gabyAnnotations,
-  setGabyAnnotations,
-  gabyAnnotationCount,
-  setGabyAnnotationCount,
-  gabyAnnotationIndex,
-  setGabyAnnotationIndex,
-} = gabyHighlightState;
+const { gabyChartHighlights, setPinnedGabyChartHighlights, gabyScenarioArrows, setGabyScenarioArrows, gabyAreaHighlights, setGabyAreaHighlights, removedGabyHighlightState, setRemovedGabyHighlightState, gabyDynamicDrawingState, setGabyDynamicDrawingState, gabyAnnotations, setGabyAnnotations, gabyAnnotationCount, setGabyAnnotationCount, gabyAnnotationIndex, setGabyAnnotationIndex } = gabyHighlightState;
 
   const [tourStep, setTourStep] = useState<number | null>(null);
   const {
@@ -409,7 +315,7 @@ const [detectedTrendline, setDetectedTrendline] =
     closeMarketScanner,
   } = useMarketScanner(marketMode);
 
-const [selectedCandleDate, setSelectedCandleDate] = useState<string>("Hover a candle");
+const [, setSelectedCandleDate] = useState<string>("Hover a candle");
   const [searchTerm, setSearchTerm] = useState("");
 const [prices, setPrices] = useState<
   Partial<Record<AssetSymbol, number>>
@@ -467,16 +373,7 @@ const gabyHighlightLifecycle = useGabyHighlightLifecycle({
   highlightState: gabyHighlightState,
 });
 
-const {
-  dynamicChartKey,
-  gabyNavigationSession,
-  setGabyNavigationSession,
-  gabyNavigationChartReady,
-  clearGabyNavigationDrawings,
-  liveTrendlineId,
-  gabyDynamicHighlights,
-  activePinnedGabyChartHighlights,
-} = gabyHighlightLifecycle;
+const { dynamicChartKey, gabyNavigationSession, setGabyNavigationSession, gabyNavigationChartReady, clearGabyNavigationDrawings, liveTrendlineId, gabyDynamicHighlights } = gabyHighlightLifecycle;
 
 const marketAnalysisSummary =
   marketIntelligence
@@ -691,7 +588,7 @@ useEffect(() => {
 
 
 const [showLeverageMenu, setShowLeverageMenu] = useState(false);
-const [positionType, setPositionType] = useState<"LONG" | "SHORT">("LONG");
+const [, setPositionType] = useState<"LONG" | "SHORT">("LONG");
 const [marginUsed, setMarginUsed] = useState(0);
 const [futuresPositions, setFuturesPositions] = useState<any[]>([]);
 
@@ -844,12 +741,7 @@ const {
 
 const globalSnapshot = globalFuturesMarket.snapshot;
 
-const {
-  recordGlobalFuturesEntry,
-  openGlobalFuturesMarket,
-  cancelGlobalFuturesLimitOrder,
-  closeGlobalFuturesMarket,
-} = useGlobalFuturesTrading({
+const { openGlobalFuturesMarket, cancelGlobalFuturesLimitOrder, closeGlobalFuturesMarket } = useGlobalFuturesTrading({
   marketMode,
   simulatorReady,
   user,
@@ -1219,42 +1111,20 @@ const riskLinesRef = useRef<any[]>([]);
   selectedDrawingTools,
 });
 
-const {
-  trendLinesRef,
-  pendingTrendLinePointRef,
-  trendLineDeletePosition,
-  handleDeleteTrendLine,
-  clearTrendLines,
-} = useTrendLineTool({
+const { trendLinesRef, trendLineDeletePosition, handleDeleteTrendLine, clearTrendLines } = useTrendLineTool({
   chartInstanceRef,
   candleSeriesRef,
   selectedDrawingTools,
   selectedTimeframe,
 });
 
-const {
-  fibonacciDrawingsRef,
-  pendingFibonacciPointRef,
-  selectedFibonacciRef,
-  fibonacciDeletePosition,
-  handleDeleteFibonacci,
-  clearFibonacciDrawings,
-
-} = useFibonacciRetracementTool({
+const { fibonacciDrawingsRef, pendingFibonacciPointRef, fibonacciDeletePosition, handleDeleteFibonacci, clearFibonacciDrawings } = useFibonacciRetracementTool({
   chartInstanceRef,
   candleSeriesRef,
   selectedDrawingTools,
 });
 
-const {
-  priceRangeDrawings,
-  priceRangePreview,
-  selectedPriceRangeRef,
-  priceRangeDeletePosition,
-  handleDeletePriceRange,
-  handleDeletePriceRangeById,
-  clearPriceRangeDrawings,
-} = usePriceRangeMeasurementTool({
+const { priceRangeDrawings, priceRangePreview, priceRangeDeletePosition, handleDeletePriceRange, handleDeletePriceRangeById, clearPriceRangeDrawings } = usePriceRangeMeasurementTool({
   chartInstanceRef,
   candleSeriesRef,
   selectedDrawingTools,
@@ -1968,12 +1838,7 @@ const watchlist = marketMode === "STOCKS"
       )
       .map((coin) => ({ ...coin, price: prices[coin.symbol] }));
 
-const {
-  clearTemporaryGabyHighlights,
-  activeAnnotationTypes,
-  visiblePinnedIds,
-  chartHighlightState,
-} = buildGabyHighlightDisplayState(
+const { clearTemporaryGabyHighlights, chartHighlightState } = buildGabyHighlightDisplayState(
   gabyHighlightState,
   gabyHighlightLifecycle
 );
