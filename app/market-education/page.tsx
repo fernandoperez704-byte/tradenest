@@ -3,6 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import type { ComponentType } from "react";
 import Link from "next/link";
+import {
+  Bitcoin,
+  TrendingUp,
+  Layers,
+  Globe,
+  ChevronRight,
+} from "lucide-react";
 import Navbar from "../components/Navbar";
 import MarketEducationSidebar from "./components/MarketEducationSidebar";
 import BlockchainTechnologyLesson from "./modules/BlockchainTechnologyLesson";
@@ -25,6 +32,11 @@ import MarketSectorsLesson from "./modules/MarketSectorsLesson";
 import StockSplitsBuybacksLesson from "./modules/StockSplitsBuybacksLesson";
 import EconomicEventsLesson from "./modules/EconomicEventsLesson";
 import BondsTreasuriesLesson from "./modules/BondsTreasuriesLesson";
+import FuturesContractsLesson from "./modules/FuturesContractsLesson";
+import PerpetualFuturesLesson from "./modules/PerpetualFuturesLesson";
+import FundingRatesLesson from "./modules/FundingRatesLesson";
+import ContractExpirationRolloverLesson from "./modules/ContractExpirationRolloverLesson";
+import HedgingLesson from "./modules/HedgingLesson";
 
 const lessonModules: Record<
   string,
@@ -50,6 +62,11 @@ const lessonModules: Record<
   "stock-splits-buybacks": StockSplitsBuybacksLesson,
   "economic-events": EconomicEventsLesson,
   "bonds-treasuries": BondsTreasuriesLesson,
+  "futures-contracts": FuturesContractsLesson,
+  "perpetual-futures": PerpetualFuturesLesson,
+  "funding-rates": FundingRatesLesson,
+  "contract-expiration-rollover": ContractExpirationRolloverLesson,
+  "hedging": HedgingLesson,
 };
 
 const topics = [
@@ -225,6 +242,56 @@ const topics = [
   backgroundImage: "/market-education/etfs-indexes.png",
 },
 {
+  id: "futures-contracts",
+  title: "Futures Contracts",
+  category: "futures",
+  description:
+    "Understand contract specifications, standardized units, tick values, notional value and settlement mechanics.",
+  href: "/market-education",
+  available: true,
+  backgroundImage: "/market-education/futures-contracts.png",
+},
+{
+  id: "perpetual-futures",
+  title: "Perpetual Futures",
+  category: "futures",
+  description: "Understand continuous contracts, reference prices and their connection to underlying markets.",
+  href: "/market-education",
+  available: true,
+  backgroundImage: "/market-education/perpetual-futures.png",
+},
+
+{
+  id: "funding-rates",
+  title: "Funding Rates",
+  category: "futures",
+  description: "Understand funding calculations, payment intervals and accumulated funding in perpetual futures markets.",
+  href: "/market-education",
+  available: true,
+  backgroundImage: "/market-education/funding-rates.png",
+},
+
+{
+  id: "contract-expiration-rollover",
+  title: "Contract Expiration & Rollover",
+  category: "futures",
+  description: "Understand contract maturities, rollover mechanics, calendar spreads and continuous futures charts.",
+  href: "/market-education",
+  available: true,
+  backgroundImage: "/market-education/contract-expiration-rollover.png",
+},
+
+{
+  id: "hedging",
+  title: "Hedging",
+  category: "futures",
+  description: "Understand opposing exposures, hedge ratios and basis risk.",
+  href: "/market-education",
+  available: true,
+  backgroundImage: "/market-education/hedging.png",
+},
+
+{
   id: "economic-events",
   title: "Economic Events",
   category: "economic",
@@ -270,7 +337,7 @@ const topics = [
 ];
 
 export default function MarketEducationPage() {
-  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedLesson, setSelectedLesson] = useState<string | null>(null);
   const [desktopLesson, setDesktopLesson] = useState("blockchain-technology");
   const lessonContentRef = useRef<HTMLDivElement>(null);
@@ -326,13 +393,16 @@ export default function MarketEducationPage() {
   const categories = [
     { id: "crypto", title: "Crypto Market" },
     { id: "stocks", title: "Stock Market" },
+    { id: "futures", title: "Futures & Derivatives" },
     { id: "economic", title: "Economic Calendar" },
   ];
 
-  const visibleCategories =
-    selectedCategory === "all"
-      ? categories
-      : categories.filter((category) => category.id === selectedCategory);
+  const categoryIcons: Record<string, typeof Bitcoin> = {
+    crypto: Bitcoin,
+    stocks: TrendingUp,
+    futures: Layers,
+    economic: Globe,
+  };
 
   return (
     <>
@@ -395,58 +465,89 @@ export default function MarketEducationPage() {
           </div>
 
 
-          {/* CATEGORY NAVIGATION */}
-          <div className="mt-4 grid grid-cols-4 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-3">
-            {[
-              { id: "all", title: "All Lessons" },
-              { id: "crypto", title: "Crypto Market" },
-              { id: "stocks", title: "Stock Market" },
-              { id: "economic", title: "Economic Calendar" },
-            ].map((category) => (
-              <button
-                key={category.id}
-                type="button"
-                onClick={() => setSelectedCategory(category.id)}
-                aria-pressed={selectedCategory === category.id}
-                className={`flex min-w-0 items-center justify-center whitespace-nowrap rounded-lg border border-cyan-400 px-0.5 py-3 text-[11px] font-bold tracking-tight backdrop-blur-md transition-colors duration-300 hover:bg-cyan-400 hover:text-black sm:rounded-xl sm:px-5 sm:text-sm sm:tracking-normal ${
-                  selectedCategory === category.id
-                    ? "bg-cyan-400 text-black"
-                    : "bg-black/40 text-cyan-300"
-                }`}
-              >
-                {category.id === "economic" ? (
-                  <>
-                    <span className="sm:hidden">Economy</span>
-                    <span className="hidden sm:inline">Economic Calendar</span>
-                  </>
-                ) : (
-                  category.title
-                )}
-              </button>
-            ))}
-
-          </div>
           </div>
 
-          <div className="mt-2 border-t border-white/20 pt-4">
-            <div className="grid w-full content-start auto-rows-max gap-10">
+          <nav
+            aria-label="Market education categories"
+            className="mt-5 border-t border-zinc-800"
+          >
+            {categories.map((category) => {
+              const expanded =
+                selectedCategory === category.id;
 
-{visibleCategories.map((category, index) => (
-  <section
-    key={category.id}
-    className={`space-y-4 ${
-      index > 0 ? "border-t border-white/10 pt-8" : ""
-    }`}
-  >
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="text-2xl font-black text-white">
-        {category.title}
-      </h2>
+              const CategoryIcon =
+                categoryIcons[category.id] ?? Layers;
 
+              const sectionId =
+                "mobile-education-" + category.id;
 
-    </div>
+              return (
+                <section
+                  key={category.id}
+                  className="border-b border-zinc-800"
+                >
+                  <button
+                    type="button"
+                    aria-expanded={expanded}
+                    aria-controls={sectionId}
+                    onClick={() =>
+                      setSelectedCategory(
+                        expanded ? null : category.id
+                      )
+                    }
+                    className={
+                      "flex min-h-[60px] w-full items-center gap-3 px-1 py-4 text-left text-lg font-bold transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-cyan-400 " +
+                      (expanded
+                        ? "text-cyan-400"
+                        : "text-white hover:text-cyan-300")
+                    }
+                  >
+                    <CategoryIcon
+                      size={21}
+                      strokeWidth={1.8}
+                      aria-hidden="true"
+                      className={
+                        "shrink-0 " +
+                        (expanded
+                          ? "text-cyan-400"
+                          : "text-zinc-400")
+                      }
+                    />
 
-    <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                    <span className="min-w-0 flex-1">
+                      {category.id === "economic"
+                        ? "Economy"
+                        : category.id === "futures"
+                          ? "Futures"
+                          : category.title}
+                    </span>
+
+                    <ChevronRight
+                      size={20}
+                      strokeWidth={2}
+                      aria-hidden="true"
+                      className={
+                        "shrink-0 transition-transform duration-200 motion-reduce:transition-none " +
+                        (expanded
+                          ? "rotate-90 text-cyan-400"
+                          : "text-zinc-500")
+                      }
+                    />
+                  </button>
+
+                  <div
+                    id={sectionId}
+                    inert={!expanded}
+                    className={
+                      "grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none " +
+                      (expanded
+                        ? "grid-rows-[1fr] opacity-100"
+                        : "grid-rows-[0fr] opacity-0")
+                    }
+                  >
+                    <div className="min-h-0 overflow-hidden">
+                      <div className="mb-4 ml-3 grid gap-1 border-l border-zinc-800 pl-4 sm:gap-5 md:grid-cols-2">
+
     {topics
       .filter((topic) => topic.category === category.id)
       .map((topic) =>
@@ -513,13 +614,14 @@ export default function MarketEducationPage() {
     </div>
       )
     )}
-    </div>
 
-  </section>
-
-))}
-            </div>
-          </div>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              );
+            })}
+          </nav>
 
         </div>
         <style jsx global>{`

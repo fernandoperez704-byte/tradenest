@@ -9,6 +9,14 @@ import {
   useUser,
 } from "@clerk/nextjs";
 import { useEffect, useState } from "react";
+import {
+  GraduationCap,
+  ChartCandlestick,
+  BookOpen,
+  Newspaper,
+  Users,
+  LifeBuoy,
+} from "lucide-react";
 import CommunityAvatarPicker from "@/app/community/components/CommunityAvatarPicker";
 
 export default function Navbar() {
@@ -305,73 +313,125 @@ openSignIn({
       </div>
 
       {/* Navigation */}
-      <div className="flex-1 overflow-y-auto px-4 py-4">
-{[
-  {
-    label: "Learn",
-    href: "/learn",
-    requiresSignIn: false,
-  },
-  {
-    label: "Simulator",
-    href: "/simulator",
-    requiresSignIn: false,
-  },
-{
-  label: "Market Education",
-  href: "/market-education",
-  requiresSignIn: false,
-},
-  {
-    label: "News",
-    href: "/news",
-    requiresSignIn: false,
-  },
-  {
-    label: "Community",
-    href: "/community",
-    requiresSignIn: true,
-  },
-  {
-    label: "Support",
-    href: "/support",
-    requiresSignIn: false,
-  },
-].map(({ label, href, requiresSignIn }) => {
-  const active = pathname === href;
+      <nav
+        aria-label="Mobile navigation"
+        className="min-h-0 overflow-y-auto px-4 pt-4 pb-2"
+      >
+        {[
+          {
+            label: "Learn",
+            href: "/learn",
+            icon: GraduationCap,
+            requiresSignIn: false,
+            divider: false,
+          },
+          {
+            label: "Simulator",
+            href: "/simulator",
+            icon: ChartCandlestick,
+            requiresSignIn: false,
+            divider: false,
+          },
+          {
+            label: "Market Education",
+            href: "/market-education",
+            icon: BookOpen,
+            requiresSignIn: false,
+            divider: false,
+          },
+          {
+            label: "News",
+            href: "/news",
+            icon: Newspaper,
+            requiresSignIn: false,
+            divider: true,
+          },
+          {
+            label: "Community",
+            href: "/community",
+            icon: Users,
+            requiresSignIn: true,
+            divider: false,
+          },
+          {
+            label: "Support",
+            href: "/support",
+            icon: LifeBuoy,
+            requiresSignIn: false,
+            divider: true,
+          },
+        ].map(({
+          label,
+          href,
+          icon: Icon,
+          requiresSignIn,
+          divider,
+        }) => {
+          const active =
+            pathname === href ||
+            pathname.startsWith(href + "/");
 
-  return (
-    <Link
-      key={href}
-      href={href}
-      onClick={(event) => {
-        if (requiresSignIn) {
-          handleProtectedLink(event, href);
+          return (
+            <div
+              key={href}
+              className={
+                divider
+                  ? "mt-3 border-t border-white/10 pt-3"
+                  : ""
+              }
+            >
+              <Link
+                href={href}
+                aria-current={active ? "page" : undefined}
+                onClick={(event) => {
+                  if (requiresSignIn) {
+                    handleProtectedLink(event, href);
 
-          if (!isLoaded || !isSignedIn) {
-            setMobileMenuOpen(false);
-            return;
-          }
-        }
+                    if (!isLoaded || !isSignedIn) {
+                      setMobileMenuOpen(false);
+                      return;
+                    }
+                  }
 
-        setMobileMenuOpen(false);
-      }}
-      className={`mb-2 flex h-14 items-center justify-between rounded-xl px-4 text-lg font-bold transition-all ${
-        active
-          ? "border border-cyan-400/30 bg-cyan-500/10 text-cyan-400"
-          : "border border-transparent text-zinc-200 hover:border-white/10 hover:bg-white/5 hover:text-white"
-      }`}
-    >
-      <span>{label}</span>
-      <span className="text-xl text-zinc-500">›</span>
-    </Link>
-  );
-})}
+                  setMobileMenuOpen(false);
+                }}
+                className={
+                  "group mb-1 flex min-h-[54px] w-full items-center gap-3 rounded-xl px-4 py-3 text-base font-bold transition-all duration-200 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline focus-visible:outline-1 focus-visible:outline-cyan-400 " +
+                  (active
+                    ? "bg-cyan-500/10 text-cyan-400"
+                    : "text-zinc-200 hover:bg-white/5 hover:text-white active:bg-white/10")
+                }
+              >
+                <Icon
+                  size={22}
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                  className={
+                    "shrink-0 transition-colors " +
+                    (active
+                      ? "text-cyan-400"
+                      : "text-zinc-400 group-hover:text-white")
+                  }
+                />
 
-      </div>
+                <span className="min-w-0 flex-1">
+                  {label}
+                </span>
+
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="h-6 w-[3px] shrink-0 rounded-full bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.35)]"
+                  />
+                )}
+              </Link>
+            </div>
+          );
+        })}
+      </nav>
 
       {/* Account section */}
-      <div className="px-4 pt-4 pb-8">
+      <div className="shrink-0 px-4 pt-4 pb-6">
         {!isLoaded ? (
           <div className="h-12 w-full animate-pulse rounded-xl bg-white/5" />
         ) : isSignedIn ? (

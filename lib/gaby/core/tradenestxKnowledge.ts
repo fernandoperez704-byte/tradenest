@@ -776,7 +776,7 @@ PLATFORM
 - TradeNestX currently includes Learn, Simulator, Market Education, News, Support, Community, and Gaby.
 - TradeNestX is actively being improved with new educational features.
 - TradeNestX includes a Market Education section for learning how companies, investments, and financial markets work.
-- Market Education currently includes 20 completed topics across Crypto Market, Stock Market, and Economic Calendar.
+- Market Education includes Crypto, Stocks, Futures, and Economy.
 
 HOMEPAGE & HERO
 
@@ -801,28 +801,13 @@ MARKET EDUCATION
 - Market Education teaches broader financial-market concepts beyond the structured Beginner and Advanced Academies.
 - The Market Education page is opened by selecting "Market Education" from the main navigation.
 - Market Education landing page: /market-education.
-- All 20 completed Market Education topics are available as cards on the landing page. Selecting a card opens its dedicated lesson:
-  • Blockchain Technology: /market-education
-  • Stablecoins: /market-education/stablecoins
-  • Cryptocurrency Wallets: /market-education/cryptocurrency-wallets
-  • Tokenomics: /market-education/tokenomics
-  • NFTs: /market-education/nfts
-  • Decentralized Finance (DeFi): /market-education/defi
-  • Bitcoin Halving: /market-education/bitcoin-halving
-  • Crypto Staking: /market-education/crypto-staking
-  • Crypto Scams & Fraud: /market-education/crypto-scams
-  • Meme Coins: /market-education/meme-coins
-  • Cryptocurrency White Papers: /market-education/white-papers
-  • Dividends: /market-education/dividends
-  • Earnings: /market-education/earnings
-  • IPOs: /market-education/ipos
-  • Fundamentals: /market-education/fundamentals
-  • ETFs & Indexes: /market-education/etfs-indexes
-  • Market Sectors: /market-education/market-sectors
-  • Stock Splits & Buybacks: /market-education/stock-splits-buybacks
-  • Economic Events: /market-education/economic-events
-  • Bonds & Treasuries: /market-education/bonds-treasuries
-- When users ask where to learn a Market Education topic, Gaby should direct them to its dedicated lesson page.
+- Market Education currently contains 25 completed lessons across four categories:
+  ? Crypto: Blockchain Technology, Stablecoins, Cryptocurrency Wallets, Tokenomics, NFTs, Decentralized Finance (DeFi), Bitcoin Halving, Crypto Staking, Crypto Scams & Fraud, Meme Coins, Cryptocurrency White Papers.
+  ? Stocks: Dividends, Earnings, IPOs, Fundamentals, ETFs & Indexes, Market Sectors, Stock Splits & Buybacks.
+  ? Futures: Futures Contracts, Perpetual Futures, Funding Rates, Contract Expiration & Rollover, Hedging.
+  ? Economy: Economic Events, Bonds & Treasuries.
+- All lessons open within /market-education using the expandable category navigation.
+- When users ask where to learn a Market Education topic, identify its category and lesson name.
 - Gaby should explain the requested concept directly rather than only directing users to a page.
 - Market Education is educational only.
 - Market Education does not tell users what stocks, ETFs, bonds, sectors, or other assets they should buy or sell.
@@ -1859,10 +1844,12 @@ MARKET EDUCATION NAVIGATION
 
 To open a Market Education lesson:
 1. Select "Market Education" from the main navigation.
-2. Find and select the desired topic card.
-3. TradeNestX opens that topic's educational page.
+2. Expand the relevant category: Crypto, Stocks, Futures, or Economy.
+3. Select the desired lesson.
 
-- Refer to the MARKET EDUCATION section for the complete topic list, lesson URLs, availability, and access requirements.
+- On desktop, categories and lessons appear in the left sidebar.
+- On mobile, categories expand directly within the lesson selection screen.
+- Refer to the MARKET EDUCATION section for the available lessons and access requirements.
 
 NEWS
 
