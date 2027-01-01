@@ -48,13 +48,13 @@ export default function PortfolioHistory({
     return (
       <div className="space-y-2 max-h-[460px] xl:max-h-[520px] overflow-y-auto scrollbar-hide">
         {globalHistory.length === 0 ? (
-          <div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-3 text-center">
+          <div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-3 text-center max-xl:border-0 max-xl:rounded-none max-xl:bg-transparent max-xl:py-2.5">
             <p className="font-bold text-zinc-300">No Futures History</p>
           </div>
         ) : globalHistory.map(trade => (
           <div
             key={`${trade.id}-${trade.closedAt ?? "open"}`}
-            className="rounded-xl border border-cyan-500/30 bg-[#0f172a] p-3"
+            className="rounded-xl border border-cyan-500/30 bg-[#0f172a] max-xl:bg-zinc-900/80 p-3"
           >
             <div className="grid grid-cols-3 gap-x-2 gap-y-2 break-words [&>div]:min-w-0 xl:flex xl:items-start xl:justify-between xl:gap-x-3">
               <div>
@@ -253,7 +253,7 @@ export default function PortfolioHistory({
     return (
       <div className="space-y-2 md:space-y-3 max-h-[460px] xl:max-h-[520px] overflow-y-scroll scrollbar-hide pr-2">
         {visibleHistory.length === 0 ? (
-          <div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-2 text-center">
+          <div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-2 text-center max-xl:border-0 max-xl:rounded-none max-xl:bg-transparent max-xl:py-2.5">
             <p className="text-base font-bold text-zinc-300">
               No Futures History
             </p>
@@ -274,7 +274,7 @@ export default function PortfolioHistory({
               <div
                 key={trade.snapshotId ??
                   `${trade.id ?? index}-${trade.status ?? "record"}`}
-                className="bg-[#0f172a] border border-cyan-500/30 rounded-xl p-2.5 md:p-3"
+                className="bg-[#0f172a] max-xl:bg-zinc-900/80 border border-cyan-500/30 rounded-xl p-2.5 md:p-3"
               >
                 <div className="grid grid-cols-3 gap-x-3 gap-y-2 md:grid-cols-4 xl:grid-cols-8 xl:items-center">
                   <div className="col-span-2 md:col-span-1">
@@ -431,7 +431,7 @@ export default function PortfolioHistory({
       {marketMode === "FUTURES" ||
  marketMode === "COINBASE_FUTURES" ? (
         futuresHistory.length === 0 ? (
-<div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-2 text-center">
+<div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-2 text-center max-xl:border-0 max-xl:rounded-none max-xl:bg-transparent max-xl:py-2.5">
   <p className="text-base font-bold text-zinc-300">No Futures History</p>
   <p className="mt-1 text-sm text-zinc-500">Completed futures trades will appear here.</p>
 </div>
@@ -439,7 +439,7 @@ export default function PortfolioHistory({
           futuresHistory.map((trade, index) => (
             <div
               key={index}
-              className="bg-[#0f172a] border border-cyan-500/30 rounded-xl p-3 hover:border-cyan-500/40 transition-all duration-300"
+              className="bg-[#0f172a] max-xl:bg-zinc-900/80 border border-cyan-500/30 rounded-xl p-3 hover:border-cyan-500/40 transition-all duration-300"
             >
               <div className={
   marketMode === "COINBASE_FUTURES"
@@ -612,7 +612,7 @@ export default function PortfolioHistory({
         )
       ) : marketMode === "STOCKS" ? (
         stockHistory.length === 0 ? (
-          <div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-2 text-center">
+          <div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-2 text-center max-xl:border-0 max-xl:rounded-none max-xl:bg-transparent max-xl:py-2.5">
             <p className="text-base font-bold text-zinc-300">
               No Stock History
             </p>
@@ -624,7 +624,7 @@ export default function PortfolioHistory({
           stockHistory.map((trade, index) => (
             <div
               key={index}
-              className="bg-[#0f172a] border border-cyan-500/30 rounded-xl p-2.5 md:p-3 hover:border-cyan-500/40 transition-all"
+              className="bg-[#0f172a] max-xl:bg-zinc-900/80 border border-cyan-500/30 rounded-xl p-2.5 md:p-3 hover:border-cyan-500/40 transition-all"
             >
               <div className="grid grid-cols-3 gap-x-2 gap-y-2 items-start break-words [&>div]:min-w-0 md:grid-cols-4 xl:grid-cols-7 xl:gap-3 xl:items-center">
 
@@ -703,7 +703,7 @@ export default function PortfolioHistory({
 
       ) : (
         trades.length === 0 ? (
-<div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-2 text-center">
+<div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-2 text-center max-xl:border-0 max-xl:rounded-none max-xl:bg-transparent max-xl:py-2.5">
   <p className="text-base font-bold text-zinc-300">No Spot History</p>
   <p className="mt-1 text-sm text-zinc-500">Completed spot trades will appear here.</p>
 </div>
@@ -711,7 +711,7 @@ export default function PortfolioHistory({
           trades.map((trade, index) => (
             <div
               key={index}
-              className="bg-[#0f172a] border border-cyan-500/30 rounded-xl p-3 hover:border-cyan-500/40 transition-all duration-300"
+              className="bg-[#0f172a] max-xl:bg-zinc-900/80 border border-cyan-500/30 rounded-xl p-3 hover:border-cyan-500/40 transition-all duration-300"
             >
               <div className="grid grid-cols-3 gap-x-2 gap-y-2 items-start break-words [&>div]:min-w-0 md:grid-cols-4 xl:grid-cols-7 xl:gap-3 xl:items-center">
 

@@ -91,11 +91,6 @@ body {
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
 }
-@media (max-width: 1440px) {
-  html {
-    zoom: 0.9;
-  }
-}
 
 @keyframes gabyFloat {
   0% {
@@ -215,4 +210,11 @@ body {
 
 .education-scrollbar::-webkit-scrollbar-corner {
   background: transparent;
+}
+
+
+@media (width < 768px) {
+  html {
+    zoom: 0.9;
+  }
 }

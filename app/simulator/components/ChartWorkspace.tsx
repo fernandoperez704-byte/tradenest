@@ -427,7 +427,7 @@ function getEnginePercentColor(
 
 return (
   <div
-    className={`min-w-0 w-full bg-[#0f172a] border border-zinc-700 rounded-xl p-2 xl:rounded-2xl xl:p-4 h-auto xl:h-[690px] flex flex-col overflow-visible ${
+    className={`min-w-0 w-full bg-black rounded-none border-0 pt-3 xl:rounded-2xl xl:border xl:border-zinc-700 xl:bg-[#111827] xl:p-4 h-auto xl:h-[clamp(460px,calc(100dvh_-_132px),690px)] flex flex-col overflow-visible ${
       mobileView === "TRADE" ? "flex" : "hidden xl:flex"
     } ${
       tourStep === 2
@@ -522,7 +522,7 @@ return (
 <div className="mb-2 hidden border-b border-zinc-800 pb-2 xl:block">
 
   <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-<h2 className="text-xl font-black text-white sm:text-2xl xl:text-2xl">
+<h2 className="text-xl font-black text-white">
   {marketMode === "STOCKS"
   ? selectedCoin
   : marketMode === "GLOBAL_FUTURES"
@@ -530,7 +530,7 @@ return (
   : `${selectedCoin}/USD`}
 </h2>
 
-<p className="text-xl font-black text-white sm:text-2xl xl:text-3xl">
+<p className="text-[26px] font-black tabular-nums text-white">
   {formattedPrice}
 </p>
 
@@ -592,7 +592,7 @@ return (
 
         </div>
 
-<div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+<div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
   <p className="text-sm text-zinc-500">
     {marketMode === "STOCKS"
       ? "US Stock Market"
@@ -672,10 +672,10 @@ return (
             <button
               key={timeframe}
               onClick={() => setSelectedTimeframe(timeframe)}
-              className={`rounded-md border px-2 py-1 text-[11px] font-bold transition-all ${
+              className={`rounded-md border px-2 py-1 text-[11px] font-bold xl:inline-flex xl:h-7 xl:items-center xl:justify-center xl:rounded-md xl:py-0 transition-none hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400 ${
                 selectedTimeframe === timeframe
                   ? "border-cyan-500 bg-cyan-500/10 text-cyan-400"
-                  : "border-zinc-700 bg-[#111827] text-zinc-400 hover:border-green-500 hover:text-green-400"
+                  : "border-zinc-700 bg-zinc-900/80 xl:bg-[#111827] text-zinc-400"
               }`}
             >
               {timeframe}
@@ -686,7 +686,7 @@ return (
             <button
               type="button"
               onClick={() => setTimeframesOpen((prev) => !prev)}
-              className="rounded-md border border-cyan-500 bg-cyan-500/10 px-2 py-1 text-[11px] font-bold text-cyan-400"
+              className="rounded-md border border-cyan-500 bg-cyan-500/10 px-2 py-1 text-[11px] font-bold text-cyan-400 xl:inline-flex xl:h-7 xl:items-center xl:justify-center xl:rounded-md xl:py-0 transition-none hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400"
             >
               {selectedTimeframe}
             </button>
@@ -696,7 +696,7 @@ return (
             <button
               type="button"
               onClick={() => setTimeframesOpen((prev) => !prev)}
-              className="rounded-md border border-zinc-700 bg-[#111827] px-3 py-1 text-[11px] font-bold text-zinc-400 hover:border-cyan-500 hover:text-cyan-400"
+              className="rounded-md border border-zinc-700 bg-zinc-900/80 xl:bg-[#111827] px-3 py-1 text-[11px] font-bold text-zinc-400 xl:inline-flex xl:h-7 xl:items-center xl:justify-center xl:rounded-md xl:py-0 transition-none hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400"
             >
               ▼
             </button>
@@ -762,7 +762,7 @@ return (
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-1.5 xl:items-center">
 
           <div ref={toolsDropdownRef} className="relative hidden xl:block">
             <button
@@ -770,7 +770,7 @@ return (
                 if (!toolsOpen) setEngineCloseSignal((prev) => prev + 1);
                 setToolsOpen(!toolsOpen);
               }}
-              className="flex h-full items-center gap-2 rounded-md border border-zinc-700 bg-[#111827] px-3 py-2 text-[11px] font-bold text-zinc-400 transition-all hover:border-cyan-500 hover:text-cyan-400"
+              className="group flex h-full items-center gap-2 rounded-md border border-zinc-700 bg-zinc-900/80 xl:bg-[#111827] px-3 py-2 text-[11px] font-bold text-zinc-400 xl:inline-flex xl:h-7 xl:items-center xl:justify-center xl:rounded-md xl:py-0 transition-none hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400"
             >
               <span>TOOLS</span>
               <span className="text-cyan-400">▾</span>
@@ -837,10 +837,10 @@ return (
 <button
   onClick={() => setIndicatorPanel("VOLUME")}
   title="Volume"
-  className={`rounded-md border px-2 py-1 text-[11px] font-bold transition-all hover:border-green-500 hover:text-green-400 ${
+  className={`rounded-md border px-2 py-1 text-[11px] font-bold xl:inline-flex xl:h-7 xl:items-center xl:justify-center xl:rounded-md xl:py-0 transition-none hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400 ${
     indicatorPanel === "VOLUME"
       ? "border-cyan-500 bg-cyan-500/10 text-cyan-400"
-      : "border-zinc-700 bg-[#111827] text-zinc-400"
+      : "border-zinc-700 bg-zinc-900/80 xl:bg-[#111827] text-zinc-400"
   }`}
 >
   VOL
@@ -848,10 +848,10 @@ return (
 
           <button
             onClick={() => setIndicatorPanel("RSI")}
-            className={`rounded-md border px-2 py-1 text-[11px] font-bold transition-all hover:border-green-500 hover:text-green-400 ${
+            className={`rounded-md border px-2 py-1 text-[11px] font-bold xl:inline-flex xl:h-7 xl:items-center xl:justify-center xl:rounded-md xl:py-0 transition-none hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400 ${
               indicatorPanel === "RSI"
                 ? "border-cyan-500 bg-cyan-500/10 text-cyan-400"
-                : "border-zinc-700 bg-[#111827] text-zinc-400"
+                : "border-zinc-700 bg-zinc-900/80 xl:bg-[#111827] text-zinc-400"
             }`}
           >
             RSI
@@ -861,18 +861,18 @@ return (
             onClick={() =>
               chartInstanceRef.current?.timeScale().scrollToRealTime()
             }
-            className="rounded-md border px-2 py-1 text-[11px] font-bold transition-all border-zinc-700 bg-[#111827] text-zinc-400 hover:border-green-500 hover:text-green-400"
+            className="rounded-md border px-2 py-1 text-[11px] font-bold border-zinc-700 bg-zinc-900/80 xl:bg-[#111827] text-zinc-400 xl:inline-flex xl:h-7 xl:items-center xl:justify-center xl:rounded-md xl:py-0 transition-none hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400"
           >
             LIVE
           </button>
         </div>
       </div>
 
-<div className="relative mt-2 flex-1 rounded-xl overflow-hidden">
+<div className="relative mt-2 flex-1 rounded-xl overflow-hidden xl:min-h-0 xl:rounded-lg">
 
   <div
     ref={chartRef}
-    className="h-[clamp(180px,calc(100dvh-310px),650px)] w-full xl:h-[470px]"
+    className="h-[clamp(180px,calc(100dvh-310px),650px)] w-full xl:h-full"
   />
 
   <HorizontalLineLabelsOverlay
@@ -973,7 +973,7 @@ return (
 
 </div>
 
-<div className="relative mt-2 mr-[clamp(56px,16%,80px)] h-[40px] overflow-hidden rounded-lg border border-cyan-500/50 bg-[#0b2638] xl:hidden">
+<div className="relative mt-2 w-full h-[40px] overflow-hidden rounded-lg border border-cyan-500/50 bg-zinc-900/80 hover:border-cyan-400 active:border-cyan-400 xl:hidden">
   <button
     type="button"
     onClick={() => setMobileView("ORDER")}
@@ -981,7 +981,7 @@ return (
       width: "calc(50% + 10px)",
       clipPath: "polygon(0 0, 100% 0, calc(100% - 20px) 100%, 0 100%)",
     }}
-    className="absolute inset-y-0 left-0 flex items-center justify-center bg-cyan-500 pr-3 text-sm font-black text-black transition-colors hover:bg-cyan-400 active:bg-cyan-600 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+    className="absolute inset-y-0 left-0 flex items-center justify-center bg-cyan-500 pr-3 text-sm font-black text-black transition-none active:bg-cyan-600 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
   >
     Trade
   </button>
@@ -993,7 +993,7 @@ return (
       width: "calc(50% + 10px)",
       clipPath: "polygon(20px 0, 100% 0, 100% 100%, 0 100%)",
     }}
-    className="absolute inset-y-0 right-0 flex items-center justify-center bg-[#0b2638] pl-3 text-sm font-black text-cyan-300 transition-colors hover:bg-cyan-500/20 active:bg-cyan-500/25 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+    className="absolute inset-y-0 right-0 flex items-center justify-center bg-transparent pl-3 text-sm font-black text-cyan-300 hover:text-cyan-400 active:text-cyan-400 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
   >
     Ask Gaby
   </button>

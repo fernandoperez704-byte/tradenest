@@ -155,6 +155,8 @@ chartNavigationContext?: {
 onChartCommand?: (command: any) => void;
 onInfoPanelCommand?: (command: any) => void;
 infoPanelContent?: InfoPanelContent | null;
+closedInfoPanelTitle?: string | null;
+onReopenInfoPanel?: () => void;
 getPanelRenderState?: () => {
   type: string;
   title: string;
@@ -221,6 +223,8 @@ onAnalysisComplete,
 onChartCommand,
 onInfoPanelCommand,
 infoPanelContent,
+closedInfoPanelTitle,
+onReopenInfoPanel,
 getPanelRenderState,
 chartHighlightState,
 chartNavigationContext,
@@ -483,7 +487,7 @@ function confirmPanelExecution(command: any) {
   });
 }
 
-const displayedAnswer =
+const baseDisplayedAnswer =
   panelPresentation !== null &&
   answer === panelPresentation.originalAnswer &&
   infoPanelContent?.type === panelPresentation.type &&
@@ -501,6 +505,14 @@ const displayedAnswer =
           activeChartAnalysis.notices,
         ].filter(Boolean).join("\n\n")
       : answer;
+
+const displayedAnswer =
+  closedInfoPanelTitle && !infoPanelContent
+    ? [
+        baseDisplayedAnswer,
+        "The " + closedInfoPanelTitle + " panel is now closed.",
+      ].filter(Boolean).join("\n\n")
+    : baseDisplayedAnswer;
 
 const { getPreviousFeedback, rememberFeedback, appendFeedback } =
   useGabyActionFeedback(user?.id, "SIMULATOR");
@@ -1342,7 +1354,7 @@ const { voiceMode, toggleVoiceMode } = useGabyVoice({
 });
 
 return (
-  <div ref={gabyPanelRef} className="relative flex min-h-0 flex-col rounded-2xl border border-cyan-400/20 bg-[#080d17] p-3 xl:p-2.5 shadow-[0_16px_48px_rgba(0,0,0,0.35)]">
+  <div ref={gabyPanelRef} className="relative flex min-h-0 flex-col rounded-none border-0 bg-black xl:rounded-2xl xl:border p-3 xl:p-2.5 shadow-[0_16px_48px_rgba(0,0,0,0.35)] xl:border-zinc-700 xl:bg-[#111827]">
     <div className="flex items-center justify-between border-b border-white/10 pb-2">
       <span className="text-base font-bold tracking-tight text-cyan-300">
         Gaby
@@ -1361,7 +1373,7 @@ return (
               setQuestion("");
               setAnswer("Not sure what to ask?");
             }}
-            className="flex h-9 w-9 items-center xl:h-8 xl:w-8 justify-center rounded-lg text-zinc-400 transition hover:bg-white/5 hover:text-cyan-300 disabled:opacity-50"
+            className="flex h-9 w-9 items-center xl:h-8 xl:w-8 justify-center rounded-lg text-zinc-400 transition-none hover:text-cyan-400 active:text-cyan-400 disabled:opacity-50 xl:rounded-md xl:border xl:border-zinc-700 xl:bg-[#111827] xl:transition-none xl:hover:bg-[#111827] xl:hover:border-cyan-400 xl:hover:text-cyan-400"
           >
             <RotateCcw size={17} />
           </button>
@@ -1372,7 +1384,7 @@ return (
           onClick={onClose}
           aria-label="Close Gaby"
           title="Close"
-          className="flex h-9 w-9 items-center xl:h-8 xl:w-8 justify-center rounded-lg text-zinc-400 transition hover:bg-white/5 hover:text-white"
+          className="flex h-9 w-9 items-center xl:h-8 xl:w-8 justify-center rounded-lg text-zinc-400 transition-none hover:text-cyan-400 active:text-cyan-400 xl:rounded-md xl:border xl:border-zinc-700 xl:bg-[#111827] xl:transition-none xl:hover:bg-[#111827] xl:hover:border-cyan-400 xl:hover:text-cyan-400"
         >
           <X size={20} />
         </button>
@@ -1393,21 +1405,21 @@ return (
             <div className="grid gap-2">
               <button
                 onClick={() => selectTradingExperience("NEW")}
-                className="w-full rounded-lg border border-zinc-700 bg-[#0f172a] px-3 py-2 text-left text-sm font-semibold text-zinc-300 transition hover:border-cyan-400 hover:text-cyan-300"
+                className="w-full rounded-lg border border-zinc-700 bg-zinc-900/80 px-3 py-2 text-left text-sm font-semibold text-zinc-300 transition-none hover:border-cyan-400 hover:text-cyan-400 xl:bg-[#111827] xl:transition-none xl:hover:text-cyan-400"
               >
                 New — I'm just getting started
               </button>
 
               <button
                 onClick={() => selectTradingExperience("SOME")}
-                className="w-full rounded-lg border border-zinc-700 bg-[#0f172a] px-3 py-2 text-left text-sm font-semibold text-zinc-300 transition hover:border-cyan-400 hover:text-cyan-300"
+                className="w-full rounded-lg border border-zinc-700 bg-zinc-900/80 px-3 py-2 text-left text-sm font-semibold text-zinc-300 transition-none hover:border-cyan-400 hover:text-cyan-400 xl:bg-[#111827] xl:transition-none xl:hover:text-cyan-400"
               >
                 Some experience — I understand the basics
               </button>
 
               <button
                 onClick={() => selectTradingExperience("EXPERIENCED")}
-                className="w-full rounded-lg border border-zinc-700 bg-[#0f172a] px-3 py-2 text-left text-sm font-semibold text-zinc-300 transition hover:border-cyan-400 hover:text-cyan-300"
+                className="w-full rounded-lg border border-zinc-700 bg-zinc-900/80 px-3 py-2 text-left text-sm font-semibold text-zinc-300 transition-none hover:border-cyan-400 hover:text-cyan-400 xl:bg-[#111827] xl:transition-none xl:hover:text-cyan-400"
               >
                 Experienced — I'm comfortable with trading concepts
               </button>
@@ -1464,7 +1476,7 @@ return (
 
       void askGaby(prompt);
     }}
-    className={`min-h-[48px] min-w-0 w-full items-center gap-2.5 xl:min-h-[40px] xl:gap-2 rounded-xl border border-white/10 bg-[#111827] px-3 py-2.5 text-left text-xs font-medium xl:px-2.5 xl:py-1.5 text-zinc-200 transition hover:border-cyan-400/60 hover:bg-cyan-400/5 sm:text-sm ${
+    className={`min-h-[48px] min-w-0 w-full items-center gap-2.5 xl:min-h-[40px] xl:gap-2 rounded-xl border border-zinc-800 bg-zinc-900/80 px-3 py-2.5 text-left text-xs font-medium xl:px-2.5 xl:py-1.5 text-zinc-200 transition-none hover:border-cyan-400 hover:text-cyan-400 active:border-cyan-400 active:text-cyan-400 sm:text-sm xl:bg-[#111827] xl:rounded-lg xl:border-zinc-700 xl:transition-none xl:hover:border-cyan-400 xl:hover:bg-[#111827] xl:hover:text-cyan-400 ${
       prompt === "Explain Panel" ? "hidden xl:flex" : "flex"
     }`}
   >
@@ -1487,6 +1499,17 @@ return (
     )
   )}
 </div>
+
+    {closedInfoPanelTitle && !infoPanelContent && onReopenInfoPanel && (
+      <button
+        type="button"
+        onClick={onReopenInfoPanel}
+        className="mt-3 flex h-9 items-center gap-2 rounded-lg border border-cyan-500/30 bg-zinc-900/80 px-3 text-xs font-semibold text-cyan-300 transition-all duration-200 hover:border-cyan-400 hover:shadow-[0_0_10px_rgba(34,211,238,0.18)] active:scale-[0.98] xl:bg-[#111827]"
+      >
+        <RotateCcw size={14} />
+        Reopen Panel
+      </button>
+    )}
 
     {activeChartAnalysis && onInfoPanelCommand && (
       <button
@@ -1514,7 +1537,7 @@ return (
 
           setDeferredChartAnalysis(null);
         }}
-        className="mt-3 rounded-lg border border-cyan-500/40 px-3 py-2 text-sm font-semibold text-cyan-300 hover:border-cyan-400"
+        className="mt-3 rounded-lg border border-cyan-500/40 px-3 py-2 text-sm font-semibold text-cyan-300 hover:border-cyan-400 xl:h-8 xl:bg-[#111827] xl:py-0 xl:text-xs xl:hover:text-cyan-400"
       >
         View detailed analysis
       </button>
@@ -1550,7 +1573,7 @@ onKeyDown={(e) => {
 }}
           ref={gabyInputRef}
           placeholder="Ask Gaby..."
-          className="h-11 min-w-0 flex-1 rounded-xl xl:h-10 border border-white/10 bg-[#020617] px-3 text-base text-white outline-none transition placeholder:text-zinc-500 focus:border-cyan-400 xl:text-sm"
+          className="h-11 min-w-0 flex-1 rounded-xl xl:h-9 border border-cyan-400/30 bg-zinc-900/80 px-3 text-base text-white outline-none transition-none placeholder:text-zinc-500 shadow-[0_0_10px_rgba(34,211,238,0.10)] focus:border-cyan-400 max-xl:focus:shadow-[0_0_14px_rgba(34,211,238,0.20)] xl:text-sm xl:rounded-lg xl:border-cyan-400/30 xl:bg-[#111827] xl:shadow-[0_0_10px_rgba(34,211,238,0.10)] xl:transition-none"
         />
 
 <div className="contents">
@@ -1561,10 +1584,10 @@ onKeyDown={(e) => {
     aria-label={voiceMode ? "Turn voice off" : "Turn voice on"}
     aria-pressed={voiceMode}
     title={voiceMode ? "Turn voice off" : "Turn voice on"}
-    className={`flex h-11 w-11 xl:h-10 xl:w-10 items-center justify-center rounded-xl border transition ${
+    className={`flex h-11 w-11 xl:h-9 xl:w-9 items-center justify-center rounded-xl border transition-none xl:rounded-lg xl:transition-none ${
       voiceMode
         ? "border-red-500 bg-red-500/10 text-red-400"
-        : "border-white/10 bg-[#111827] text-cyan-300 hover:border-cyan-400"
+        : "border-zinc-800 bg-zinc-900/80 text-cyan-300 hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 xl:border-zinc-700 xl:bg-[#111827]"
     }`}
   >
     <Mic size={19} />
@@ -1590,7 +1613,7 @@ onKeyDown={(e) => {
   disabled={loading}
   aria-label="Ask Gaby"
   title="Ask Gaby"
-  className="flex h-11 w-11 xl:h-10 xl:w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-500 text-black transition hover:bg-cyan-400 disabled:opacity-50"
+  className="flex h-11 w-11 xl:h-9 xl:w-9 shrink-0 items-center justify-center rounded-xl border border-cyan-400/40 bg-zinc-900/80 text-cyan-300 transition-none hover:border-cyan-400 hover:text-cyan-400 active:border-cyan-400 disabled:opacity-50 xl:rounded-lg xl:border xl:border-cyan-400/40 xl:bg-[#111827] xl:text-cyan-300 xl:transition-none xl:hover:bg-[#111827] xl:hover:border-cyan-400 xl:hover:text-cyan-400"
 >
   <ArrowUp size={22} strokeWidth={2.5} />
 </button>

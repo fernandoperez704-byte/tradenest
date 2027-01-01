@@ -21,9 +21,28 @@ function closeInfoPanel() {
   setInfoPanelContent(null);
 
   requestAnimationFrame(() => {
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
+    requestAnimationFrame(() => {
+      if (
+        window.innerWidth < 1280 &&
+        showSimulatorGaby &&
+        mobileGabyRef.current
+      ) {
+        const top =
+          mobileGabyRef.current.getBoundingClientRect().top +
+          window.scrollY - 65;
+
+        window.scrollTo({
+          top: Math.max(0, top),
+          behavior: "smooth",
+        });
+
+        return;
+      }
+
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth",
+      });
     });
   });
 }

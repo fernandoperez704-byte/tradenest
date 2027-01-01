@@ -325,19 +325,19 @@ export default function GlobalFuturesTradingPanel({
   const connected = liveStatus === "live" &&
     quoteCheck?.ok && !marketError;
 
-  const field = "h-9 w-full min-w-0 rounded-xl border border-zinc-700 bg-[#0f172a] px-2 text-center text-base text-white focus:border-cyan-500 focus:outline-none";
+  const field = "h-9 w-full min-w-0 rounded-xl border border-zinc-700 bg-[#0f172a] max-xl:bg-zinc-900/80 px-2 text-center text-base text-white focus:border-cyan-500 focus:outline-none xl:rounded-lg xl:text-sm";
 
   return (
     <div
       id="mobile-order-entry"
-      className="min-h-0 rounded-2xl border border-zinc-700 bg-[#111827] p-4 xl:flex-1 xl:overflow-y-auto education-scrollbar"
+      className="min-h-0 rounded-none border-0 bg-[#111827] p-4 max-xl:bg-black max-xl:border-0 max-xl:rounded-none max-xl:px-1 max-xl:py-2 xl:rounded-2xl xl:border xl:border-zinc-700 xl:h-fit xl:flex-initial xl:overflow-y-auto education-scrollbar xl:py-3"
     >
-      <div className="mb-3 flex items-center gap-2">
+      <div className="mb-3 flex items-center gap-2 xl:mb-2.5">
         <button
           onClick={() => setMobileView("TRADE")}
-          className="shrink-0 rounded-lg border border-cyan-500 px-2 py-1 text-xs text-cyan-400 xl:hidden"
+          className="max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] flex h-10 shrink-0 items-center whitespace-nowrap text-xs font-bold text-cyan-400 transition-all duration-200 hover:text-cyan-300 active:opacity-70 xl:hidden"
         >
-          Back
+          ← Back
         </button>
 
         <div className="min-w-0 flex-1 text-xs font-black text-white">
@@ -352,9 +352,9 @@ export default function GlobalFuturesTradingPanel({
               setSide(value);
               setMessage("");
             }}
-            className={`rounded-lg border px-3 py-1.5 text-xs font-black ${
+            className={`max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] rounded-lg border px-3 py-1.5 text-xs font-black xl:h-9 xl:py-0 xl:transition-none ${
               side !== value
-                ? "border-zinc-700 text-zinc-400"
+                ? "border-zinc-700 text-zinc-400 xl:hover:border-cyan-400 xl:hover:text-cyan-400"
                 : value === "LONG"
                 ? "border-green-500 bg-green-500/10 text-green-400"
                 : "border-red-500 bg-red-500/10 text-red-400"
@@ -395,7 +395,7 @@ export default function GlobalFuturesTradingPanel({
             disabled={!market?.maxLeverage}
             aria-expanded={showLeverageMenu}
             onClick={() => setShowLeverageMenu(value => !value)}
-            className="flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-[#0f172a] px-2 font-bold text-cyan-400 hover:border-cyan-500 disabled:opacity-50"
+            className="max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-[#0f172a] max-xl:bg-zinc-900/80 px-2 font-bold text-cyan-400 hover:border-cyan-500 disabled:opacity-50 xl:rounded-lg xl:text-sm xl:enabled:hover:border-cyan-400 xl:enabled:cursor-pointer"
           >
             <span>{selectedLeverage}x</span>
             <span className="text-[10px]">
@@ -404,7 +404,7 @@ export default function GlobalFuturesTradingPanel({
           </button>
 
           {showLeverageMenu && (
-            <div className="absolute inset-x-0 top-full z-50 mt-2 max-h-48 overflow-y-auto overscroll-contain rounded-xl border border-zinc-700 bg-[#0f172a] p-1 shadow-xl education-scrollbar">
+            <div className="absolute inset-x-0 top-full z-50 mt-2 max-h-48 overflow-y-auto overscroll-contain rounded-xl border border-zinc-700 bg-[#0f172a] max-xl:bg-zinc-900/80 p-1 shadow-xl education-scrollbar">
               {Array.from(
                 { length: maxLeverage },
                 (_, index) => index + 1
@@ -418,7 +418,7 @@ export default function GlobalFuturesTradingPanel({
                     setShowLeverageMenu(false);
                     setMessage("");
                   }}
-                  className={`block w-full rounded-lg py-2 text-center text-sm font-bold ${
+                  className={`max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] block w-full rounded-lg py-2 text-center text-sm font-bold ${
                     selectedLeverage === value
                       ? "bg-cyan-500/10 text-cyan-400"
                       : "text-zinc-300 hover:bg-zinc-800"
@@ -438,7 +438,7 @@ export default function GlobalFuturesTradingPanel({
         </p>
 
         <div className="flex items-center gap-2">
-          <div className="inline-flex shrink-0 overflow-hidden rounded-xl border border-zinc-700">
+          <div className="inline-flex shrink-0 overflow-hidden rounded-xl border border-zinc-700 xl:h-9 xl:rounded-lg">
             {(["MARKET", "LIMIT"] as const).map(value => (
               <button
                 key={value}
@@ -446,12 +446,12 @@ export default function GlobalFuturesTradingPanel({
                   setOrderType(value);
                   setMessage("");
                 }}
-                className={`px-2.5 py-2 text-xs font-bold ${
+                className={`max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] px-2.5 py-2 text-xs font-bold xl:py-0 xl:hover:text-cyan-400 xl:transition-none ${
                   orderType === value
                     ? value === "LIMIT"
                       ? "bg-orange-500/10 text-orange-400"
                       : "bg-cyan-500/10 text-cyan-400"
-                    : "bg-[#0f172a] text-zinc-400"
+                    : "bg-[#0f172a] max-xl:bg-zinc-900/80 text-zinc-400"
                 }`}
               >
                 {value}
@@ -468,18 +468,18 @@ export default function GlobalFuturesTradingPanel({
                 setLimitPrice(event.target.value);
                 setMessage("");
               }}
-              className={`${field} flex-1 text-xs`}
+              className={`${field} flex-1 text-xs xl:text-xs`}
             />
           )}
         </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-4 gap-1.5">
+      <div className="mt-3 grid grid-cols-4 gap-1.5 xl:mt-2.5">
         {[100, 500, 1000].map(value => (
           <button
             key={value}
             onClick={() => changeAmount(String(value))}
-            className="rounded-lg border border-zinc-700 bg-[#0f172a] py-2 text-xs font-bold text-white hover:border-cyan-500"
+            className="max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] rounded-lg border border-zinc-700 bg-[#0f172a] max-xl:bg-zinc-900/80 py-2 text-xs font-bold text-white hover:border-cyan-500 xl:h-8 xl:py-0 xl:hover:border-cyan-400 xl:hover:text-cyan-400 xl:transition-none"
           >
             ${value}
           </button>
@@ -488,14 +488,14 @@ export default function GlobalFuturesTradingPanel({
         <button
           disabled={!draft}
           onClick={selectMax}
-          className="rounded-lg bg-orange-500 py-2 text-xs font-black text-white disabled:opacity-40"
+          className={`max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] rounded-lg bg-orange-500 max-xl:bg-zinc-900/80 max-xl:border max-xl:border-zinc-700 max-xl:text-cyan-300 max-xl:enabled:hover:border-cyan-400 max-xl:enabled:hover:bg-zinc-900 py-2 text-xs font-black text-white disabled:opacity-40 xl:h-8 xl:border xl:py-0 xl:transition-none ${maxSelected ? "xl:border-cyan-400/40 xl:bg-cyan-500/10 xl:text-cyan-400" : "xl:border-zinc-700 xl:bg-[#111827] xl:text-cyan-300 xl:enabled:hover:border-cyan-400 xl:enabled:hover:text-cyan-400"}`}
         >
           MAX
         </button>
       </div>
 
       {orderType === "LIMIT" && (
-        <div className="mt-3 grid grid-cols-3 gap-2">
+        <div className="mt-3 grid grid-cols-3 gap-2 xl:mt-2">
           {[
             { label: "BID", value: market?.bid },
             { label: "MID", value: midLimitPrice },
@@ -506,7 +506,7 @@ export default function GlobalFuturesTradingPanel({
               type="button"
               disabled={!quoteCheck?.ok || shortcut.value == null}
               onClick={() => selectLimitShortcut(shortcut.value)}
-              className="rounded-lg border border-zinc-700 bg-[#0f172a] py-2 text-xs font-black text-cyan-400 transition-all hover:border-cyan-500 disabled:opacity-40"
+              className="max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] rounded-lg border border-zinc-700 bg-[#0f172a] max-xl:bg-zinc-900/80 py-2 text-xs font-black text-cyan-400 transition-all hover:border-cyan-500 disabled:opacity-40 xl:h-8 xl:py-0 xl:rounded-md xl:transition-none xl:enabled:cursor-pointer xl:enabled:border-cyan-400/50 xl:enabled:text-cyan-300 xl:enabled:hover:border-cyan-400 xl:enabled:hover:text-cyan-400 xl:disabled:cursor-not-allowed xl:disabled:opacity-100 xl:disabled:text-zinc-500"
             >
               {shortcut.label}
             </button>
@@ -536,7 +536,7 @@ export default function GlobalFuturesTradingPanel({
               quote.value == null
             }
             onClick={() => selectLimitShortcut(quote.value)}
-            className="min-w-0 rounded-lg border border-zinc-700 bg-[#0f172a] px-1 py-2 text-center"
+            className="max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] min-w-0 rounded-lg border border-zinc-700 bg-[#0f172a] max-xl:bg-zinc-900/80 px-1 py-2 text-center xl:enabled:cursor-pointer xl:enabled:hover:border-cyan-400 xl:transition-none"
           >
             <p className="text-[10px] text-zinc-400">
               {quote.label}
@@ -588,7 +588,7 @@ export default function GlobalFuturesTradingPanel({
               : `${symbol} ${side} position opened.`
           );
         }}
-        className={`mt-3 w-full rounded-xl py-3 text-sm font-black disabled:cursor-not-allowed disabled:opacity-50 ${
+        className={`max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] mt-3 w-full rounded-xl py-3 text-sm font-black disabled:cursor-not-allowed disabled:opacity-50 xl:mt-2.5 xl:h-9 xl:rounded-lg xl:py-0 xl:transition-none ${
           side === "LONG"
             ? "bg-green-600 text-black"
             : "bg-red-600 text-white"
@@ -599,7 +599,7 @@ export default function GlobalFuturesTradingPanel({
         {orderType === "LIMIT" ? " Limit" : ""}
       </button>
 
-      <div className="mt-3 grid grid-cols-2 gap-2">
+      <div className="mt-3 grid grid-cols-2 gap-2 xl:mt-2.5">
         {[
           { label: "Take Profit", value: takeProfit, change: setTakeProfit, pnl: tpPnl },
           { label: "Stop Loss", value: stopLoss, change: setStopLoss, pnl: slPnl },
@@ -628,10 +628,10 @@ export default function GlobalFuturesTradingPanel({
         ))}
       </div>
 
-      <div className="mt-3 divide-y divide-zinc-700 rounded-xl border border-zinc-700 bg-[#0f172a] px-3">
+      <div className="mt-3 divide-y divide-zinc-700 rounded-xl border border-zinc-700 bg-[#0f172a] max-xl:bg-zinc-900/80 px-3 max-xl:rounded-xl max-xl:border max-xl:border-zinc-700 max-xl:divide-white/10 max-xl:px-3 xl:mt-2.5 xl:divide-white/10 xl:rounded-none xl:border-x-0 xl:border-b-0 xl:border-t xl:border-white/10 xl:bg-transparent xl:px-0">
 
-        <details className="py-3">
-          <summary className="cursor-pointer text-xs text-zinc-400">
+        <details className="py-3 xl:py-2">
+          <summary className="cursor-pointer text-xs text-zinc-400 xl:hover:text-cyan-400">
             Order details
           </summary>
 
@@ -661,11 +661,16 @@ export default function GlobalFuturesTradingPanel({
               label="Estimated fee"
               value={format(facts?.entryFee, 6, 2)}
             />
+
+            <p className="text-[10px] leading-4 text-zinc-500">
+              Local practice execution. Pending orders recheck available cash at fill.
+              Funding and liquidation commissions are excluded.
+            </p>
           </div>
         </details>
 
-        <details className="py-3">
-          <summary className="cursor-pointer text-xs text-zinc-400">
+        <details className="py-3 xl:py-2">
+          <summary className="cursor-pointer text-xs text-zinc-400 xl:hover:text-cyan-400">
             Total required
             <span className="float-right font-bold text-cyan-400">
               {money(facts?.totalRequired)}
@@ -683,8 +688,8 @@ export default function GlobalFuturesTradingPanel({
           </div>
         </details>
 
-        <details className="py-3">
-          <summary className="cursor-pointer text-xs text-zinc-400">
+        <details className="py-3 xl:py-2">
+          <summary className="cursor-pointer text-xs text-zinc-400 xl:hover:text-cyan-400">
             Position details
           </summary>
 
@@ -726,11 +731,11 @@ export default function GlobalFuturesTradingPanel({
 
       </div>
 
-      <div className="mt-3 flex justify-center">
+      <div className="mt-3 flex justify-center xl:mt-2.5">
         <button
           type="button"
           onClick={onResetAccount}
-          className="rounded-xl border border-zinc-700 bg-zinc-800 px-5 py-2 text-sm font-bold text-zinc-300 transition-all hover:border-red-500 hover:text-red-400"
+          className="max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] rounded-xl border border-zinc-700 bg-zinc-800 px-5 py-2 text-sm font-bold text-zinc-300 transition-all hover:border-red-500 hover:text-red-400 xl:h-8 xl:w-full xl:rounded-lg xl:bg-[#111827] xl:px-2 xl:py-0 xl:text-xs xl:text-zinc-400 xl:transition-none max-xl:w-full max-xl:h-9 max-xl:rounded-lg max-xl:py-0 max-xl:text-xs max-xl:bg-zinc-900/80"
         >
           Reset Practice Account
         </button>
@@ -742,9 +747,7 @@ export default function GlobalFuturesTradingPanel({
         </p>
       )}
 
-      <p className="mt-2 text-center text-[10px] text-zinc-500">
-        Local practice execution. Pending orders recheck available cash at fill. Funding and liquidation commissions are excluded.
-      </p>
+
     </div>
   );
 }

@@ -256,6 +256,11 @@ useEffect(() => {
     setShowSimulatorGaby
   );
 
+  const [closedInfoPanelNotice, setClosedInfoPanelNotice] = useState<{
+    content: NonNullable<typeof infoPanelContent>;
+    messages: typeof experimentMessages;
+  } | null>(null);
+
   const [showGabyHint, setShowGabyHint] = useState(true);
   const gabyHighlightState = useGabyHighlightState();
 
@@ -2143,6 +2148,24 @@ setTrades={setTrades}
   activeEngines={activeEngines}
   chartHighlightState={chartHighlightState}
   infoPanelContent={infoPanelContent}
+  closedInfoPanelTitle={
+    !infoPanelContent &&
+    closedInfoPanelNotice?.messages === experimentMessages
+      ? closedInfoPanelNotice.content.title
+      : null
+  }
+  onReopenInfoPanel={() => {
+    if (
+      !closedInfoPanelNotice ||
+      closedInfoPanelNotice.messages !== experimentMessages ||
+      infoPanelContent
+    ) {
+      return;
+    }
+
+    setInfoPanelContent(closedInfoPanelNotice.content);
+    setClosedInfoPanelNotice(null);
+  }}
   getPanelRenderState={() => {
     const container = infoPanelRef.current;
     const panel = container?.firstElementChild;
@@ -2186,6 +2209,8 @@ onInfoPanelCommand={(command) => {
   }
 
   if (command.action === "SHOW") {
+    setClosedInfoPanelNotice(null);
+
     const content = command.content ?? command;
 
     setInfoPanelContent({
@@ -2256,7 +2281,7 @@ onChartCommand={createGabyChartCommandHandler({
 )}
 
 <div
-  className={`flex-col gap-2 xl:col-span-1 xl:flex xl:h-[690px] ${
+  className={`flex-col gap-2 xl:col-span-1 xl:flex xl:h-[clamp(460px,calc(100dvh_-_132px),690px)] ${
     mobileView === "ORDER" ? "flex" : "hidden xl:flex"
   }`}
 >
@@ -2533,30 +2558,43 @@ closeStockPosition={closeStockPosition}
 >
   <InfoPanel
     content={infoPanelContent}
-    onClose={closeInfoPanel}
+    onClose={() => {
+      if (
+        showSimulatorGaby &&
+        infoPanelContent &&
+        experimentMessages.length > 0
+      ) {
+        setClosedInfoPanelNotice({
+          content: infoPanelContent,
+          messages: experimentMessages,
+        });
+      }
+
+      closeInfoPanel();
+    }}
   />
 </div>
 
 {showResetModal && (
   <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
-    <div className="w-full max-w-md rounded-3xl border border-red-500/30 bg-[#0f172a] p-8 shadow-[0_20px_80px_rgba(0,0,0,0.6)]">
-      <h3 className="text-2xl font-black text-red-400">
+    <div className="w-full max-w-[380px] rounded-2xl border border-zinc-700 bg-[#111827] p-5 shadow-2xl">
+      <h3 className="text-lg font-black text-white">
         Reset Practice Account
       </h3>
 
-      <p className="mt-4 text-zinc-300 leading-7">
+      <p className="mt-3 text-sm leading-6 text-zinc-400">
         This will permanently delete your balance, open positions,
         trade history, futures history, and trading statistics.
       </p>
 
-      <p className="mt-3 font-bold text-red-400">
+      <p className="mt-3 text-xs font-bold text-red-400">
         This action cannot be undone.
       </p>
 
-      <div className="mt-8 grid grid-cols-2 gap-3">
+      <div className="mt-5 grid grid-cols-2 gap-2">
         <button
           onClick={() => setShowResetModal(false)}
-          className="rounded-xl border border-zinc-700 py-3 font-bold text-zinc-300 transition-all hover:border-cyan-500 hover:text-cyan-400"
+          className="h-9 rounded-lg border border-zinc-700 bg-[#111827] text-sm font-bold text-zinc-400 hover:border-cyan-400 hover:text-cyan-400"
         >
           Cancel
         </button>
@@ -2566,7 +2604,7 @@ closeStockPosition={closeStockPosition}
             resetAccount();
             setShowResetModal(false);
           }}
-          className="rounded-xl bg-red-500 py-3 font-black text-white transition-all hover:bg-red-400"
+          className="h-9 rounded-lg border border-red-500/40 bg-red-500/10 text-sm font-bold text-red-400 hover:border-red-400 hover:text-red-300"
         >
           Yes, Reset
         </button>

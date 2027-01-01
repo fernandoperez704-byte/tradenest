@@ -148,21 +148,21 @@ export default function SpotTradingPanel({
   return (
     <div
       id="mobile-order-entry"
-      className={`bg-[#111827] border border-zinc-700 rounded-2xl p-4 h-fit xl:max-h-[calc(100dvh-240px)] xl:overflow-y-auto education-scrollbar ${
+      className={`bg-[#111827] border-0 rounded-none p-4 max-xl:bg-black max-xl:border-0 max-xl:rounded-none max-xl:px-1 max-xl:py-2 h-fit xl:border xl:border-zinc-700 xl:rounded-2xl xl:py-3 xl:max-h-[calc(100dvh-240px)] xl:overflow-y-auto education-scrollbar ${
         tourStep === 3
           ? "relative z-50 ring-4 ring-cyan-400 shadow-[0_0_45px_rgba(34,211,238,0.45)]"
           : ""
       }`}
     >
-      <div className="mb-4 grid grid-cols-[0.9fr_1.1fr] gap-2 xl:hidden">
+      <div className="mb-2 flex items-center justify-between gap-2 xl:hidden">
         <button
           onClick={() => setMobileView("TRADE")}
-          className="flex h-[52px] items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-3 text-sm font-black text-cyan-300 transition-all duration-200 active:scale-[0.97]"
+          className="max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] flex h-10 shrink-0 items-center whitespace-nowrap text-xs font-bold text-cyan-400 transition-all duration-200 hover:text-cyan-300 active:opacity-70 xl:hidden"
         >
-          ← Back To Chart
+          ← Back
         </button>
 
-        <div className="flex h-[52px] flex-col items-center justify-center rounded-xl border border-cyan-500/30 bg-[#0f172a] px-2">
+        <div className="flex min-h-10 flex-col items-end justify-center">
           <span className="text-sm font-black text-white">
             {selectedCoin}/USD
           </span>
@@ -196,10 +196,10 @@ export default function SpotTradingPanel({
         <button
           type="button"
           onClick={() => changeSide("BUY")}
-          className={`rounded-xl border px-4 py-2 text-sm font-black transition-all ${
+          className={`max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] rounded-xl border px-4 py-2 text-sm font-black transition-all xl:h-9 xl:rounded-lg xl:py-0 xl:transition-none ${
             isBuy
               ? "border-green-500 bg-green-500/15 text-green-400"
-              : "border-zinc-700 bg-[#0f172a] text-zinc-400"
+              : "border-zinc-700 bg-[#0f172a] max-xl:bg-zinc-900/80 text-zinc-400"
           }`}
         >
           BUY
@@ -208,10 +208,10 @@ export default function SpotTradingPanel({
         <button
           type="button"
           onClick={() => changeSide("SELL")}
-          className={`rounded-xl border px-4 py-2 text-sm font-black transition-all ${
+          className={`max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] rounded-xl border px-4 py-2 text-sm font-black transition-all xl:h-9 xl:rounded-lg xl:py-0 xl:transition-none ${
             !isBuy
               ? "border-red-500 bg-red-500/15 text-red-400"
-              : "border-zinc-700 bg-[#0f172a] text-zinc-400"
+              : "border-zinc-700 bg-[#0f172a] max-xl:bg-zinc-900/80 text-zinc-400"
           }`}
         >
           SELL
@@ -252,7 +252,7 @@ export default function SpotTradingPanel({
                     : number
                 );
               }}
-              className="h-10 w-full min-w-0 rounded-xl border border-zinc-700 bg-[#0f172a] px-2 text-center text-base text-white focus:border-cyan-500 focus:outline-none"
+              className="h-10 w-full min-w-0 rounded-xl border border-zinc-700 bg-[#0f172a] max-xl:bg-zinc-900/80 px-2 text-center text-base text-white focus:border-cyan-500 focus:outline-none xl:h-9 xl:rounded-lg xl:text-sm"
             />
           </div>
 
@@ -261,14 +261,14 @@ export default function SpotTradingPanel({
               ORDER TYPE
             </p>
 
-            <div className="flex h-10 overflow-hidden rounded-xl border border-zinc-700">
+            <div className="flex h-10 overflow-hidden rounded-xl border border-zinc-700 xl:h-9 xl:rounded-lg">
               <button
                 type="button"
                 onClick={() => { clearMessage(); setOrderType("MARKET"); }}
-                className={`border-r border-zinc-700 px-2.5 text-xs font-bold ${
+                className={`max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] border-r border-zinc-700 px-2.5 text-xs font-bold ${
                   orderType === "MARKET"
                     ? "bg-cyan-500/10 text-cyan-400"
-                    : "bg-[#0f172a] text-zinc-400"
+                    : "bg-[#0f172a] max-xl:bg-zinc-900/80 text-zinc-400"
                 }`}
               >
                 MARKET
@@ -277,10 +277,10 @@ export default function SpotTradingPanel({
               <button
                 type="button"
                 onClick={() => { clearMessage(); setOrderType("LIMIT"); }}
-                className={`px-2.5 text-xs font-bold ${
+                className={`max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] px-2.5 text-xs font-bold ${
                   orderType === "LIMIT"
                     ? "bg-orange-500/10 text-orange-400"
-                    : "bg-[#0f172a] text-zinc-400"
+                    : "bg-[#0f172a] max-xl:bg-zinc-900/80 text-zinc-400"
                 }`}
               >
                 LIMIT
@@ -300,7 +300,7 @@ export default function SpotTradingPanel({
                   e.target.value === "" ? "" : Number(e.target.value)
                 )
               }
-              className="col-span-2 h-10 w-full rounded-xl border border-zinc-700 bg-[#0f172a] px-3 text-center text-sm text-white focus:border-orange-500 focus:outline-none"
+              className="col-span-2 h-10 w-full rounded-xl border border-zinc-700 bg-[#0f172a] max-xl:bg-zinc-900/80 px-3 text-center text-sm text-white focus:border-orange-500 focus:outline-none xl:h-9 xl:rounded-lg"
             />
           )}
         </div>
@@ -312,7 +312,7 @@ export default function SpotTradingPanel({
             key={amount}
             type="button"
             onClick={() => changeAmount(amount)}
-            className="h-10 rounded-lg border border-zinc-700 bg-[#0f172a] text-sm font-bold text-white transition-all hover:border-cyan-500 hover:text-cyan-400"
+            className="max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] h-10 rounded-lg border border-zinc-700 bg-[#0f172a] max-xl:bg-zinc-900/80 text-sm font-bold text-white transition-all hover:border-cyan-500 hover:text-cyan-400 xl:h-8 xl:text-xs xl:transition-none"
           >
             ${amount}
           </button>
@@ -322,10 +322,10 @@ export default function SpotTradingPanel({
           type="button"
           onClick={handleMax}
           disabled={isBuy ? maxBuy <= 0 : maxSell <= 0}
-          className={`h-10 rounded-lg text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40 ${
+          className={`max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] h-10 rounded-lg text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40 xl:h-8 xl:border xl:text-xs xl:transition-none ${
             !isBuy && sellAll
-              ? "bg-cyan-600"
-              : "bg-orange-500 hover:bg-orange-600"
+              ? "bg-cyan-600 xl:border-cyan-400/40 xl:bg-cyan-500/10 xl:text-cyan-400"
+              : "bg-orange-500 max-xl:bg-zinc-900/80 max-xl:border max-xl:border-zinc-700 max-xl:text-cyan-300 max-xl:enabled:hover:border-cyan-400 max-xl:enabled:hover:bg-zinc-900 hover:bg-orange-600 xl:border-zinc-700 xl:bg-[#111827] xl:text-cyan-300 xl:hover:border-cyan-400 xl:hover:bg-[#111827] xl:hover:text-cyan-400"
           }`}
         >
           MAX
@@ -343,7 +343,7 @@ export default function SpotTradingPanel({
             setSellAll(false);
           }
         }}
-        className={`mt-3 w-full rounded-xl px-5 py-3 text-sm font-black transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 ${
+        className={`max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] mt-3 w-full rounded-xl px-5 py-3 text-sm font-black transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 xl:mt-2.5 xl:h-9 xl:rounded-lg xl:py-0 xl:transition-none ${
           isBuy
             ? "bg-green-500 text-black hover:bg-green-400"
             : "bg-red-500 text-white hover:bg-red-400"
@@ -365,7 +365,7 @@ export default function SpotTradingPanel({
                 e.target.value === "" ? "" : Number(e.target.value)
               )
             }
-            className="w-full rounded-xl border border-zinc-700 bg-[#0f172a] px-3 py-2.5 text-center text-sm text-white focus:border-green-500 focus:outline-none"
+            className="w-full rounded-xl border border-zinc-700 bg-[#0f172a] max-xl:bg-zinc-900/80 px-3 py-2.5 text-center text-sm text-white focus:border-green-500 focus:outline-none xl:h-9 xl:rounded-lg xl:px-2 xl:py-0 xl:text-xs"
           />
 
           <input
@@ -379,15 +379,15 @@ export default function SpotTradingPanel({
                 e.target.value === "" ? "" : Number(e.target.value)
               )
             }
-            className="w-full rounded-xl border border-zinc-700 bg-[#0f172a] px-3 py-2.5 text-center text-sm text-white focus:border-red-500 focus:outline-none"
+            className="w-full rounded-xl border border-zinc-700 bg-[#0f172a] max-xl:bg-zinc-900/80 px-3 py-2.5 text-center text-sm text-white focus:border-red-500 focus:outline-none xl:h-9 xl:rounded-lg xl:px-2 xl:py-0 xl:text-xs"
           />
         </div>
       )}
 
-      <div className="mt-3 divide-y divide-zinc-700 rounded-xl border border-zinc-700 bg-[#0f172a] px-3">
+      <div className="mt-3 divide-y divide-zinc-700 rounded-xl border border-zinc-700 bg-[#0f172a] max-xl:bg-zinc-900/80 px-3 max-xl:rounded-xl max-xl:border max-xl:border-zinc-700 max-xl:divide-white/10 max-xl:px-3 xl:mt-2.5 xl:divide-white/10 xl:rounded-none xl:border-x-0 xl:border-b-0 xl:border-t xl:border-white/10 xl:bg-transparent xl:px-0">
 
-        <details className="py-3">
-          <summary className="cursor-pointer text-xs text-zinc-400">
+        <details className="py-3 xl:py-2">
+          <summary className="cursor-pointer text-xs text-zinc-400 xl:hover:text-cyan-400">
             Order details
           </summary>
 
@@ -425,7 +425,7 @@ export default function SpotTradingPanel({
           </div>
         </details>
 
-        <div className="flex items-center justify-between gap-2 py-3 text-xs">
+        <div className="flex items-center justify-between gap-2 py-3 text-xs xl:py-2">
           <span className="font-bold text-zinc-300">
             {isBuy ? "Total required" : "Net proceeds"}
           </span>
@@ -436,8 +436,8 @@ export default function SpotTradingPanel({
         </div>
 
         {isBuy && (
-          <details className="py-3">
-            <summary className="cursor-pointer text-xs text-zinc-400">
+          <details className="py-3 xl:py-2">
+            <summary className="cursor-pointer text-xs text-zinc-400 xl:hover:text-cyan-400">
               Position details
             </summary>
 
@@ -458,7 +458,7 @@ export default function SpotTradingPanel({
       <div className="mt-3 flex justify-center">
         <button
           onClick={() => setShowResetModal(true)}
-          className="bg-zinc-800 text-zinc-300 px-5 py-2 rounded-xl text-sm font-bold border border-zinc-700 transition-all hover:border-red-500 hover:text-red-400"
+          className="max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] bg-zinc-800 text-zinc-300 px-5 py-2 rounded-xl text-sm font-bold border border-zinc-700 transition-all hover:border-red-500 hover:text-red-400 xl:h-8 xl:w-full xl:rounded-lg xl:bg-[#111827] xl:px-2 xl:py-0 xl:text-xs xl:transition-none max-xl:w-full max-xl:h-9 max-xl:rounded-lg max-xl:py-0 max-xl:text-xs max-xl:bg-zinc-900/80"
         >
           Reset Practice Account
         </button>

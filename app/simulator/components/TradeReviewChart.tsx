@@ -70,6 +70,8 @@ const zoneRef = useRef<HTMLDivElement | null>(null);
       Math.floor(Date.now() / 1000)
     );
 
+    const desktopTheme = window.matchMedia("(min-width: 1280px)");
+
     const chart = createChart(ref.current, {
       autoSize: true,
       handleScroll: {
@@ -78,12 +80,12 @@ const zoneRef = useRef<HTMLDivElement | null>(null);
       },
       layout: {
         attributionLogo: false,
-        background: { type: ColorType.Solid, color: "#0f172a" },
+        background: { type: ColorType.Solid, color: desktopTheme.matches ? "#0f172a" : "#000000" },
         textColor: "#d4d4d8",
       },
       grid: {
-        vertLines: { color: "#1f2937" },
-        horzLines: { color: "#1f2937" },
+        vertLines: { color: desktopTheme.matches ? "#1f2937" : "#18181b" },
+        horzLines: { color: desktopTheme.matches ? "#1f2937" : "#18181b" },
       },
       rightPriceScale: { borderColor: "#27272a" },
 timeScale: {
@@ -122,6 +124,29 @@ timeScale: {
   },
 },
     });
+
+    const updateChartTheme = () => {
+      const isDesktop = desktopTheme.matches;
+
+      chart.applyOptions({
+        layout: {
+          background: {
+            type: ColorType.Solid,
+            color: isDesktop ? "#0f172a" : "#000000",
+          },
+        },
+        grid: {
+          vertLines: {
+            color: isDesktop ? "#1f2937" : "#18181b",
+          },
+          horzLines: {
+            color: isDesktop ? "#1f2937" : "#18181b",
+          },
+        },
+      });
+    };
+
+    desktopTheme.addEventListener("change", updateChartTheme);
 
     const candles = chart.addSeries(CandlestickSeries, {
       upColor: "#16a34a",
@@ -254,6 +279,7 @@ chart
     return () => {
       candles.removePriceLine(entryLine);
       candles.removePriceLine(exitLine);
+      desktopTheme.removeEventListener("change", updateChartTheme);
       chart.remove();
     };
 }, [
@@ -271,7 +297,7 @@ resistance,
   ]);
 
 return (
-  <div className="relative mt-4 overflow-hidden rounded-xl border border-white/10">
+  <div className="relative mt-3 overflow-hidden rounded-none border-0 xl:mt-4 xl:rounded-xl xl:border xl:border-white/10">
     {trend && (
       <div className="absolute left-3 top-3 z-20 rounded-lg border border-white/10 bg-black/70 px-3 py-2 text-xs font-bold text-white">
         TREND AT ENTRY: {trend}

@@ -179,16 +179,16 @@ const xTicks = total
 
   return (
 
-    <div className="mt-4 space-y-4">
-      <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+    <div className="mt-2 space-y-2">
+      <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4 xl:gap-0 xl:divide-x xl:divide-zinc-800">
         {[
           ["Total Trades", total],
           ["Wins", wins],
           ["Losses", losses],
           ["Win Rate", total ? `${winRate.toFixed(1)}%` : "—"],
         ].map(([label, value]) => (
-          <div key={label} className="rounded-lg border border-white/10 bg-black/20 p-3">
-            <p className="text-xs uppercase text-zinc-500">{label}</p>
+          <div key={label} className="rounded-lg border border-zinc-800 bg-zinc-900/80 px-3 py-2 xl:rounded-none xl:border-0 xl:bg-transparent xl:px-3 xl:py-1 xl:first:pl-0">
+            <p className="text-xs uppercase text-zinc-500 xl:normal-case xl:text-zinc-400">{label}</p>
             <p
   className={`mt-1 font-bold ${
     label === "Wins"
@@ -205,12 +205,12 @@ const xTicks = total
           </div>
         ))}
       </div>
-<div className="grid gap-3 lg:grid-cols-[1.7fr_1fr]">
-<div className="rounded-lg border border-white/10 bg-black/20 p-4">
+<div className="grid gap-3 lg:grid-cols-[1.7fr_1fr] xl:grid-cols-1 2xl:grid-cols-[1.7fr_1fr]">
+<div className="border-t border-white/10 bg-transparent px-0 pb-0 pt-2">
   <h3 className="text-sm font-bold text-white">Monthly Performance</h3>
 
-  <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
-    <div className="rounded-lg border border-white/10 bg-[#0b1120] p-3">
+  <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4 xl:mt-2">
+    <div className="rounded-lg border border-zinc-800 bg-zinc-900/80 px-2.5 py-2 xl:border-zinc-700 xl:bg-[#111827] xl:py-1.5">
       <p className="text-xs text-zinc-500">Best Month</p>
       <p className="mt-1 font-bold text-emerald-400">{bestMonth?.label ?? "—"}</p>
       <p className={`mt-1 text-sm font-bold ${pnlColor(bestMonth?.pnl ?? 0)}`}>
@@ -221,7 +221,7 @@ const xTicks = total
       </p>
     </div>
 
-    <div className="rounded-lg border border-white/10 bg-[#0b1120] p-3">
+    <div className="rounded-lg border border-zinc-800 bg-zinc-900/80 px-2.5 py-2 xl:border-zinc-700 xl:bg-[#111827] xl:py-1.5">
       <p className="text-xs text-zinc-500">Worst Month</p>
       <p className="mt-1 font-bold text-red-400">{worstMonth?.label ?? "—"}</p>
       <p className={`mt-1 text-sm font-bold ${pnlColor(worstMonth?.pnl ?? 0)}`}>
@@ -232,7 +232,7 @@ const xTicks = total
       </p>
     </div>
 
-<div className="rounded-lg border border-white/10 bg-[#0b1120] p-3">
+<div className="rounded-lg border border-zinc-800 bg-zinc-900/80 px-2.5 py-2 xl:border-zinc-700 xl:bg-[#111827] xl:py-1.5">
   <p className="text-xs text-zinc-500">Best Day</p>
   <p className="mt-1 font-bold text-emerald-400">{bestDay?.label ?? "—"}</p>
   <p className={`mt-1 text-sm font-bold ${pnlColor(bestDay?.pnl ?? 0)}`}>
@@ -241,7 +241,7 @@ const xTicks = total
   <p className="mt-1 text-xs text-zinc-500">{bestDay ? `${bestDay.trades} trades` : "No data"}</p>
 </div>
 
-<div className="rounded-lg border border-white/10 bg-[#0b1120] p-3">
+<div className="rounded-lg border border-zinc-800 bg-zinc-900/80 px-2.5 py-2 xl:border-zinc-700 xl:bg-[#111827] xl:py-1.5">
   <p className="text-xs text-zinc-500">Worst Day</p>
   <p className="mt-1 font-bold text-red-400">{worstDay?.label ?? "—"}</p>
   <p className={`mt-1 text-sm font-bold ${pnlColor(worstDay?.pnl ?? 0)}`}>
@@ -253,19 +253,19 @@ const xTicks = total
   </div>
 </div>
 
-<div className="rounded-lg border border-white/10 bg-black/20 p-4">
+<div className="border-t border-white/10 bg-transparent px-0 pb-0 pt-2">
   <h3 className="text-sm font-bold text-white">Market Mode Performance</h3>
 
-  <div className="mt-3 grid grid-cols-4 gap-2 px-3 text-xs text-zinc-500">
+  <div className="mt-3 grid grid-cols-4 gap-2 px-0 text-xs text-zinc-400">
     <p>Mode</p>
     <p>Trades</p>
     <p>Win Rate</p>
     <p>P&L</p>
   </div>
 
-  <div className="mt-1 divide-y divide-white/10 rounded-lg border border-white/10 bg-[#0b1120]">
+  <div className="mt-1 divide-y divide-white/10 rounded-none border-0 bg-transparent">
     {modeStats.map((item) => (
-      <div key={item.mode} className="grid grid-cols-4 items-center gap-2 px-3 py-2 text-sm">
+      <div key={item.mode} className="grid grid-cols-4 items-center gap-2 px-0 py-2 text-sm xl:py-1.5">
         <p className="font-bold text-cyan-400">{item.mode}</p>
         <p className="font-bold text-white">{item.trades}</p>
         <p className={`font-bold ${winRateColor(item.winRate, item.trades)}`}>
@@ -279,7 +279,7 @@ const xTicks = total
 
 </div>
 
-      <div className="rounded-lg border border-white/10 bg-black/20 p-4">
+      <div className="border-t border-white/10 bg-transparent px-0 pb-0 pt-2">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-white">Performance</h3>
           <div className="text-right">
@@ -338,19 +338,19 @@ const xTicks = total
 
       </div>
 
-      <div className="rounded-lg border border-white/10 bg-black/20 p-4">
+      <div className="border-t border-white/10 bg-transparent px-0 pb-0 pt-2">
         <h3 className="text-sm font-bold text-white">Timeframe Performance</h3>
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6 xl:mt-2 xl:grid-cols-3 xl:gap-2 2xl:grid-cols-6">
           {timeframeStats.map((item) => (
-            <div key={item.timeframe} className="rounded-lg border border-white/10 bg-[#0b1120] p-3">
+            <div key={item.timeframe} className="rounded-lg border border-zinc-800 bg-zinc-900/80 px-2.5 py-2 xl:border-zinc-700 xl:bg-[#111827] xl:py-1.5">
               <div className="flex items-center justify-between">
                 <p className="font-bold text-cyan-400">{item.timeframe}</p>
                 <p className="text-xs text-zinc-500">{item.trades} trades</p>
               </div>
-<div className="mt-2 grid grid-cols-3 gap-2 text-sm">
+<div className="mt-2 grid grid-cols-3 gap-2 text-sm xl:mt-1 xl:gap-1 xl:text-xs xl:grid-cols-[1fr_1fr_1.2fr]">
   <div><p className="text-zinc-500">Wins</p><p className="font-bold text-emerald-400">{item.wins}</p></div>
   <div><p className="text-zinc-500">Losses</p><p className="font-bold text-red-400">{item.losses}</p></div>
-  <div><p className="text-zinc-500">Win Rate</p><p className={`font-bold ${winRateColor(item.winRate, item.trades)}`}>{item.trades ? `${item.winRate.toFixed(1)}%` : "—"}</p></div>
+  <div><p className="text-zinc-500 xl:whitespace-nowrap">Win Rate</p><p className={`font-bold ${winRateColor(item.winRate, item.trades)}`}>{item.trades ? `${item.winRate.toFixed(1)}%` : "—"}</p></div>
 </div>
 
             </div>
@@ -358,13 +358,13 @@ const xTicks = total
         </div>
       </div>
 
-      <div className="rounded-lg border border-white/10 bg-black/20 p-4">
+      <div className="border-t border-white/10 bg-transparent px-0 pb-0 pt-2">
         <h3 className="text-sm font-bold text-white">Trader Development Engines</h3>
-        <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4 xl:mt-2">
           {engineStats.map(([label, value, status]) => (
-            <div key={label} className="rounded-lg border border-white/10 bg-[#0b1120] p-3">
+            <div key={label} className="rounded-lg border border-zinc-800 bg-zinc-900/80 px-2.5 py-2 xl:border-zinc-700 xl:bg-[#111827] xl:py-1.5">
               <p className="text-xs text-zinc-500">{label}</p>
-              <div className="mt-1 flex items-end justify-between gap-2">
+              <div className="mt-1 flex flex-col items-start gap-0.5">
                 <p className={`text-lg font-bold ${engineColor(String(status ?? ""))}`}>
                   {value != null ? `${Number(value).toFixed(1)}%` : "—"}
                 </p>

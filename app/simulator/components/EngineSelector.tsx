@@ -85,7 +85,7 @@ export const EngineSelector: React.FC<EngineSelectorProps> = ({
       <button
         type="button"
         onClick={() => { if (!isOpen) onOpen?.(); setIsOpen((prev) => !prev); }}
-        className="flex h-full items-center gap-2 rounded-md border border-slate-700 bg-[#111827] px-3 py-2 text-[11px] font-bold text-zinc-400 transition-all hover:border-cyan-500 hover:text-cyan-400"
+        className="group flex h-full items-center gap-2 rounded-md border border-slate-700 bg-zinc-900/80 xl:bg-[#111827] px-3 py-2 text-[11px] font-bold text-zinc-400 xl:inline-flex xl:h-7 xl:items-center xl:justify-center xl:rounded-md xl:py-0 transition-none hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400"
       >
 
 

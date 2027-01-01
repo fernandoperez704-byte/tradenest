@@ -41,7 +41,7 @@ export default function PortfolioOrders({
     return (
       <div className="space-y-2 md:space-y-3 max-h-[460px] xl:max-h-[520px] overflow-y-scroll scrollbar-hide pr-2">
         {stockPendingOrders.length === 0 ? (
-          <div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-3 text-center">
+          <div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-3 text-center max-xl:border-0 max-xl:rounded-none max-xl:bg-transparent max-xl:py-2.5">
             <p className="text-base font-bold text-zinc-300">
               No Open Orders
             </p>
@@ -52,7 +52,7 @@ export default function PortfolioOrders({
         ) : stockPendingOrders.map((order) => (
           <div
             key={order.id}
-            className="bg-[#0f172a] border border-cyan-500/30 rounded-xl p-2.5 md:p-3"
+            className="bg-[#0f172a] max-xl:bg-zinc-900/80 border border-cyan-500/30 rounded-xl p-2.5 md:p-3"
           >
             <div className="grid grid-cols-3 gap-x-3 gap-y-2 md:grid-cols-4 xl:grid-cols-6 xl:items-center">
 
@@ -164,11 +164,11 @@ export default function PortfolioOrders({
     return (
       <div className="space-y-2 max-h-[460px] xl:max-h-[520px] overflow-y-auto scrollbar-hide">
         {!order ? (
-          <div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-3 text-center">
+          <div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-3 text-center max-xl:border-0 max-xl:rounded-none max-xl:bg-transparent max-xl:py-2.5">
             <p className="font-bold text-zinc-300">No Open Orders</p>
           </div>
         ) : (
-          <div className="rounded-xl border border-cyan-500/30 bg-[#0f172a] p-3">
+          <div className="rounded-xl border border-cyan-500/30 bg-[#0f172a] max-xl:bg-zinc-900/80 p-3">
             <div className="grid grid-cols-3 items-center gap-x-2 gap-y-2 break-words [&>div]:min-w-0 xl:flex xl:justify-between xl:gap-x-3">
 
               <div>
@@ -242,13 +242,13 @@ export default function PortfolioOrders({
     return (
       <div className="space-y-2 max-h-[460px] xl:max-h-[520px] overflow-y-auto scrollbar-hide">
         {globalFuturesPendingOrders.length === 0 ? (
-          <div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-3 text-center">
+          <div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-3 text-center max-xl:border-0 max-xl:rounded-none max-xl:bg-transparent max-xl:py-2.5">
             <p className="font-bold text-zinc-300">No Open Orders</p>
           </div>
         ) : globalFuturesPendingOrders.map(order => (
           <div
             key={order.id}
-            className="rounded-xl border border-cyan-500/30 bg-[#0f172a] p-3"
+            className="rounded-xl border border-cyan-500/30 bg-[#0f172a] max-xl:bg-zinc-900/80 p-3"
           >
             <div className="grid grid-cols-3 items-center gap-x-2 gap-y-2 break-words [&>div]:min-w-0 xl:flex xl:justify-between xl:gap-x-3">
               <div>
@@ -364,7 +364,7 @@ export default function PortfolioOrders({
     return (
       <div className="space-y-2 md:space-y-3 max-h-[460px] xl:max-h-[520px] overflow-y-scroll scrollbar-hide pr-2">
         {!order ? (
-          <div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-3 text-center">
+          <div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-3 text-center max-xl:border-0 max-xl:rounded-none max-xl:bg-transparent max-xl:py-2.5">
             <p className="text-base font-bold text-zinc-300">
               No Open Orders
             </p>
@@ -373,7 +373,7 @@ export default function PortfolioOrders({
             </p>
           </div>
         ) : (
-          <div className="bg-[#0f172a] border border-cyan-500/30 rounded-xl p-2.5 md:p-3">
+          <div className="bg-[#0f172a] max-xl:bg-zinc-900/80 border border-cyan-500/30 rounded-xl p-2.5 md:p-3">
             <div className="grid grid-cols-3 gap-x-3 gap-y-2 md:grid-cols-4 xl:grid-cols-7 xl:items-center">
 
               <div className="col-span-2 md:col-span-1">
@@ -486,14 +486,14 @@ const activePendingOrder =
   return (
     <div className="space-y-4 max-h-[460px] xl:max-h-[520px] overflow-y-scroll scrollbar-hide pr-2">
       {!activePendingOrder ? (
-<div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-6 text-center">
+<div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-6 text-center max-xl:border-0 max-xl:rounded-none max-xl:bg-transparent max-xl:py-2.5">
   <p className="text-base font-bold text-zinc-300">No Open Orders</p>
   <p className="mt-1 text-sm text-zinc-500">
     Pending {marketMode === "FUTURES" || marketMode === "COINBASE_FUTURES" ? "futures" : "spot"} limit orders will appear here.
   </p>
 </div>
       ) : (
-        <div className="bg-[#0f172a] border border-cyan-500/30 rounded-xl p-3">
+        <div className="bg-[#0f172a] max-xl:bg-zinc-900/80 border border-cyan-500/30 rounded-xl p-3">
           <div className={
   marketMode === "COINBASE_FUTURES"
     ? "grid grid-cols-2 md:grid-cols-4 xl:flex xl:justify-between xl:gap-4 xl:items-start"

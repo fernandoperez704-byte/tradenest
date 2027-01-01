@@ -16,6 +16,7 @@ import {
   Newspaper,
   Users,
   LifeBuoy,
+  Menu,
 } from "lucide-react";
 import CommunityAvatarPicker from "@/app/community/components/CommunityAvatarPicker";
 
@@ -90,14 +91,16 @@ openSignIn({
 
   return (
   <>
-    <nav className="sticky top-0 z-50 w-full border-b border-cyan-500/10 bg-[#050816]/95 backdrop-blur-2xl shadow-[0_8px_40px_rgba(0,0,0,0.45)]">
+    <nav className="sticky top-0 z-50 w-full border-b border-zinc-700 bg-[#111827] backdrop-blur-2xl">
       <div className="page-container relative flex h-[56px] items-center justify-between">
 
 <button
+  type="button"
+  aria-label="Open navigation menu"
   onClick={() => setMobileMenuOpen(true)}
-  className="flex h-10 w-11 items-center justify-center rounded-xl border border-zinc-800 bg-[#18181b] text-3xl font-black text-white md:hidden"
+  className="flex h-10 w-11 items-center justify-center rounded-lg border border-zinc-700 bg-[#111827] text-zinc-300 hover:border-cyan-400 hover:text-cyan-400 active:text-cyan-400 xl:hidden"
 >
-  ☰
+  <Menu size={24} strokeWidth={2} aria-hidden="true" />
 </button>
 
         <div className="flex items-center gap-8 xl:gap-16">
@@ -113,13 +116,13 @@ openSignIn({
       });
     }
   }}
-  className={`group absolute transition-all duration-[400ms] ease-in-out motion-reduce:transition-none md:static md:translate-x-0 ${
+  className={`group absolute transition-all duration-[400ms] ease-in-out motion-reduce:transition-none xl:static xl:translate-x-0 ${
     pathname === "/" && showMobileStartNow
       ? "left-[60px] translate-x-0"
       : "left-1/2 -translate-x-1/2"
   }`}
 >
-            <div className={`relative flex items-center font-black tracking-tight transition-all duration-[400ms] ease-in-out motion-reduce:transition-none md:text-4xl ${
+            <div className={`relative flex items-center font-black tracking-tight transition-all duration-[400ms] ease-in-out motion-reduce:transition-none xl:text-4xl ${
               pathname === "/" && showMobileStartNow
                 ? "text-xl"
                 : "text-3xl"
@@ -134,14 +137,14 @@ openSignIn({
             </div>
           </Link>
 
-          <div className="hidden items-center gap-4 md:flex">
+          <div className="hidden items-center gap-2.5 xl:flex xl:gap-3">
 <Link
   href="/learn"
   
-  className={`flex h-10 items-center rounded-xl border px-4 text-[15px] font-bold transition-all duration-200 hover:-translate-y-[1px] xl:px-5 ${
+  className={`flex h-9 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-sm font-bold xl:px-4 ${
     pathname === "/learn"
-      ? "border-cyan-500/40 bg-cyan-500/10 text-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.12)]"
-      : "border-zinc-800 bg-[#18181b] text-zinc-200 hover:border-cyan-500/40 hover:text-cyan-400"
+      ? "border-cyan-500 bg-cyan-500/10 text-cyan-400"
+      : "border-zinc-700 bg-[#111827] text-zinc-300 hover:border-cyan-400 hover:text-cyan-400"
   }`}
 >
   Learn
@@ -150,10 +153,10 @@ openSignIn({
             <Link
               href="/simulator"
               
-              className={`flex h-10 items-center rounded-xl border px-4 text-[15px] font-bold transition-all duration-200 hover:-translate-y-[1px] xl:px-5 ${
+              className={`flex h-9 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-sm font-bold xl:px-4 ${
                 pathname === "/simulator"
-                  ? "border-cyan-500/40 bg-cyan-500/10 text-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.12)]"
-                  : "border-zinc-800 bg-[#18181b] text-zinc-200 hover:border-cyan-500/40 hover:text-cyan-400"
+                  ? "border-cyan-500 bg-cyan-500/10 text-cyan-400"
+                  : "border-zinc-700 bg-[#111827] text-zinc-300 hover:border-cyan-400 hover:text-cyan-400"
               }`}
             >
               Simulator
@@ -161,11 +164,11 @@ openSignIn({
 
 <Link
   href="/market-education"
-  className={`flex h-10 items-center rounded-xl border px-4 text-[15px] font-bold transition-all duration-200 hover:-translate-y-[1px] xl:px-5 ${
+  className={`flex h-9 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-sm font-bold xl:px-4 ${
     pathname === "/market-education" ||
     pathname.startsWith("/market-education/")
-      ? "border-cyan-500/40 bg-cyan-500/10 text-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.12)]"
-      : "border-zinc-800 bg-[#18181b] text-zinc-200 hover:border-cyan-500/40 hover:text-cyan-400"
+      ? "border-cyan-500 bg-cyan-500/10 text-cyan-400"
+      : "border-zinc-700 bg-[#111827] text-zinc-300 hover:border-cyan-400 hover:text-cyan-400"
   }`}
 >
   Market Education
@@ -174,10 +177,10 @@ openSignIn({
             <Link
               href="/news"
               
-              className={`flex h-10 items-center rounded-xl border px-4 text-[15px] font-bold transition-all duration-200 hover:-translate-y-[1px] xl:px-5 ${
+              className={`flex h-9 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-sm font-bold xl:px-4 ${
                 pathname === "/news"
-                  ? "border-cyan-500/40 bg-cyan-500/10 text-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.12)]"
-                  : "border-zinc-800 bg-[#18181b] text-zinc-200 hover:border-cyan-500/40 hover:text-cyan-400"
+                  ? "border-cyan-500 bg-cyan-500/10 text-cyan-400"
+                  : "border-zinc-700 bg-[#111827] text-zinc-300 hover:border-cyan-400 hover:text-cyan-400"
               }`}
             >
               News
@@ -186,10 +189,10 @@ openSignIn({
 <Link
   href="/community"
   onClick={(event) => handleProtectedLink(event, "/community")}
-  className={`flex h-10 items-center rounded-xl border px-4 text-[15px] font-bold transition-all duration-200 hover:-translate-y-[1px] xl:px-5 ${
+  className={`flex h-9 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-sm font-bold xl:px-4 ${
     pathname === "/community"
-      ? "border-cyan-500/40 bg-cyan-500/10 text-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.12)]"
-      : "border-zinc-800 bg-[#18181b] text-zinc-200 hover:border-cyan-500/40 hover:text-cyan-400"
+      ? "border-cyan-500 bg-cyan-500/10 text-cyan-400"
+      : "border-zinc-700 bg-[#111827] text-zinc-300 hover:border-cyan-400 hover:text-cyan-400"
   }`}
 >
   Community
@@ -197,10 +200,10 @@ openSignIn({
 <Link
   href="/support"
   
-  className={`flex h-10 items-center rounded-xl border px-4 text-[15px] font-bold transition-all duration-200 hover:-translate-y-[1px] xl:px-5 ${
+  className={`flex h-9 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-sm font-bold xl:px-4 ${
     pathname === "/support"
-      ? "border-cyan-500/40 bg-cyan-500/10 text-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.12)]"
-      : "border-zinc-800 bg-[#18181b] text-zinc-200 hover:border-cyan-500/40 hover:text-cyan-400"
+      ? "border-cyan-500 bg-cyan-500/10 text-cyan-400"
+      : "border-zinc-700 bg-[#111827] text-zinc-300 hover:border-cyan-400 hover:text-cyan-400"
   }`}
 >
   Support
@@ -213,7 +216,7 @@ openSignIn({
     href="/learn"
     tabIndex={showMobileStartNow ? 0 : -1}
     aria-hidden={!showMobileStartNow}
-    className={`absolute right-6 flex h-9 min-w-[135px] items-center justify-center whitespace-nowrap rounded-xl border border-cyan-400 bg-black/40 px-5 text-sm font-black text-cyan-300 backdrop-blur-md transition-all duration-[400ms] ease-in-out hover:bg-cyan-400 hover:text-black motion-reduce:transition-none md:hidden ${
+    className={`absolute right-6 flex h-9 min-w-[135px] items-center justify-center whitespace-nowrap rounded-xl border border-cyan-400 bg-black/40 px-5 text-sm font-black text-cyan-300 backdrop-blur-md transition-all duration-[400ms] ease-in-out hover:bg-cyan-400 hover:text-black motion-reduce:transition-none xl:hidden ${
       showMobileStartNow
         ? "translate-x-0 opacity-100"
         : "pointer-events-none translate-x-4 opacity-0"
@@ -223,7 +226,7 @@ openSignIn({
   </Link>
 )}
 
-<div className="hidden min-w-[150px] items-center justify-end gap-4 md:flex">
+<div className="hidden min-w-[150px] items-center justify-end gap-4 xl:flex">
   {!isLoaded ? (
     <div className="h-10 w-[92px]" />
   ) : isSignedIn ? (
@@ -267,7 +270,7 @@ openSignIn({
     </div>
   ) : (
     <SignInButton mode="modal">
-      <button className="h-10 rounded-xl bg-cyan-500 px-5 text-sm font-black text-black transition-all duration-200 hover:bg-cyan-400">
+      <button className="h-9 rounded-lg border border-cyan-400/40 bg-[#111827] px-4 text-sm font-bold text-cyan-300 hover:border-cyan-400 hover:text-cyan-400">
         Sign In
       </button>
     </SignInButton>
@@ -281,7 +284,7 @@ openSignIn({
     </nav>
 
 {mobileMenuOpen && (
-  <div className="fixed inset-0 z-[9999] md:hidden">
+  <div className="fixed inset-0 z-[9999] xl:hidden">
     {/* Dark backdrop */}
     <button
       type="button"

@@ -380,7 +380,7 @@ if (isPaid) {
             <div className="fixed inset-x-0 bottom-0 z-40 border-t border-zinc-800 bg-black px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] md:static md:z-auto md:border-0 md:bg-transparent md:p-0">
 
               {(answer || loading) && (
-                <div className="mb-3 rounded-xl border border-zinc-600 bg-black p-3 md:mb-0 md:mt-5 md:rounded-none md:border-0 md:border-t md:border-white/10 md:px-0 md:py-4">
+                <div className="mb-3 border-b border-white/10 bg-black px-1 py-2 md:mb-0 md:mt-5 md:border-0 md:border-t md:border-white/10 md:px-0 md:py-4">
 
                   <div className="mb-2 flex justify-end">
                     <button

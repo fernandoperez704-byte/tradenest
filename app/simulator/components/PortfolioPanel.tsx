@@ -16,7 +16,7 @@ export default function PortfolioPanel({
   }`}
 >
   <div
-    className={`w-full bg-[#111827] border border-zinc-700 rounded-2xl p-2.5 min-h-[90px] ${
+    className={`w-full bg-black border-0 rounded-none px-1 py-2 max-xl:border-t max-xl:border-white/15 xl:bg-[#111827] xl:p-2.5 xl:rounded-2xl xl:border xl:border-zinc-700 min-h-[90px] ${
           tourStep === 4
             ? "relative z-50 ring-4 ring-cyan-400 shadow-[0_0_45px_rgba(34,211,238,0.45)]"
             : ""

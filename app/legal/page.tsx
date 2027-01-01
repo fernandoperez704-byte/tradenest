@@ -16,7 +16,7 @@ export default function LegalPage() {
     <>
       <Navbar />
 
-      <main className="page-shell !min-h-0 !pb-0 h-[calc(100dvh/0.9-78px)] overflow-hidden min-[1441px]:h-[calc(100dvh-78px)]">
+      <main className="page-shell !min-h-0 !pb-0 h-[calc(100dvh-78px)] max-md:h-[calc(100dvh/0.9-78px)] overflow-hidden">
         <div className="mx-auto flex h-full min-h-0 w-full max-w-[1200px] flex-col pt-6">
 
           <div className="shrink-0 bg-black pb-5">

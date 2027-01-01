@@ -91,10 +91,27 @@ onAskGaby,
         : "text-zinc-300 hover:bg-cyan-500/10 hover:text-cyan-400"
     }`;
 
+  const mobileMarkets: {
+    mode: WatchlistPanelProps["marketMode"];
+    label: string;
+  }[] = [
+    { mode: "SPOT", label: "Crypto Spot" },
+    { mode: "GLOBAL_FUTURES", label: "Global Futures" },
+    { mode: "COINBASE_FUTURES", label: "US Futures" },
+    { mode: "STOCKS", label: "US Stocks" },
+  ];
+
+  if (hasLegacyOffshoreExposure) {
+    mobileMarkets.push({
+      mode: "FUTURES",
+      label: "Offshore Futures",
+    });
+  }
+
   return (
     <div
-      className={`bg-[#111827] border border-zinc-700 rounded-2xl p-3 xl:p-4 h-auto xl:h-[690px] flex flex-col overflow-hidden ${
-        mobileView === "WATCHLIST" ? "block" : "hidden xl:flex"
+      className={`min-w-0 flex-col overflow-hidden bg-black h-auto xl:h-[clamp(460px,calc(100dvh_-_132px),690px)] xl:rounded-2xl xl:border xl:border-zinc-700 xl:bg-[#111827] xl:p-4 ${
+        mobileView === "WATCHLIST" ? "flex" : "hidden xl:flex"
       } ${
         tourStep === 1
           ? "relative z-50 ring-4 ring-cyan-400 shadow-[0_0_45px_rgba(34,211,238,0.45)]"
@@ -103,10 +120,10 @@ onAskGaby,
     >
       
 
-<div className="relative mb-3">
+<div className="relative mb-2 hidden xl:block">
   <button
     onClick={() => setShowMarketMenu(!showMarketMenu)}
-    className="flex w-full items-center justify-between rounded-xl border border-zinc-700 bg-[#0f172a] px-3 py-3 text-xs font-black text-white transition-all hover:border-cyan-500"
+    className="flex h-9 w-full items-center justify-between rounded-lg border border-zinc-700 bg-[#111827] px-3 text-xs font-black text-white transition-none hover:border-cyan-400 hover:text-cyan-400"
   >
 <span className="whitespace-nowrap">
   {marketMode === "SPOT"
@@ -200,7 +217,7 @@ className={marketButtonClass("STOCKS")}
   )}
 </div>
 
-            <div className="mb-2">
+            <div className="sr-only">
   <h2 className="text-lg font-black text-white">
     Watchlist
   </h2>
@@ -208,12 +225,56 @@ className={marketButtonClass("STOCKS")}
 <input
   type="text"
   placeholder="Search assets..."
+  aria-label="Search market assets"
   value={searchTerm}
 onChange={(e) => setSearchTerm(e.target.value)}
-  className="mb-3 w-full rounded-xl border border-zinc-700 bg-[#0f172a] px-3 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-cyan-500"
+  className="mt-3 mb-3 w-full rounded-xl border border-zinc-800 bg-zinc-900/80 max-xl:border-cyan-400/30 max-xl:shadow-[0_0_10px_rgba(34,211,238,0.10)] max-xl:focus:border-cyan-400 max-xl:focus:shadow-[0_0_14px_rgba(34,211,238,0.20)] xl:mt-0 px-3 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-cyan-500 xl:mb-2 xl:h-9 xl:rounded-lg xl:border-cyan-400/30 xl:bg-[#0f172a] xl:py-0 xl:text-xs xl:shadow-[0_0_10px_rgba(34,211,238,0.10)] xl:focus:border-cyan-400 xl:focus:shadow-[0_0_14px_rgba(34,211,238,0.20)]"
 />
 
-            <div className="space-y-2 mt-1 flex-1 overflow-y-scroll scrollbar-hide pr-1">
+            <nav
+  aria-label="Market selection"
+  className="mb-3 flex min-w-0 items-center gap-5 overflow-x-auto border-b border-zinc-800 scrollbar-hide xl:hidden"
+>
+  {mobileMarkets.map(({ mode, label }) => (
+    <button
+      key={mode}
+      type="button"
+      aria-pressed={marketMode === mode}
+      onClick={() => {
+        setShowMarketMenu(false);
+
+        if (marketMode === mode) return;
+
+        setMarketMode(mode);
+
+        if (mode !== "STOCKS") {
+          setSelectedCoin("BTC");
+        }
+
+        setActiveBottomTab("POSITIONS");
+      }}
+      className={
+        "min-h-[44px] shrink-0 whitespace-nowrap border-b-2 px-0.5 py-3 text-sm font-bold transition-colors " +
+        (marketMode === mode
+          ? "border-cyan-400 text-cyan-400"
+          : "border-transparent text-zinc-400 hover:text-white")
+      }
+    >
+      {label}
+    </button>
+  ))}
+</nav>
+
+<div className="flex items-center justify-between px-1 pb-1 pt-2 text-xs font-semibold text-zinc-500 xl:pt-1 xl:text-[11px]">
+  <span>Asset</span>
+  <span>
+    {marketMode === "STOCKS"
+      ? "Price / Daily Change"
+      : "Price / 24h Change"}
+  </span>
+</div>
+
+<div className="mt-1 min-h-0 flex-1 scrollbar-hide xl:space-y-1.5 xl:overflow-y-scroll xl:pr-1">
               {watchlist
 .filter((coin) => {
   const search = searchTerm.toLowerCase();
@@ -234,19 +295,19 @@ if (window.innerWidth < 1280) {
 }
 
 }}
-                  className={`w-full rounded-xl border border-zinc-800 bg-[#0f172a] ${isScaledGlobalContract(coin.symbol) ? "px-2 py-3" : "p-3"} text-left transition-all duration-200 hover:border-cyan-500/40 hover:bg-[#111827] ${
+                  className={`group w-full min-w-0 border-b border-zinc-800/70 px-1 py-3.5 text-left transition-colors duration-200 active:bg-cyan-500/10 xl:rounded-lg xl:border xl:border-white/10 xl:transition-none xl:hover:border-cyan-400 ${isScaledGlobalContract(coin.symbol) ? "xl:px-2 xl:py-2.5" : "xl:px-2 xl:py-3"} ${
                     selectedCoin === coin.symbol
-? "border-cyan-500 bg-cyan-500/10 text-cyan-400"
-: "border-zinc-800 bg-[#0f172a] hover:bg-[#111827]"
+? "bg-cyan-500/[0.06] xl:border-cyan-400/30 xl:bg-cyan-500/10 xl:text-cyan-400"
+: "bg-transparent hover:bg-zinc-900/70 xl:hover:bg-[#111827]"
                   }`}
                 >
 <div className={isScaledGlobalContract(coin.symbol)
-  ? "flex flex-wrap items-start justify-between gap-1"
-  : "flex items-start justify-between"}>
+  ? "flex items-center justify-between gap-2 xl:flex-wrap xl:items-start xl:gap-1"
+  : "flex items-center justify-between gap-2 xl:items-start xl:gap-0"}>
 
 <div className={isScaledGlobalContract(coin.symbol)
-  ? "flex min-w-0 items-center gap-1"
-  : "flex items-center gap-2"}>
+  ? "flex min-w-0 items-center gap-3 xl:gap-1"
+  : "flex min-w-0 items-center gap-3 xl:gap-2"}>
 
 <img
   src={
@@ -256,7 +317,7 @@ if (window.innerWidth < 1280) {
   }
   alt=""
   className={`shrink-0 rounded-full ${
-    isScaledGlobalContract(coin.symbol) ? "h-6 w-6" : "h-7 w-7"
+    isScaledGlobalContract(coin.symbol) ? "h-9 w-9 xl:h-6 xl:w-6" : "h-9 w-9 xl:h-7 xl:w-7"
   }`}
 onError={(e) => {
   const img = e.currentTarget;
@@ -284,29 +345,29 @@ onError={(e) => {
 }}
 />
 
-<div className="hidden h-7 w-7 shrink-0 rounded-full bg-zinc-600 text-center text-[8px] font-black leading-7 text-white">
+<div className="hidden h-9 w-9 shrink-0 rounded-full bg-zinc-600 text-center text-[9px] font-black leading-9 text-white xl:h-7 xl:w-7 xl:text-[8px] xl:leading-7">
   {marketMode === "STOCKS" ? coin.symbol : ""}
 </div>
 
-  <div>
-    <p className={`font-black text-white ${
+  <div className="min-w-0">
+    <p className={`font-black text-white xl:group-hover:text-cyan-400 ${
       isScaledGlobalContract(coin.symbol)
-        ? "text-[11px] tracking-normal"
-        : "text-sm tracking-wide"
+        ? "text-base tracking-normal xl:text-[11px]"
+        : "text-base tracking-normal xl:text-sm xl:tracking-wide"
     }`}>
       {marketMode === "GLOBAL_FUTURES"
         ? getGlobalFuturesProductId(coin.symbol)?.split("_")[0] ?? coin.symbol
         : coin.symbol}
     </p>
-    <p className="text-xs text-zinc-500">{coin.name}</p>
+    <p className="truncate text-xs text-zinc-400 xl:whitespace-normal xl:text-zinc-500">{coin.name}</p>
   </div>
 </div>
 
 <div className={isScaledGlobalContract(coin.symbol)
-  ? "ml-auto flex shrink-0 flex-col items-end gap-1 whitespace-nowrap"
-  : "flex flex-col items-end gap-1"}>
+  ? "flex shrink-0 flex-col items-end gap-0.5 whitespace-nowrap xl:ml-auto xl:gap-1"
+  : "flex shrink-0 flex-col items-end gap-0.5 whitespace-nowrap xl:shrink xl:gap-1 xl:whitespace-normal"}>
 <p
-className={`text-xs font-bold ${
+className={`text-sm font-bold tabular-nums xl:text-xs ${
   previousPrices[coin.symbol] != null && coin.price != null
     ? coin.price > previousPrices[coin.symbol]!
       ? "text-emerald-400"
@@ -348,7 +409,7 @@ className={`text-xs font-bold ${
           ? "Daily change from previous trading session close"
           : "24-hour price change"
       }
-      className={`text-xs font-bold ${
+      className={`text-xs font-semibold tabular-nums xl:font-bold ${
         priceChanges24h[coin.symbol]! >= 0
           ? "text-emerald-400"
           : "text-red-400"
@@ -383,7 +444,7 @@ className={`text-xs font-bold ${
 
   <button
     onClick={onAskGaby}
-    className="w-full rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-5 py-6 xl:flex xl:h-10 xl:items-center xl:justify-center xl:px-4 xl:py-0 text-base font-black text-cyan-300 shadow-[0_0_25px_rgba(34,211,238,0.18)] transition-all duration-300 hover:border-cyan-300 hover:bg-cyan-500/20 hover:shadow-[0_0_35px_rgba(34,211,238,0.28)]"
+    className="flex h-9 w-full items-center justify-center rounded-lg border border-cyan-400/40 bg-[#111827] px-3 text-sm font-bold text-cyan-300 shadow-[0_0_10px_rgba(34,211,238,0.10)] transition-colors hover:border-cyan-400 hover:text-cyan-400"
   >
     Ask Gaby
   </button>

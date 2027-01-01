@@ -206,7 +206,7 @@ export default function MobileAssetSearch({
   return (
     <div
       ref={rootRef}
-      className="relative mb-3 grid grid-cols-[76px_minmax(0,1fr)] gap-2 xl:hidden"
+      className="relative mb-3 grid grid-cols-[64px_minmax(0,1fr)] gap-2 xl:hidden"
     >
       <button
         type="button"
@@ -214,7 +214,7 @@ export default function MobileAssetSearch({
           setOpen(false);
           onBack();
         }}
-        className="flex h-[40px] items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-1 text-xs font-black text-cyan-300"
+        className="flex h-[40px] items-center justify-center bg-transparent px-1 text-sm font-bold text-cyan-400 hover:text-cyan-300 active:text-cyan-300 focus-visible:outline-cyan-400"
       >
         {"\u2190"} Back
       </button>
@@ -231,11 +231,11 @@ export default function MobileAssetSearch({
           setSearchTerm(event.target.value);
           setOpen(true);
         }}
-        className="h-[40px] w-full min-w-0 rounded-xl border border-cyan-500/40 bg-[#0f172a] px-3 text-sm text-white placeholder:text-zinc-500 focus:border-cyan-400 focus:outline-none"
+        className="h-[40px] w-full min-w-0 rounded-xl border border-cyan-400/30 bg-zinc-900/80 px-3 text-sm text-white placeholder:text-zinc-500 shadow-[0_0_10px_rgba(34,211,238,0.10)] focus:border-cyan-400 focus:shadow-[0_0_14px_rgba(34,211,238,0.20)] focus:outline-none"
       />
 
       {open && (
-        <div className="absolute inset-x-0 top-full z-50 mt-1 overflow-hidden rounded-xl border border-cyan-400 bg-[#0f172a] shadow-xl">
+        <div className="absolute inset-x-0 top-full z-50 mt-1 overflow-hidden rounded-xl border border-zinc-700 bg-black shadow-xl">
 
           {hasScanner && (
             <div className="border-b border-zinc-800 p-2">

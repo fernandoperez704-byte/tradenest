@@ -16,15 +16,15 @@ export default function PortfolioTabs({
   onScannerSelect,
 }: PortfolioTabsProps) {
   return (
-    <div className="flex items-center justify-between mb-2 border-b border-zinc-800 pb-2">
-      <div className="grid w-full grid-cols-3 gap-2 xl:flex xl:w-auto">
+    <div className="flex items-center justify-between mb-2 border-b border-zinc-800 pb-2 max-xl:pb-0">
+      <div className="flex min-w-0 w-full items-center gap-5 max-xl:justify-between max-xl:overflow-x-auto scrollbar-hide xl:w-auto xl:gap-1.5">
 
         <button
           onClick={() => setActiveBottomTab("POSITIONS")}
-          className={`whitespace-nowrap rounded-xl px-2 h-[34PX] text-[11px] xl:px-5 xl:text-sm tracking-wide font-black transition-all duration-200 ${
+          className={`whitespace-nowrap rounded-xl px-2 h-[34PX] max-xl:h-10 max-xl:shrink-0 max-xl:rounded-none max-xl:px-0 max-xl:text-sm max-xl:font-bold max-xl:tracking-normal max-xl:bg-transparent max-xl:active:opacity-70 text-[11px] tracking-wide font-black transition-all duration-200 xl:h-8 xl:rounded-md xl:border xl:px-4 xl:text-[13px] xl:font-bold xl:tracking-normal xl:transition-none ${
             !scannerActive && activeBottomTab === "POSITIONS"
-              ? "bg-cyan-500 text-black"
-              : "bg-[#18181b] text-zinc-400 border border-zinc-800 hover:text-cyan-400"
+              ? "max-xl:border-b-2 max-xl:border-cyan-400 max-xl:text-cyan-400 xl:border-cyan-500 xl:bg-cyan-500/10 xl:text-cyan-400"
+              : "max-xl:border-b-2 max-xl:border-transparent max-xl:hover:text-cyan-400 xl:border text-zinc-400 hover:text-cyan-400 xl:border-zinc-700 xl:bg-[#111827] xl:hover:border-cyan-400 xl:hover:text-cyan-400"
           }`}
         >
 {marketMode === "FUTURES" || marketMode === "COINBASE_FUTURES" || marketMode === "GLOBAL_FUTURES"
@@ -36,10 +36,10 @@ export default function PortfolioTabs({
 
         <button
           onClick={() => setActiveBottomTab("HISTORY")}
-          className={`whitespace-nowrap rounded-xl px-2 h-[34PX] text-xs xl:px-5 xl:text-sm tracking-wide font-black transition-all duration-200 ${
+          className={`whitespace-nowrap rounded-xl px-2 h-[34PX] max-xl:h-10 max-xl:shrink-0 max-xl:rounded-none max-xl:px-0 max-xl:text-sm max-xl:font-bold max-xl:tracking-normal max-xl:bg-transparent max-xl:active:opacity-70 text-xs tracking-wide font-black transition-all duration-200 xl:h-8 xl:rounded-md xl:border xl:px-4 xl:text-[13px] xl:font-bold xl:tracking-normal xl:transition-none ${
             !scannerActive && activeBottomTab === "HISTORY"
-              ? "bg-cyan-500 text-black"
-              : "bg-[#18181b] text-zinc-400 border border-zinc-800 hover:text-cyan-400"
+              ? "max-xl:border-b-2 max-xl:border-cyan-400 max-xl:text-cyan-400 xl:border-cyan-500 xl:bg-cyan-500/10 xl:text-cyan-400"
+              : "max-xl:border-b-2 max-xl:border-transparent max-xl:hover:text-cyan-400 xl:border text-zinc-400 hover:text-cyan-400 xl:border-zinc-700 xl:bg-[#111827] xl:hover:border-cyan-400 xl:hover:text-cyan-400"
           }`}
         >
 {marketMode === "FUTURES" || marketMode === "COINBASE_FUTURES" || marketMode === "GLOBAL_FUTURES"
@@ -51,10 +51,10 @@ export default function PortfolioTabs({
 
         <button
           onClick={() => setActiveBottomTab("ORDERS")}
-          className={`whitespace-nowrap rounded-xl px-2 h-[34PX] text-sm xl:px-5 xl:text-base font-bold transition-all ${
+          className={`whitespace-nowrap rounded-xl px-2 h-[34PX] max-xl:h-10 max-xl:shrink-0 max-xl:rounded-none max-xl:px-0 max-xl:text-sm max-xl:font-bold max-xl:tracking-normal max-xl:bg-transparent max-xl:active:opacity-70 text-sm font-bold transition-all xl:h-8 xl:rounded-md xl:border xl:px-4 xl:text-[13px] xl:font-bold xl:tracking-normal xl:transition-none ${
             !scannerActive && activeBottomTab === "ORDERS"
-              ? "bg-cyan-500 text-black"
-              : "bg-[#18181b] text-zinc-400 border border-white/10"
+              ? "max-xl:border-b-2 max-xl:border-cyan-400 max-xl:text-cyan-400 xl:border-cyan-500 xl:bg-cyan-500/10 xl:text-cyan-400"
+              : "max-xl:border-b-2 max-xl:border-transparent max-xl:hover:text-cyan-400 xl:border text-zinc-400 xl:border-zinc-700 xl:bg-[#111827] xl:hover:border-cyan-400 xl:hover:text-cyan-400"
           }`}
         >
 {marketMode === "FUTURES" || marketMode === "COINBASE_FUTURES" || marketMode === "GLOBAL_FUTURES"
@@ -68,10 +68,10 @@ export default function PortfolioTabs({
           <button
             type="button"
             onClick={onScannerSelect}
-            className={`hidden whitespace-nowrap rounded-xl px-5 h-[34px] text-sm font-black tracking-wide transition-all duration-200 xl:block ${
+            className={`hidden whitespace-nowrap rounded-xl px-5 h-[34px] text-sm font-black tracking-wide transition-all duration-200 xl:block xl:h-8 xl:rounded-md xl:border xl:px-4 xl:text-[13px] xl:font-bold xl:tracking-normal xl:transition-none ${
               scannerActive
-                ? "bg-cyan-500 text-black"
-                : "bg-[#18181b] text-zinc-400 border border-zinc-800 hover:text-cyan-400"
+                ? "max-xl:border-b-2 max-xl:border-cyan-400 max-xl:text-cyan-400 xl:border-cyan-500 xl:bg-cyan-500/10 xl:text-cyan-400"
+                : "max-xl:border-b-2 max-xl:border-transparent max-xl:hover:text-cyan-400 xl:border text-zinc-400 hover:text-cyan-400 xl:border-zinc-700 xl:bg-[#111827] xl:hover:border-cyan-400 xl:hover:text-cyan-400"
             }`}
           >
             Market Scanner

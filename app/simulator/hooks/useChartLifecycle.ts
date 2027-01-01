@@ -47,6 +47,8 @@ useEffect(() => {
   if (!container) return;
   if (chartInstanceRef.current) return;
 
+  const desktopTheme = window.matchMedia("(min-width: 1280px)");
+
   const chart = createChart(container, {
     autoSize: true,
 
@@ -54,17 +56,17 @@ useEffect(() => {
       attributionLogo: false,
       background: {
         type: ColorType.Solid,
-        color: "#0f172a",
+        color: desktopTheme.matches ? "#0f172a" : "#000000",
       },
       textColor: "#d4d4d8",
     },
 
     grid: {
       vertLines: {
-        color: "#1f2937",
+        color: desktopTheme.matches ? "#1f2937" : "#18181b",
       },
       horzLines: {
-        color: "#1f2937",
+        color: desktopTheme.matches ? "#1f2937" : "#18181b",
       },
     },
 
@@ -107,6 +109,29 @@ handleScale: {
       minBarSpacing: 1,
     },
   });
+
+  const updateChartTheme = () => {
+    const isDesktop = desktopTheme.matches;
+
+    chart.applyOptions({
+      layout: {
+        background: {
+          type: ColorType.Solid,
+          color: isDesktop ? "#0f172a" : "#000000",
+        },
+      },
+      grid: {
+        vertLines: {
+          color: isDesktop ? "#1f2937" : "#18181b",
+        },
+        horzLines: {
+          color: isDesktop ? "#1f2937" : "#18181b",
+        },
+      },
+    });
+  };
+
+  desktopTheme.addEventListener("change", updateChartTheme);
 
   const candleSeries = chart.addSeries(CandlestickSeries, {
     upColor: "#16a34a",
@@ -258,6 +283,7 @@ handleScale: {
   });
 
   return () => {
+    desktopTheme.removeEventListener("change", updateChartTheme);
     chart.remove();
 
     chartInstanceRef.current = null;

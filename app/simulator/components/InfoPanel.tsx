@@ -94,7 +94,7 @@ const savedResistance =
   null;
 
   return (
-                        <div className="mx-auto mt-3 w-full max-w-[1200px] rounded-xl border border-cyan-400/20 bg-[#0b1120] p-4 xl:ml-[540px] xl:w-[calc(100%-570px)] xl:max-w-none">
+                        <div className="mx-auto mt-3 w-full max-w-[1200px] rounded-none border-0 bg-black xl:border px-0 py-2 xl:ml-[420px] xl:w-[calc(100%-450px)] xl:max-w-none xl:rounded-2xl xl:border-zinc-700 xl:bg-[#111827] xl:px-3 xl:py-3">
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-cyan-400">Gaby Info</p>
@@ -102,7 +102,7 @@ const savedResistance =
           {content.subtitle && <p className="mt-1 text-sm text-zinc-400">{content.subtitle}</p>}
         </div>
 
-        {onClose && <button type="button" onClick={onClose} className="text-sm text-zinc-400 hover:text-white">Close</button>}
+        {onClose && <button type="button" onClick={onClose} className="h-7 rounded-md border border-zinc-800 bg-zinc-900/80 px-3 text-xs font-bold text-zinc-400 hover:border-cyan-400 hover:text-cyan-400 active:border-cyan-400 xl:border-zinc-700 xl:bg-[#111827]">Close</button>}
       </div>
 
 <div className="
@@ -120,7 +120,7 @@ const savedResistance =
         </div>
       )}
 
-{content.description && <p className="mt-4 text-sm leading-6 text-zinc-300">{content.description}</p>}
+{content.description && <p className="mt-4 text-sm leading-6 text-zinc-300 xl:mt-2">{content.description}</p>}
 
 {content.visual && (
   <GabyDynamicVisual
@@ -135,11 +135,11 @@ const savedResistance =
 )}
 
 {content.sections && content.sections.length > 0 && (
-  <div className="mt-4 space-y-4">
+  <div className="mt-2 space-y-2">
     {content.sections.map((section, index) => (
       <div
         key={`${section.heading}-${index}`}
-        className="rounded-lg border border-white/10 bg-black/20 p-4"
+        className="border-t border-white/10 bg-transparent px-0 py-2 xl:rounded-lg xl:border xl:border-zinc-700 xl:bg-[#111827] xl:px-3"
       >
         <h3 className="text-sm font-bold text-white">
           {section.heading}
@@ -208,7 +208,7 @@ resistance={
 )}
 
 {content.type === "TRADE_REVIEW" && review && (
-  <div className="mt-3 space-y-1.5">
+  <div className="mt-3 space-y-1.5 xl:mt-2 xl:space-y-1.5">
     {[
       {
         title: "Trade Details",
@@ -238,12 +238,12 @@ resistance={
         ],
       },
     ].map((section) => (
-      <div key={section.title}>
-        <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+      <div key={section.title} className="border-t border-white/10 pt-2 xl:pt-1.5">
+        <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-zinc-500 xl:mb-1 xl:text-zinc-400">
           {section.title}
         </p>
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:gap-0 xl:divide-x xl:divide-zinc-800">
           {section.items.map(([label, value, tone]) => {
             const valueClass =
               tone === "green"
@@ -255,11 +255,11 @@ resistance={
                 : "text-white";
 
             return (
-              <div key={label} className="rounded-lg border border-white/10 bg-black/20 px-3 py-2.5">
-                <p className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">
+              <div key={label} className="rounded-lg border border-zinc-800 bg-zinc-900/80 px-3 py-2 xl:rounded-none xl:border-0 xl:bg-transparent xl:py-0 xl:first:pl-0">
+                <p className="text-[11px] font-medium uppercase tracking-wide text-zinc-500 xl:text-xs xl:normal-case xl:tracking-normal xl:text-zinc-400 xl:leading-4">
                   {label}
                 </p>
-                <p className={`mt-0.5 text-sm font-black ${valueClass}`}>
+                <p className={`mt-0.5 text-sm font-black xl:leading-5 ${valueClass}`}>
                   {value ?? "—"}
                 </p>
               </div>

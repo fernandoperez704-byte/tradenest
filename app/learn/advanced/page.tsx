@@ -78,7 +78,7 @@ export default function AdvancedLearnPage() {
     <>
       <Navbar />
 
-      <main className="page-shell !pt-0 !min-h-0 !pb-0 h-[calc(100dvh/0.9-78px)] overflow-hidden xl:!pb-8 xl:h-[calc(100dvh-78px)]">
+      <main className="page-shell !pt-0 !min-h-0 !pb-0 h-[calc(100dvh-78px)] max-md:h-[calc(100dvh/0.9-78px)] overflow-hidden xl:!pb-8">
         <div className="mx-auto h-full w-full max-w-[1780px] px-1 xl:px-6">
           <div className="grid h-full min-h-0 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-4 overflow-hidden pt-2 xl:grid-cols-[220px_minmax(0,1fr)]">
 

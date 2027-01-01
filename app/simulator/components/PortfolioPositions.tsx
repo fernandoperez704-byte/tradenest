@@ -70,7 +70,7 @@ setMessage,
     return (
       <div className="space-y-2 max-h-[460px] xl:max-h-[520px] overflow-y-auto scrollbar-hide">
         {futuresPositions.length === 0 ? (
-          <div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-3 text-center">
+          <div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-3 text-center max-xl:border-0 max-xl:rounded-none max-xl:bg-transparent max-xl:py-2.5">
             <p className="font-bold text-zinc-300">No Futures Positions</p>
           </div>
         ) : futuresPositions.map(position => {
@@ -129,7 +129,7 @@ setMessage,
           return (
             <div
               key={position.id}
-              className="rounded-xl border border-cyan-500/30 bg-[#0f172a] p-3"
+              className="rounded-xl border border-cyan-500/30 bg-[#0f172a] max-xl:bg-zinc-900/80 p-3"
             >
               <div className="grid grid-cols-3 items-start gap-x-2 gap-y-2 break-words [&>div]:min-w-0 xl:flex xl:items-center xl:justify-between xl:gap-x-3">
                 <div>
@@ -260,7 +260,7 @@ setMessage,
             key={marketMode === "COINBASE_FUTURES"
               ? position.id ?? index
               : index}
-            className={`bg-[#0f172a] border border-cyan-500/30 rounded-xl p-3 mb-3 ${
+            className={`bg-[#0f172a] max-xl:bg-zinc-900/80 border border-cyan-500/30 rounded-xl p-3 mb-3 ${
               marketMode === "COINBASE_FUTURES"
                 ? "max-md:p-2.5 max-md:mb-2"
                 : ""
@@ -714,7 +714,7 @@ setMessage,
 
       {(marketMode === "FUTURES" || marketMode === "COINBASE_FUTURES") &&
         futuresPositions.length === 0 && (
-<div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-2 text-center">
+<div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-2 text-center max-xl:border-0 max-xl:rounded-none max-xl:bg-transparent max-xl:py-2.5">
   <p className="text-base font-bold text-zinc-300">
     No Futures Positions
   </p>
@@ -749,7 +749,7 @@ const pnl =
             return (
               <div
                 key={coin}
-                className="bg-[#0f172a] border border-cyan-500/30 rounded-xl p-3 hover:border-cyan-500/40 transition-all duration-300"
+                className="bg-[#0f172a] max-xl:bg-zinc-900/80 border border-cyan-500/30 rounded-xl p-3 hover:border-cyan-500/40 transition-all duration-300"
               >
                 <div className="grid grid-cols-3 break-words [&>div]:min-w-0 md:grid-cols-4 xl:grid-cols-8 gap-2 xl:gap-3 items-center">
 
@@ -868,7 +868,7 @@ const pnl =
         Object.values(positions).every(
           (qty) => Number(qty) === 0
         ) && (
-          <div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-2 text-center">
+          <div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-2 text-center max-xl:border-0 max-xl:rounded-none max-xl:bg-transparent max-xl:py-2.5">
             <p className="text-base font-bold text-zinc-300">
               No Open Positions
             </p>
@@ -923,7 +923,7 @@ const pnl =
       return (
         <div
           key={stock}
-          className="bg-[#0f172a] border border-cyan-500/30 rounded-xl p-3 mb-3 max-md:p-2.5 max-md:mb-2"
+          className="bg-[#0f172a] max-xl:bg-zinc-900/80 border border-cyan-500/30 rounded-xl p-3 mb-3 max-md:p-2.5 max-md:mb-2"
         >
           <div className="grid grid-cols-3 gap-x-2 gap-y-2 md:grid-cols-5 md:gap-3 xl:flex xl:justify-between xl:gap-4 xl:items-center">
 
@@ -1050,7 +1050,7 @@ const pnl =
 
 {marketMode === "STOCKS" &&
   Object.values(stockPositions).every((qty) => Number(qty) === 0) && (
-    <div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-2 text-center">
+    <div className="rounded-xl border border-zinc-800 bg-[#18181b] px-4 py-2 text-center max-xl:border-0 max-xl:rounded-none max-xl:bg-transparent max-xl:py-2.5">
       <p className="text-base font-bold text-zinc-300">No Stock Positions</p>
       <p className="mt-1 text-sm text-zinc-500">Your open stock positions will appear here.</p>
     </div>

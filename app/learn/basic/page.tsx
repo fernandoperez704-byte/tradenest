@@ -299,7 +299,7 @@ function LearnPageContent() {
     <>
       <Navbar />
 
-      <main className="page-shell !pt-0 !min-h-0 !pb-0 h-[calc(100dvh/0.9-78px)] overflow-hidden xl:!pb-8 xl:h-[calc(100dvh-78px)]">
+      <main className="page-shell !pt-0 !min-h-0 !pb-0 h-[calc(100dvh-78px)] max-md:h-[calc(100dvh/0.9-78px)] overflow-hidden xl:!pb-8">
 
         <div className="mx-auto h-full w-full max-w-[1780px] px-1 xl:px-6">
 
