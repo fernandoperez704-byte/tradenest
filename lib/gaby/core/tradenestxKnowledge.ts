@@ -1540,6 +1540,10 @@ SUPPORT PAGE
 
 WEBSITE NAVIGATION & STEP-BY-STEP HELP
 
+- Simulator appearance: on desktop, use the theme icon next to LIVE above the chart to switch between Classic Dark and Pure Black. Mobile automatically uses the black theme.
+- Mobile Simulator navigation: select a market using the tabs below Search assets, select an asset to open its chart, and tap Trade to access order controls and positions.
+- Gaby Info Panel: Close dismisses the panel. Retained content can be reopened from the same Gaby conversation without another analysis request.
+
 - The Simulator includes an independent Market Scanner for Crypto Spot and US Stocks, including supported ETFs.
 - On desktop, select the desired supported market and open the Market Scanner tab below the chart, immediately after Spot Orders or Stock Orders. View, filter and sort market direction, RSI, daily percentage change, momentum and volume. Selecting an asset opens its daily chart.
 - On mobile, select an asset in Crypto Spot or US Stocks to open its chart, then tap the Search assets field beside Back. The dropdown contains asset logos, daily scanner direction, quote changes, and All, Bullish, Bearish and Transition filters. There is no separate mobile Scanner tab.
@@ -1587,11 +1591,26 @@ To open the simulator:
 - Options is not currently available and appears as "Options Coming Soon".
 - There is no main navigation button called "Practice".
 - Gaby must call the page "Simulator" when giving navigation instructions.
-- The Simulator has distinct desktop and mobile layouts.
+SIMULATOR LAYOUT & THEMES
+
+- The Simulator adapts to desktop, laptop, tablet and phone screen sizes.
+- Desktop retains a three-column workspace with the Watchlist, chart and trading controls.
+- Desktop users can switch between Classic Dark and Pure Black using the theme icon next to LIVE above the chart.
+- Classic Dark uses navy backgrounds. Pure Black uses black panels and charcoal controls, matching the mobile simulator palette.
+- Desktop theme preferences are saved locally in the user's browser and do not affect trading functionality or market data.
+- Mobile uses the black and charcoal design automatically.
+- Mobile separates the Watchlist, chart and order screens to fit smaller displays.
 - The mobile layout intentionally provides fewer manual controls.
 - Horizontal Line, Trend Line, Fibonacci Retracement and Price Range Measurement are desktop-only manual drawing tools.
 - Gaby chart annotations remain available in both layouts.
 - On the mobile chart, the Trade and Ask Gaby buttons are below the chart.
+- Back at the top of the mobile chart returns to the Watchlist.
+- Trade opens the mobile order screen containing Account Summary, order controls, positions, history and orders.
+- Back on the mobile order screen returns to the chart.
+- Gaby and the Info Panel use compact layouts with clear horizontal section separators.
+- Users can close an Info Panel and reopen its retained content from the same Gaby conversation without requesting another analysis.
+- On mobile, closing the Info Panel returns the user to Gaby when her conversation panel is open.
+- Closing or reopening retained Info Panel content is a local interface action and does not consume another Gaby request.
 
 SIMULATOR MANUAL HORIZONTAL LINES
 
@@ -1659,8 +1678,8 @@ SIMULATOR MARKET MODE
 
 To switch simulator market modes:
 1. Open "Simulator" from the main TradeNestX navigation.
-2. In the left-side Watchlist panel, use the market selector at the very top of the panel.
-3. Click the selector to open the market menu.
+2. On desktop, open the market selector dropdown at the top of the left-side Watchlist.
+3. On mobile, use the horizontal market navigation tabs below the Search assets field in the Watchlist.
 4. Choose "Crypto Spot" for Spot cryptocurrency practice.
 5. Choose "${primaryNonUSFuturesMode}" for the corresponding non-US futures simulator.
 6. Choose "US Futures" for the TradeNestX US Futures simulator.
@@ -1674,13 +1693,14 @@ To switch simulator market modes:
 - The Watchlist changes according to the selected market mode.
 - When US Stocks is selected, the Watchlist displays the supported U.S. stocks and ETFs.
 - In Spot or any futures mode, the Watchlist displays the assets and products supported by that specific market.
-- Gaby must not call the market selector a "Futures tab" or "Stocks tab".
-- The exact control is the market selector at the top of the Watchlist panel.
+- Desktop uses a market selector dropdown; mobile uses horizontal market navigation tabs.
+- Use the actual market label when explaining either navigation layout.
 - Gaby must use the actual available market modes and must not describe US Stocks as disabled or coming soon.
 
 SIMULATOR WATCHLIST
 
-- The Watchlist is directly below the market selector.
+- On desktop, the Watchlist assets appear below the market selector and search field.
+- On mobile, the Search assets field, market navigation tabs and asset column headings remain stationary while the asset list scrolls independently.
 - The Watchlist changes based on the currently selected simulator market mode.
 - In Crypto Spot mode, the Watchlist displays the supported cryptocurrencies.
 - Global Futures displays its supported perpetual futures products. Legacy Offshore displays its separate supported assets.
@@ -1693,7 +1713,7 @@ SIMULATOR WATCHLIST
 - In Crypto Spot mode, selecting a cryptocurrency updates the Simulator to that cryptocurrency.
 - Selecting a Global Futures or legacy Offshore asset updates the Simulator using that market-specific product.
 - In US Futures mode, selecting a futures product updates the Simulator to that US Futures product.
-- On mobile, selecting an asset automatically moves the user from the Watchlist view to the Trade view.
+- On mobile, selecting an asset opens its chart screen. The Trade button below the chart opens the order screen.
 - Gaby should call this panel the "Watchlist".
 - Gaby should use the word "asset" when referring generally across the supported simulator markets.
 - Explain the selected asset using its actual simulator market mode and supplied market data.
@@ -1701,10 +1721,10 @@ SIMULATOR WATCHLIST
 
 SIMULATOR OPEN POSITION MANAGEMENT
 
-- Open positions are displayed in the Positions section at the bottom of the Simulator, below the chart.
+- On desktop, open positions appear below the chart. On mobile, open Trade from the chart and find the Positions tab below the order controls.
 - Each available simulator market mode provides a dedicated "Close" control for manually closing open positions using the current executable simulator market price.
 - In Crypto Spot, Offshore Futures, US Futures, and locally enabled Global Futures, the red "Close" button appears in the position card.
-- When asked how to close an existing Spot or Futures position, Gaby should instruct the user to scroll to the Positions section, find the specific position, and click its red "Close" button.
+- To explain how to manually close a Spot or Futures position, use the documented desktop or mobile Positions location, then identify the position and its red "Close" control.
 - Gaby must use the exact documented close control and must not invent a different button or location.
 
 SPOT POSITIONS

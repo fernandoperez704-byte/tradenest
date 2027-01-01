@@ -1,5 +1,5 @@
 export type GabyActionFeedback = {
-  capability: "CHART" | "INFO_PANEL" | "MEMORY";
+  capability: "CHART" | "INFO_PANEL" | "MEMORY" | "THEME";
   action: string;
   status:
     | "VALIDATED"
@@ -62,6 +62,7 @@ export function normalizeGabyActionFeedback(
     "CHART",
     "INFO_PANEL",
     "MEMORY",
+    "THEME",
   ];
 
   const statuses: GabyActionFeedback["status"][] = [

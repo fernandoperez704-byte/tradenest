@@ -1,5 +1,7 @@
 "use client";
 
+import { getSimulatorChartPalette, watchSimulatorChartTheme } from "../simulatorTheme";
+
 import { useEffect, useRef } from "react";
 import {
   CandlestickSeries,
@@ -60,6 +62,7 @@ const zoneRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!ref.current) return;
+    const container = ref.current;
 
     const seconds = timeframeSeconds[timeframe] || 60;
     const opened = Math.floor(new Date(openedAt).getTime() / 1000);
@@ -71,6 +74,7 @@ const zoneRef = useRef<HTMLDivElement | null>(null);
     );
 
     const desktopTheme = window.matchMedia("(min-width: 1280px)");
+    const initialPalette = getSimulatorChartPalette(container, desktopTheme);
 
     const chart = createChart(ref.current, {
       autoSize: true,
@@ -80,12 +84,12 @@ const zoneRef = useRef<HTMLDivElement | null>(null);
       },
       layout: {
         attributionLogo: false,
-        background: { type: ColorType.Solid, color: desktopTheme.matches ? "#0f172a" : "#000000" },
+        background: { type: ColorType.Solid, color: initialPalette.background },
         textColor: "#d4d4d8",
       },
       grid: {
-        vertLines: { color: desktopTheme.matches ? "#1f2937" : "#18181b" },
-        horzLines: { color: desktopTheme.matches ? "#1f2937" : "#18181b" },
+        vertLines: { color: initialPalette.grid },
+        horzLines: { color: initialPalette.grid },
       },
       rightPriceScale: { borderColor: "#27272a" },
 timeScale: {
@@ -126,27 +130,27 @@ timeScale: {
     });
 
     const updateChartTheme = () => {
-      const isDesktop = desktopTheme.matches;
+      const palette = getSimulatorChartPalette(container, desktopTheme);
 
       chart.applyOptions({
         layout: {
           background: {
             type: ColorType.Solid,
-            color: isDesktop ? "#0f172a" : "#000000",
+            color: palette.background,
           },
         },
         grid: {
           vertLines: {
-            color: isDesktop ? "#1f2937" : "#18181b",
+            color: palette.grid,
           },
           horzLines: {
-            color: isDesktop ? "#1f2937" : "#18181b",
+            color: palette.grid,
           },
         },
       });
     };
 
-    desktopTheme.addEventListener("change", updateChartTheme);
+    const stopThemeWatch = watchSimulatorChartTheme(container, desktopTheme, updateChartTheme);
 
     const candles = chart.addSeries(CandlestickSeries, {
       upColor: "#16a34a",
@@ -279,7 +283,7 @@ chart
     return () => {
       candles.removePriceLine(entryLine);
       candles.removePriceLine(exitLine);
-      desktopTheme.removeEventListener("change", updateChartTheme);
+      stopThemeWatch();
       chart.remove();
     };
 }, [

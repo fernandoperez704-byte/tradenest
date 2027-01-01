@@ -1,6 +1,7 @@
 
 import { getGlobalFuturesProductId } from "@/lib/market/globalFuturesAssets";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Moon } from "lucide-react";
 import { EngineSelector, EngineType } from "./EngineSelector";
 import MobileAssetSearch from "./MobileAssetSearch";
 import { buildTrendAnalysis } from "../../../lib/traderDevelopment/trendAnalysis";
@@ -16,6 +17,8 @@ import type { PriceRangeMeasurement } from "./drawingTools/PriceRangeMeasurement
 
 
 type ChartWorkspaceProps = {
+  simulatorTheme: "classic" | "black";
+  onToggleSimulatorTheme: () => void;
   reviews: any[];
   mobileView: "WATCHLIST" | "TRADE" | "ORDER";
   setMobileView: (view: "WATCHLIST" | "TRADE" | "ORDER") => void;
@@ -84,6 +87,8 @@ tourStep: number | null;
 };
 
 export default function ChartWorkspace({
+  simulatorTheme,
+  onToggleSimulatorTheme,
   reviews,
   mobileView,
   setMobileView,
@@ -427,7 +432,7 @@ function getEnginePercentColor(
 
 return (
   <div
-    className={`min-w-0 w-full bg-black rounded-none border-0 pt-3 xl:rounded-2xl xl:border xl:border-zinc-700 xl:bg-[#111827] xl:p-4 h-auto xl:h-[clamp(460px,calc(100dvh_-_132px),690px)] flex flex-col overflow-visible ${
+    className={`min-w-0 w-full bg-black rounded-none border-0 pt-3 xl:rounded-2xl xl:border xl:border-zinc-700 xl:bg-[color:var(--tnx-simulator-panel,#111827)] xl:p-4 h-auto xl:h-[clamp(460px,calc(100dvh_-_132px),690px)] flex flex-col overflow-visible ${
       mobileView === "TRADE" ? "flex" : "hidden xl:flex"
     } ${
       tourStep === 2
@@ -675,7 +680,7 @@ return (
               className={`rounded-md border px-2 py-1 text-[11px] font-bold xl:inline-flex xl:h-7 xl:items-center xl:justify-center xl:rounded-md xl:py-0 transition-none hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400 ${
                 selectedTimeframe === timeframe
                   ? "border-cyan-500 bg-cyan-500/10 text-cyan-400"
-                  : "border-zinc-700 bg-zinc-900/80 xl:bg-[#111827] text-zinc-400"
+                  : "border-zinc-700 bg-zinc-900/80 xl:bg-[color:var(--tnx-simulator-control,#111827)] text-zinc-400"
               }`}
             >
               {timeframe}
@@ -696,13 +701,13 @@ return (
             <button
               type="button"
               onClick={() => setTimeframesOpen((prev) => !prev)}
-              className="rounded-md border border-zinc-700 bg-zinc-900/80 xl:bg-[#111827] px-3 py-1 text-[11px] font-bold text-zinc-400 xl:inline-flex xl:h-7 xl:items-center xl:justify-center xl:rounded-md xl:py-0 transition-none hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400"
+              className="rounded-md border border-zinc-700 bg-zinc-900/80 xl:bg-[color:var(--tnx-simulator-control,#111827)] px-3 py-1 text-[11px] font-bold text-zinc-400 xl:inline-flex xl:h-7 xl:items-center xl:justify-center xl:rounded-md xl:py-0 transition-none hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400"
             >
               ▼
             </button>
 
             {timeframesOpen && (
-              <div className="absolute right-0 xl:left-0 xl:right-auto top-full z-50 mt-2 max-h-72 w-40 overflow-y-auto rounded-lg border border-zinc-700 bg-[#0f172a] p-1 shadow-xl [scrollbar-width:thin] [scrollbar-color:#334155_#0f172a] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-[#0f172a] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-700">
+              <div className="absolute right-0 xl:left-0 xl:right-auto top-full z-50 mt-2 max-h-72 w-40 overflow-y-auto rounded-lg border border-zinc-700 bg-[color:var(--tnx-simulator-raised,#0f172a)] p-1 shadow-xl [scrollbar-width:thin] [scrollbar-color:#334155_#0f172a] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-[color:var(--tnx-simulator-raised,#0f172a)] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-700">
                 {["1M", "5M", "15M", "30M", "1H", "2H", "4H", "6H", "1D", "1W", "1MO"].map((timeframe) => (
                   <div
                     key={timeframe}
@@ -770,14 +775,14 @@ return (
                 if (!toolsOpen) setEngineCloseSignal((prev) => prev + 1);
                 setToolsOpen(!toolsOpen);
               }}
-              className="group flex h-full items-center gap-2 rounded-md border border-zinc-700 bg-zinc-900/80 xl:bg-[#111827] px-3 py-2 text-[11px] font-bold text-zinc-400 xl:inline-flex xl:h-7 xl:items-center xl:justify-center xl:rounded-md xl:py-0 transition-none hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400"
+              className="group flex h-full items-center gap-2 rounded-md border border-zinc-700 bg-zinc-900/80 xl:bg-[color:var(--tnx-simulator-control,#111827)] px-3 py-2 text-[11px] font-bold text-zinc-400 xl:inline-flex xl:h-7 xl:items-center xl:justify-center xl:rounded-md xl:py-0 transition-none hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400"
             >
               <span>TOOLS</span>
               <span className="text-cyan-400">▾</span>
             </button>
 
             {toolsOpen && (
-              <div className="absolute left-0 top-full z-50 mt-2 w-60 max-w-[calc(100vw-32px)] rounded-xl border border-white bg-[#0f172a] p-2 shadow-2xl md:left-auto md:right-0">
+              <div className="absolute left-0 top-full z-50 mt-2 w-60 max-w-[calc(100vw-32px)] rounded-xl border border-white bg-[color:var(--tnx-simulator-raised,#0f172a)] p-2 shadow-2xl md:left-auto md:right-0">
                 {[
                   { name: "Horizontal Line", icon: "━" },
                   { name: "Trend Line", icon: "╱" },
@@ -840,7 +845,7 @@ return (
   className={`rounded-md border px-2 py-1 text-[11px] font-bold xl:inline-flex xl:h-7 xl:items-center xl:justify-center xl:rounded-md xl:py-0 transition-none hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400 ${
     indicatorPanel === "VOLUME"
       ? "border-cyan-500 bg-cyan-500/10 text-cyan-400"
-      : "border-zinc-700 bg-zinc-900/80 xl:bg-[#111827] text-zinc-400"
+      : "border-zinc-700 bg-zinc-900/80 xl:bg-[color:var(--tnx-simulator-control,#111827)] text-zinc-400"
   }`}
 >
   VOL
@@ -851,7 +856,7 @@ return (
             className={`rounded-md border px-2 py-1 text-[11px] font-bold xl:inline-flex xl:h-7 xl:items-center xl:justify-center xl:rounded-md xl:py-0 transition-none hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400 ${
               indicatorPanel === "RSI"
                 ? "border-cyan-500 bg-cyan-500/10 text-cyan-400"
-                : "border-zinc-700 bg-zinc-900/80 xl:bg-[#111827] text-zinc-400"
+                : "border-zinc-700 bg-zinc-900/80 xl:bg-[color:var(--tnx-simulator-control,#111827)] text-zinc-400"
             }`}
           >
             RSI
@@ -861,9 +866,25 @@ return (
             onClick={() =>
               chartInstanceRef.current?.timeScale().scrollToRealTime()
             }
-            className="rounded-md border px-2 py-1 text-[11px] font-bold border-zinc-700 bg-zinc-900/80 xl:bg-[#111827] text-zinc-400 xl:inline-flex xl:h-7 xl:items-center xl:justify-center xl:rounded-md xl:py-0 transition-none hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400"
+            className="rounded-md border px-2 py-1 text-[11px] font-bold border-zinc-700 bg-zinc-900/80 xl:bg-[color:var(--tnx-simulator-control,#111827)] text-zinc-400 xl:inline-flex xl:h-7 xl:items-center xl:justify-center xl:rounded-md xl:py-0 transition-none hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400"
           >
             LIVE
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleSimulatorTheme}
+            aria-label="Pure Black theme"
+            aria-pressed={simulatorTheme === "black"}
+            title={simulatorTheme === "classic" ? "Switch to Pure Black" : "Switch to Classic Dark"}
+            className={
+              "hidden xl:inline-flex xl:h-7 xl:w-8 items-center justify-center rounded-md border hover:border-cyan-400 hover:text-cyan-400 " +
+              (simulatorTheme === "black"
+                ? "border-cyan-500 bg-cyan-500/10 text-cyan-400"
+                : "border-zinc-700 bg-[color:var(--tnx-simulator-control,#111827)] text-zinc-400")
+            }
+          >
+            <Moon size={15} />
           </button>
         </div>
       </div>
@@ -910,7 +931,7 @@ return (
         top: horizontalLineDeletePosition.y,
         transform: "translateY(-50%)",
       }}
-      className="z-50 rounded-md border border-red-500/40 bg-[#111827] px-3 py-1.5 text-xs font-bold text-red-400 shadow-lg transition-all hover:border-red-400 hover:bg-red-500/10"
+      className="z-50 rounded-md border border-red-500/40 bg-[color:var(--tnx-simulator-control,#111827)] px-3 py-1.5 text-xs font-bold text-red-400 shadow-lg transition-all hover:border-red-400 hover:bg-red-500/10"
     >
       Delete
     </button>
@@ -926,7 +947,7 @@ return (
         top: trendLineDeletePosition.y,
         transform: "translateY(-50%)",
       }}
-      className="z-50 rounded-md border border-red-500/40 bg-[#111827] px-3 py-1.5 text-xs font-bold text-red-400 shadow-lg transition-all hover:border-red-400 hover:bg-red-500/10"
+      className="z-50 rounded-md border border-red-500/40 bg-[color:var(--tnx-simulator-control,#111827)] px-3 py-1.5 text-xs font-bold text-red-400 shadow-lg transition-all hover:border-red-400 hover:bg-red-500/10"
     >
       Delete
     </button>
@@ -942,7 +963,7 @@ return (
         top: fibonacciDeletePosition.y,
         transform: "translateY(-50%)",
       }}
-      className="z-50 rounded-md border border-red-500/40 bg-[#111827] px-3 py-1.5 text-xs font-bold text-red-400 shadow-lg transition-all hover:border-red-400 hover:bg-red-500/10"
+      className="z-50 rounded-md border border-red-500/40 bg-[color:var(--tnx-simulator-control,#111827)] px-3 py-1.5 text-xs font-bold text-red-400 shadow-lg transition-all hover:border-red-400 hover:bg-red-500/10"
     >
       Delete
     </button>
@@ -958,7 +979,7 @@ return (
         top: priceRangeDeletePosition.y,
         transform: "translateY(-50%)",
       }}
-      className="z-50 rounded-md border border-red-500/40 bg-[#111827] px-3 py-1.5 text-xs font-bold text-red-400 shadow-lg transition-all hover:border-red-400 hover:bg-red-500/10"
+      className="z-50 rounded-md border border-red-500/40 bg-[color:var(--tnx-simulator-control,#111827)] px-3 py-1.5 text-xs font-bold text-red-400 shadow-lg transition-all hover:border-red-400 hover:bg-red-500/10"
     >
       Delete
     </button>

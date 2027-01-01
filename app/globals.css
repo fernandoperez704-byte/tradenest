@@ -218,3 +218,16 @@ body {
     zoom: 0.9;
   }
 }
+
+/* TradeNestX desktop simulator - Pure Black theme */
+@media (min-width: 1280px) {
+  [data-simulator-theme="black"] {
+    --tnx-simulator-panel: #000000;
+    --tnx-simulator-control: color-mix(
+      in oklab,
+      var(--color-zinc-900, #18181b) 80%,
+      transparent
+    );
+    --tnx-simulator-raised: var(--color-zinc-900, #18181b);
+  }
+}

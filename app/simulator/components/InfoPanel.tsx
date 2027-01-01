@@ -94,7 +94,7 @@ const savedResistance =
   null;
 
   return (
-                        <div className="mx-auto mt-3 w-full max-w-[1200px] rounded-none border-0 bg-black xl:border px-0 py-2 xl:ml-[420px] xl:w-[calc(100%-450px)] xl:max-w-none xl:rounded-2xl xl:border-zinc-700 xl:bg-[#111827] xl:px-3 xl:py-3">
+                        <div className="mx-auto mt-3 w-full max-w-[1200px] rounded-none border-0 bg-black xl:border px-0 py-2 xl:ml-[420px] xl:w-[calc(100%-450px)] xl:max-w-none xl:rounded-2xl xl:border-zinc-700 xl:bg-[color:var(--tnx-simulator-panel,#111827)] xl:px-3 xl:py-3">
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-cyan-400">Gaby Info</p>
@@ -102,7 +102,7 @@ const savedResistance =
           {content.subtitle && <p className="mt-1 text-sm text-zinc-400">{content.subtitle}</p>}
         </div>
 
-        {onClose && <button type="button" onClick={onClose} className="h-7 rounded-md border border-zinc-800 bg-zinc-900/80 px-3 text-xs font-bold text-zinc-400 hover:border-cyan-400 hover:text-cyan-400 active:border-cyan-400 xl:border-zinc-700 xl:bg-[#111827]">Close</button>}
+        {onClose && <button type="button" onClick={onClose} className="h-7 rounded-md border border-zinc-800 bg-zinc-900/80 px-3 text-xs font-bold text-zinc-400 hover:border-cyan-400 hover:text-cyan-400 active:border-cyan-400 xl:border-zinc-700 xl:bg-[color:var(--tnx-simulator-control,#111827)]">Close</button>}
       </div>
 
 <div className="
@@ -139,7 +139,7 @@ const savedResistance =
     {content.sections.map((section, index) => (
       <div
         key={`${section.heading}-${index}`}
-        className="border-t border-white/10 bg-transparent px-0 py-2 xl:rounded-lg xl:border xl:border-zinc-700 xl:bg-[#111827] xl:px-3"
+        className="border-t border-white/10 bg-transparent px-0 py-2 xl:rounded-lg xl:border xl:border-zinc-700 xl:bg-[color:var(--tnx-simulator-control,#111827)] xl:px-3"
       >
         <h3 className="text-sm font-bold text-white">
           {section.heading}

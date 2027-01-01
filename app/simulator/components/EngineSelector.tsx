@@ -85,7 +85,7 @@ export const EngineSelector: React.FC<EngineSelectorProps> = ({
       <button
         type="button"
         onClick={() => { if (!isOpen) onOpen?.(); setIsOpen((prev) => !prev); }}
-        className="group flex h-full items-center gap-2 rounded-md border border-slate-700 bg-zinc-900/80 xl:bg-[#111827] px-3 py-2 text-[11px] font-bold text-zinc-400 xl:inline-flex xl:h-7 xl:items-center xl:justify-center xl:rounded-md xl:py-0 transition-none hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400"
+        className="group flex h-full items-center gap-2 rounded-md border border-slate-700 bg-zinc-900/80 xl:bg-[color:var(--tnx-simulator-control,#111827)] px-3 py-2 text-[11px] font-bold text-zinc-400 xl:inline-flex xl:h-7 xl:items-center xl:justify-center xl:rounded-md xl:py-0 transition-none hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400"
       >
 
 
@@ -95,7 +95,7 @@ export const EngineSelector: React.FC<EngineSelectorProps> = ({
       </button>
 
       {isOpen && (
-        <div className="absolute left-0 top-full z-50 mt-2 w-60 max-w-[calc(100vw-32px)] max-h-[60vh] overflow-y-auto scrollbar-hide rounded-xl border border-white bg-[#0f172a] p-2 shadow-2xl md:left-auto md:right-0 md:w-72 md:max-h-none md:overflow-visible">
+        <div className="absolute left-0 top-full z-50 mt-2 w-60 max-w-[calc(100vw-32px)] max-h-[60vh] overflow-y-auto scrollbar-hide rounded-xl border border-white bg-[color:var(--tnx-simulator-raised,#0f172a)] p-2 shadow-2xl md:left-auto md:right-0 md:w-72 md:max-h-none md:overflow-visible">
           {engines.map((engine) => {
             const isActive = activeEngines.includes(engine.id);
 
@@ -154,7 +154,7 @@ return (
       )}
     </button>
 
-<div className="pointer-events-none absolute right-full top-1/2 z-[100] mr-3 hidden w-[260px] min-w-[260px] shrink-0 -translate-y-1/2 whitespace-normal rounded-lg border border-cyan-500/20 bg-[#111827] p-3 opacity-0 shadow-2xl transition-opacity duration-200 lg:block lg:group-hover:opacity-100">
+<div className="pointer-events-none absolute right-full top-1/2 z-[100] mr-3 hidden w-[260px] min-w-[260px] shrink-0 -translate-y-1/2 whitespace-normal rounded-lg border border-cyan-500/20 bg-[color:var(--tnx-simulator-raised,#111827)] p-3 opacity-0 shadow-2xl transition-opacity duration-200 lg:block lg:group-hover:opacity-100">
   <p className="text-sm font-bold text-cyan-400">
     {engine.label}
   </p>

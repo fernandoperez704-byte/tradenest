@@ -47,6 +47,7 @@ type GabyRuntimeContext = {
     chartReady: boolean;
   } | null;
   simulatorLayout?: "MOBILE" | "DESKTOP" | null;
+  simulatorTheme?: "classic" | "black" | null;
   utcDateTime: string;
   timeZone: string | null;
   localDateTime: string | null;
@@ -69,6 +70,7 @@ export type GabySimulatorResponse = {
   memoryAction: unknown;
   chartCommand: unknown;
   panelCommand: unknown;
+  themeCommand: unknown;
 };
 
 export type GabyWebsiteContext = {
@@ -109,8 +111,20 @@ Return a JSON object with the following fields:
   "answer": "Your natural conversational response",
   "memoryAction": null,
   "chartCommand": null,
-  "panelCommand": null
+  "panelCommand": null,
+  "themeCommand": null
 }
+
+SIMULATOR THEME CONTROL
+
+For an explicit request to change the desktop simulator theme,
+use themeCommand with action SET and theme "classic" or "black".
+These correspond to Classic Dark and Pure Black.
+Use the current interface state to identify the active theme.
+Mobile uses Pure Black automatically and cannot change themes.
+Use null when no theme change is requested or needed.
+A theme-only action leaves existing chart and Info Panel content unchanged.
+Execution confirmation is supplied by the interface.
 
 PRESENTATION RULES
 
@@ -958,6 +972,7 @@ async function generateConversation(
     availableEngineHighlights,
     chartNavigation,
     simulatorLayout,
+    simulatorTheme,
     ...temporalContext
   } = runtimeContext ?? {};
 
@@ -970,6 +985,13 @@ async function generateConversation(
         path: "/simulator",
         chartNavigation: chartNavigation ?? null,
         layout: simulatorLayout ?? "UNKNOWN",
+        theme:
+          simulatorTheme === "black"
+            ? "Pure Black"
+            : simulatorTheme === "classic"
+              ? "Classic Dark"
+              : "UNKNOWN",
+        themeControlAvailable: simulatorLayout === "DESKTOP",
         manualDrawingToolsAvailable:
           simulatorLayout == null
             ? null
@@ -1227,6 +1249,7 @@ export async function converseWithSimulatorGaby(
     memoryAction: parsed.memoryAction ?? null,
     chartCommand: parsed.chartCommand ?? null,
     panelCommand: parsed.panelCommand ?? null,
+    themeCommand: parsed.themeCommand ?? null,
   };
 }
 

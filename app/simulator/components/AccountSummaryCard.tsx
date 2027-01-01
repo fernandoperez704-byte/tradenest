@@ -23,7 +23,7 @@ totalPnlPercent,
 }: AccountSummaryCardProps) {
   return (
     <div
-      className={`bg-black border-0 rounded-none px-1 py-2 max-xl:border-b max-xl:border-white/15 max-xl:pb-3 xl:bg-[#111827] xl:border xl:border-zinc-700 xl:rounded-2xl xl:px-4 xl:py-3 ${
+      className={`bg-black border-0 rounded-none px-1 py-2 max-xl:border-b max-xl:border-white/15 max-xl:pb-3 xl:bg-[color:var(--tnx-simulator-panel,#111827)] xl:border xl:border-zinc-700 xl:rounded-2xl xl:px-4 xl:py-3 ${
         tourStep === 5
           ? "relative z-50 ring-4 ring-cyan-400 shadow-[0_0_45px_rgba(34,211,238,0.45)]"
           : ""

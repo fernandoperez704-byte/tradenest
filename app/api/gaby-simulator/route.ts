@@ -1,3 +1,4 @@
+import { validateGabyThemeCommand } from "@/lib/gaby/core/gabyThemeCommand";
 import { GET as getStockMarketClock } from "@/app/api/stock-market-status/route";
 import {
   validateGabyToolbarCommand,
@@ -2595,8 +2596,18 @@ async function handleGabyRequest(req: Request) {
         timeframe: requestedReturnChart?.timeframe,
       });
 
+    const simulatorTheme: "classic" | "black" | null =
+      simulatorLayout === "MOBILE"
+        ? "black"
+        : simulatorLayout === "DESKTOP" &&
+          (body.simulatorTheme === "classic" ||
+            body.simulatorTheme === "black")
+          ? body.simulatorTheme
+          : null;
+
     const runtimeContext = {
       simulatorLayout,
+      simulatorTheme,
 
       chartNavigation:
         !websitePage && market
@@ -2740,6 +2751,7 @@ async function handleGabyRequest(req: Request) {
           )),
           chartCommand: null,
           panelCommand: null,
+          themeCommand: null,
         }
       : await converseWithSimulatorGaby(
           messages,
@@ -2816,6 +2828,28 @@ async function handleGabyRequest(req: Request) {
 
 
       return Response.json({ answer, actionFeedback });
+    }
+
+    const requestedThemeAction = getGabyRequestedAction(
+      result.themeCommand
+    );
+
+    const themeCommand =
+      simulatorLayout === "DESKTOP"
+        ? validateGabyThemeCommand(result.themeCommand)
+        : null;
+
+    if (requestedThemeAction) {
+      actionFeedback.push({
+        capability: "THEME",
+        action: requestedThemeAction,
+        status:
+          simulatorLayout !== "DESKTOP"
+            ? "UNAVAILABLE"
+            : themeCommand
+              ? "VALIDATED"
+              : "REJECTED",
+      });
     }
 
     const chartCommand = validateChartCommand(
@@ -2914,7 +2948,8 @@ async function handleGabyRequest(req: Request) {
 
     const autoClosePanel =
       infoPanelState?.open === true &&
-      !validatedPanelCommand;
+      !validatedPanelCommand &&
+      !requestedThemeAction;
 
     const panelCommand =
       validatedPanelCommand ??
@@ -2978,6 +3013,7 @@ async function handleGabyRequest(req: Request) {
 
       chartCommand,
       panelCommand,
+      themeCommand,
       actionFeedback,
     });
 

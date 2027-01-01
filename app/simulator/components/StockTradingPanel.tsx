@@ -240,7 +240,7 @@ export default function StockTradingPanel({
   return (
     <div
       id="mobile-order-entry"
-      className={`rounded-none border-0 bg-[#111827] p-4 max-xl:bg-black max-xl:border-0 max-xl:rounded-none max-xl:px-1 max-xl:py-2 xl:rounded-2xl xl:border xl:border-zinc-700 xl:py-3 xl:max-h-[calc(100dvh-240px)] xl:overflow-y-auto education-scrollbar ${
+      className={`rounded-none border-0 bg-[color:var(--tnx-simulator-panel,#111827)] p-4 max-xl:bg-black max-xl:border-0 max-xl:rounded-none max-xl:px-1 max-xl:py-2 xl:rounded-2xl xl:border xl:border-zinc-700 xl:py-3 xl:max-h-[calc(100dvh-240px)] xl:overflow-y-auto education-scrollbar ${
         tourStep === 3
           ? "relative z-50 ring-4 ring-cyan-400"
           : ""
@@ -305,7 +305,7 @@ export default function StockTradingPanel({
                 }
               }
             }}
-            className="h-[34px] w-full rounded-xl border border-zinc-700 bg-[#0f172a] max-xl:bg-zinc-900/80 px-3 text-center font-bold text-white focus:border-cyan-500 focus:outline-none xl:h-9 xl:rounded-lg xl:text-sm"
+            className="h-[34px] w-full rounded-xl border border-zinc-700 bg-[color:var(--tnx-simulator-control,#0f172a)] max-xl:bg-zinc-900/80 px-3 text-center font-bold text-white focus:border-cyan-500 focus:outline-none xl:h-9 xl:rounded-lg xl:text-sm"
           />
         </div>
 
@@ -314,7 +314,7 @@ export default function StockTradingPanel({
             OWNED
           </p>
 
-          <div className="flex h-[34px] w-full items-center justify-center rounded-xl border border-zinc-700 bg-[#0f172a] max-xl:bg-zinc-900/80 px-3 font-bold text-cyan-400 xl:h-9 xl:rounded-lg xl:text-sm">
+          <div className="flex h-[34px] w-full items-center justify-center rounded-xl border border-zinc-700 bg-[color:var(--tnx-simulator-control,#0f172a)] max-xl:bg-zinc-900/80 px-3 font-bold text-cyan-400 xl:h-9 xl:rounded-lg xl:text-sm">
             {ownedShares.toLocaleString()}
           </div>
 
@@ -338,7 +338,7 @@ export default function StockTradingPanel({
               className={`max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] border-r border-zinc-700 px-2.5 py-2 text-xs font-bold xl:py-0 xl:hover:text-cyan-400 xl:transition-none ${
                 orderType === "MARKET"
                   ? "bg-cyan-500/10 text-cyan-400"
-                  : "bg-[#0f172a] max-xl:bg-zinc-900/80 text-zinc-400"
+                  : "bg-[color:var(--tnx-simulator-control,#0f172a)] max-xl:bg-zinc-900/80 text-zinc-400"
               }`}
             >
               MARKET
@@ -349,7 +349,7 @@ export default function StockTradingPanel({
               className={`max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] px-2.5 py-2 text-xs font-bold xl:py-0 xl:hover:text-cyan-400 xl:transition-none ${
                 orderType === "LIMIT"
                   ? "bg-orange-500/10 text-orange-400"
-                  : "bg-[#0f172a] max-xl:bg-zinc-900/80 text-zinc-400"
+                  : "bg-[color:var(--tnx-simulator-control,#0f172a)] max-xl:bg-zinc-900/80 text-zinc-400"
               }`}
             >
               LIMIT
@@ -369,7 +369,7 @@ export default function StockTradingPanel({
                     : Number(e.target.value)
                 )
               }
-              className="min-w-0 flex-1 rounded-xl border border-zinc-700 bg-[#0f172a] max-xl:bg-zinc-900/80 px-2 py-2 text-center text-xs text-white focus:border-orange-500 focus:outline-none xl:h-9 xl:rounded-lg xl:py-0"
+              className="min-w-0 flex-1 rounded-xl border border-zinc-700 bg-[color:var(--tnx-simulator-control,#0f172a)] max-xl:bg-zinc-900/80 px-2 py-2 text-center text-xs text-white focus:border-orange-500 focus:outline-none xl:h-9 xl:rounded-lg xl:py-0"
             />
           )}
         </div>
@@ -390,7 +390,7 @@ export default function StockTradingPanel({
                   setLimitPrice(price);
                 }
               }}
-              className="max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] rounded-lg border border-zinc-700 bg-[#0f172a] max-xl:bg-zinc-900/80 py-2 text-xs font-bold text-cyan-400 h-9 xl:h-8 xl:py-0 xl:rounded-md xl:transition-none enabled:cursor-pointer enabled:border-cyan-400/50 enabled:text-cyan-300 enabled:hover:border-cyan-400 enabled:hover:text-cyan-400 disabled:cursor-not-allowed disabled:opacity-100 disabled:text-zinc-500"
+              className="max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] rounded-lg border border-zinc-700 bg-[color:var(--tnx-simulator-control,#0f172a)] max-xl:bg-zinc-900/80 py-2 text-xs font-bold text-cyan-400 h-9 xl:h-8 xl:py-0 xl:rounded-md xl:transition-none enabled:cursor-pointer enabled:border-cyan-400/50 enabled:text-cyan-300 enabled:hover:border-cyan-400 enabled:hover:text-cyan-400 disabled:cursor-not-allowed disabled:opacity-100 disabled:text-zinc-500"
             >
               {label}
             </button>
@@ -402,7 +402,7 @@ export default function StockTradingPanel({
         {quoteLevels.map((level) => (
           <div
             key={level.label}
-            className="rounded-lg border border-zinc-700 bg-[#0f172a] max-xl:bg-zinc-900/80 p-2 xl:px-1 xl:py-2"
+            className="rounded-lg border border-zinc-700 bg-[color:var(--tnx-simulator-control,#0f172a)] max-xl:bg-zinc-900/80 p-2 xl:px-1 xl:py-2"
           >
             <div className="text-zinc-500">
               {level.label}
@@ -477,7 +477,7 @@ export default function StockTradingPanel({
                 : Number(e.target.value)
             )
           }
-          className="w-full rounded-xl border border-zinc-700 bg-[#0f172a] max-xl:bg-zinc-900/80 px-3 py-2.5 text-center text-sm text-white focus:border-green-500 focus:outline-none xl:h-9 xl:rounded-lg xl:px-2 xl:py-0 xl:text-xs"
+          className="w-full rounded-xl border border-zinc-700 bg-[color:var(--tnx-simulator-control,#0f172a)] max-xl:bg-zinc-900/80 px-3 py-2.5 text-center text-sm text-white focus:border-green-500 focus:outline-none xl:h-9 xl:rounded-lg xl:px-2 xl:py-0 xl:text-xs"
         />
 
         <input
@@ -492,13 +492,13 @@ export default function StockTradingPanel({
                 : Number(e.target.value)
             )
           }
-          className="w-full rounded-xl border border-zinc-700 bg-[#0f172a] max-xl:bg-zinc-900/80 px-3 py-2.5 text-center text-sm text-white focus:border-red-500 focus:outline-none xl:h-9 xl:rounded-lg xl:px-2 xl:py-0 xl:text-xs"
+          className="w-full rounded-xl border border-zinc-700 bg-[color:var(--tnx-simulator-control,#0f172a)] max-xl:bg-zinc-900/80 px-3 py-2.5 text-center text-sm text-white focus:border-red-500 focus:outline-none xl:h-9 xl:rounded-lg xl:px-2 xl:py-0 xl:text-xs"
         />
       </div>
 
       )}
 
-      <div className="mt-3 divide-y divide-zinc-700 rounded-xl border border-zinc-700 bg-[#0f172a] max-xl:bg-zinc-900/80 px-3 max-xl:rounded-xl max-xl:border max-xl:border-zinc-700 max-xl:divide-white/10 max-xl:px-3 xl:mt-2.5 xl:divide-white/10 xl:rounded-none xl:border-x-0 xl:border-b-0 xl:border-t xl:border-white/10 xl:bg-transparent xl:px-0">
+      <div className="mt-3 divide-y divide-zinc-700 rounded-xl border border-zinc-700 bg-[color:var(--tnx-simulator-control,#0f172a)] max-xl:bg-zinc-900/80 px-3 max-xl:rounded-xl max-xl:border max-xl:border-zinc-700 max-xl:divide-white/10 max-xl:px-3 xl:mt-2.5 xl:divide-white/10 xl:rounded-none xl:border-x-0 xl:border-b-0 xl:border-t xl:border-white/10 xl:bg-transparent xl:px-0">
         <details className="py-3 xl:py-2">
           <summary className="cursor-pointer text-xs text-zinc-400 xl:hover:text-cyan-400">
             Order details
@@ -606,7 +606,7 @@ export default function StockTradingPanel({
 
       <button
         onClick={() => setShowResetModal(true)}
-        className="max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] mt-3 w-full rounded-xl border border-zinc-600 bg-zinc-800 px-4 py-2.5 text-sm font-bold text-white transition hover:border-red-500 hover:bg-red-500/10 hover:text-red-400 xl:mt-2.5 xl:h-8 xl:rounded-lg xl:border-zinc-700 xl:bg-[#111827] xl:px-2 xl:py-0 xl:text-xs xl:text-zinc-400 xl:transition-none xl:hover:bg-[#111827] max-xl:w-full max-xl:h-9 max-xl:rounded-lg max-xl:py-0 max-xl:text-xs max-xl:bg-zinc-900/80"
+        className="max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] mt-3 w-full rounded-xl border border-zinc-600 bg-zinc-800 px-4 py-2.5 text-sm font-bold text-white transition hover:border-red-500 hover:bg-red-500/10 hover:text-red-400 xl:mt-2.5 xl:h-8 xl:rounded-lg xl:border-zinc-700 xl:bg-[color:var(--tnx-simulator-control,#111827)] xl:px-2 xl:py-0 xl:text-xs xl:text-zinc-400 xl:transition-none xl:hover:bg-[color:var(--tnx-simulator-control,#111827)] max-xl:w-full max-xl:h-9 max-xl:rounded-lg max-xl:py-0 max-xl:text-xs max-xl:bg-zinc-900/80"
       >
         Reset Practice Account
       </button>

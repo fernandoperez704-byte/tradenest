@@ -15,7 +15,7 @@ export default function SimulatorTour({
     <>
       <div className="fixed inset-0 z-40 bg-black/10" />
 
-      <div className="fixed left-[270px] top-[150px] z-50 w-[360px] rounded-2xl border border-cyan-500/30 bg-[#0f172a] p-5 shadow-[0_20px_70px_rgba(0,0,0,0.6)]">
+      <div className="fixed left-[270px] top-[150px] z-50 w-[360px] rounded-2xl border border-cyan-500/30 bg-[color:var(--tnx-simulator-raised,#0f172a)] p-5 shadow-[0_20px_70px_rgba(0,0,0,0.6)]">
         <p className="text-sm font-black text-cyan-400">
           Simulator Tour
         </p>

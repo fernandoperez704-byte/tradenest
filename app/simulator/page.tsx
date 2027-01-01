@@ -1,5 +1,7 @@
 "use client";
 
+import { SIMULATOR_THEME_KEY, type SimulatorTheme } from "./simulatorTheme";
+
 import {
   buildGabySimulatorPortfolioContext,
   buildGabyStockExecutionContext,
@@ -1526,6 +1528,33 @@ selectedTimeframe,
   marketIntelligence?.structure,
 ]);
 
+const [simulatorTheme, setSimulatorTheme] =
+  useState<SimulatorTheme>("classic");
+
+useEffect(() => {
+  try {
+    const saved = window.localStorage.getItem(SIMULATOR_THEME_KEY);
+
+    if (saved === "classic" || saved === "black") {
+      setSimulatorTheme(saved);
+    }
+  } catch {}
+}, []);
+
+function applySimulatorTheme(next: SimulatorTheme) {
+  setSimulatorTheme(next);
+
+  try {
+    window.localStorage.setItem(SIMULATOR_THEME_KEY, next);
+  } catch {}
+}
+
+function toggleSimulatorTheme() {
+  applySimulatorTheme(
+    simulatorTheme === "classic" ? "black" : "classic"
+  );
+}
+
 useChartLifecycle({
   chartRef,
   chartInstanceRef,
@@ -1862,9 +1891,9 @@ return (
     <>
       <Navbar />
 
-      <main className="page-shell selection:bg-cyan-500/30 !pt-0">
+      <main data-simulator-theme={simulatorTheme} className={`page-shell selection:bg-cyan-500/30 !pt-0 ${mobileView === "WATCHLIST" ? "max-xl:fixed max-xl:inset-x-0 max-xl:top-[57px] max-xl:bottom-0 max-xl:!min-h-0 max-xl:!pb-0 max-xl:!overflow-hidden max-xl:flex max-xl:flex-col" : ""}`}>
 
-<div className="mt-1 grid min-w-0 w-full grid-cols-1 gap-2 px-1 xl:mt-2 xl:gap-3 xl:px-6 xl:grid-cols-[220px_minmax(0,1fr)_270px]">
+<div className={`mt-1 grid min-w-0 w-full grid-cols-1 gap-2 px-1 xl:mt-2 xl:gap-3 xl:px-6 xl:grid-cols-[220px_minmax(0,1fr)_270px] ${mobileView === "WATCHLIST" ? "max-xl:flex-1 max-xl:min-h-0 max-xl:grid-rows-[minmax(0,1fr)]" : ""}`}>
 
 <WatchlistPanel
   hasLegacyOffshoreExposure={
@@ -1902,6 +1931,8 @@ return (
 />
 
 <ChartWorkspace
+  simulatorTheme={simulatorTheme}
+  onToggleSimulatorTheme={toggleSimulatorTheme}
 reviews={marketMode === "GLOBAL_FUTURES" ? [] : tradeReviews}
   mobileView={mobileView}
   setMobileView={setMobileView}
@@ -2002,6 +2033,8 @@ onSetHorizontalLineLabelPosition={handleSetHorizontalLineLabelPosition}
   className="relative z-50 mt-3 w-full xl:fixed xl:bottom-[72px] xl:left-[24px] xl:mt-0 xl:w-[400px]"
 >
 <GabySimulatorCoach
+  simulatorTheme={simulatorTheme}
+  onSetSimulatorTheme={applySimulatorTheme}
   chartNavigationContext={{
     chartReady: gabyNavigationChartReady,
 
@@ -2577,7 +2610,7 @@ closeStockPosition={closeStockPosition}
 
 {showResetModal && (
   <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
-    <div className="w-full max-w-[380px] rounded-2xl border border-zinc-700 bg-[#111827] p-5 shadow-2xl">
+    <div className="w-full max-w-[380px] rounded-2xl border border-zinc-700 bg-[color:var(--tnx-simulator-raised,#111827)] p-5 shadow-2xl">
       <h3 className="text-lg font-black text-white">
         Reset Practice Account
       </h3>
@@ -2594,7 +2627,7 @@ closeStockPosition={closeStockPosition}
       <div className="mt-5 grid grid-cols-2 gap-2">
         <button
           onClick={() => setShowResetModal(false)}
-          className="h-9 rounded-lg border border-zinc-700 bg-[#111827] text-sm font-bold text-zinc-400 hover:border-cyan-400 hover:text-cyan-400"
+          className="h-9 rounded-lg border border-zinc-700 bg-[color:var(--tnx-simulator-control,#111827)] text-sm font-bold text-zinc-400 hover:border-cyan-400 hover:text-cyan-400"
         >
           Cancel
         </button>

@@ -210,7 +210,7 @@ const xTicks = total
   <h3 className="text-sm font-bold text-white">Monthly Performance</h3>
 
   <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4 xl:mt-2">
-    <div className="rounded-lg border border-zinc-800 bg-zinc-900/80 px-2.5 py-2 xl:border-zinc-700 xl:bg-[#111827] xl:py-1.5">
+    <div className="rounded-lg border border-zinc-800 bg-zinc-900/80 px-2.5 py-2 xl:border-zinc-700 xl:bg-[color:var(--tnx-simulator-control,#111827)] xl:py-1.5">
       <p className="text-xs text-zinc-500">Best Month</p>
       <p className="mt-1 font-bold text-emerald-400">{bestMonth?.label ?? "—"}</p>
       <p className={`mt-1 text-sm font-bold ${pnlColor(bestMonth?.pnl ?? 0)}`}>
@@ -221,7 +221,7 @@ const xTicks = total
       </p>
     </div>
 
-    <div className="rounded-lg border border-zinc-800 bg-zinc-900/80 px-2.5 py-2 xl:border-zinc-700 xl:bg-[#111827] xl:py-1.5">
+    <div className="rounded-lg border border-zinc-800 bg-zinc-900/80 px-2.5 py-2 xl:border-zinc-700 xl:bg-[color:var(--tnx-simulator-control,#111827)] xl:py-1.5">
       <p className="text-xs text-zinc-500">Worst Month</p>
       <p className="mt-1 font-bold text-red-400">{worstMonth?.label ?? "—"}</p>
       <p className={`mt-1 text-sm font-bold ${pnlColor(worstMonth?.pnl ?? 0)}`}>
@@ -232,7 +232,7 @@ const xTicks = total
       </p>
     </div>
 
-<div className="rounded-lg border border-zinc-800 bg-zinc-900/80 px-2.5 py-2 xl:border-zinc-700 xl:bg-[#111827] xl:py-1.5">
+<div className="rounded-lg border border-zinc-800 bg-zinc-900/80 px-2.5 py-2 xl:border-zinc-700 xl:bg-[color:var(--tnx-simulator-control,#111827)] xl:py-1.5">
   <p className="text-xs text-zinc-500">Best Day</p>
   <p className="mt-1 font-bold text-emerald-400">{bestDay?.label ?? "—"}</p>
   <p className={`mt-1 text-sm font-bold ${pnlColor(bestDay?.pnl ?? 0)}`}>
@@ -241,7 +241,7 @@ const xTicks = total
   <p className="mt-1 text-xs text-zinc-500">{bestDay ? `${bestDay.trades} trades` : "No data"}</p>
 </div>
 
-<div className="rounded-lg border border-zinc-800 bg-zinc-900/80 px-2.5 py-2 xl:border-zinc-700 xl:bg-[#111827] xl:py-1.5">
+<div className="rounded-lg border border-zinc-800 bg-zinc-900/80 px-2.5 py-2 xl:border-zinc-700 xl:bg-[color:var(--tnx-simulator-control,#111827)] xl:py-1.5">
   <p className="text-xs text-zinc-500">Worst Day</p>
   <p className="mt-1 font-bold text-red-400">{worstDay?.label ?? "—"}</p>
   <p className={`mt-1 text-sm font-bold ${pnlColor(worstDay?.pnl ?? 0)}`}>
@@ -342,7 +342,7 @@ const xTicks = total
         <h3 className="text-sm font-bold text-white">Timeframe Performance</h3>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6 xl:mt-2 xl:grid-cols-3 xl:gap-2 2xl:grid-cols-6">
           {timeframeStats.map((item) => (
-            <div key={item.timeframe} className="rounded-lg border border-zinc-800 bg-zinc-900/80 px-2.5 py-2 xl:border-zinc-700 xl:bg-[#111827] xl:py-1.5">
+            <div key={item.timeframe} className="rounded-lg border border-zinc-800 bg-zinc-900/80 px-2.5 py-2 xl:border-zinc-700 xl:bg-[color:var(--tnx-simulator-control,#111827)] xl:py-1.5">
               <div className="flex items-center justify-between">
                 <p className="font-bold text-cyan-400">{item.timeframe}</p>
                 <p className="text-xs text-zinc-500">{item.trades} trades</p>
@@ -362,7 +362,7 @@ const xTicks = total
         <h3 className="text-sm font-bold text-white">Trader Development Engines</h3>
         <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4 xl:mt-2">
           {engineStats.map(([label, value, status]) => (
-            <div key={label} className="rounded-lg border border-zinc-800 bg-zinc-900/80 px-2.5 py-2 xl:border-zinc-700 xl:bg-[#111827] xl:py-1.5">
+            <div key={label} className="rounded-lg border border-zinc-800 bg-zinc-900/80 px-2.5 py-2 xl:border-zinc-700 xl:bg-[color:var(--tnx-simulator-control,#111827)] xl:py-1.5">
               <p className="text-xs text-zinc-500">{label}</p>
               <div className="mt-1 flex flex-col items-start gap-0.5">
                 <p className={`text-lg font-bold ${engineColor(String(status ?? ""))}`}>

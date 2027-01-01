@@ -259,7 +259,7 @@ export default function MarketScannerPanel({
   );
 
   return (
-    <section className="min-w-0 rounded-xl border border-zinc-800 bg-[#0f172a] p-3">
+    <section className="min-w-0 rounded-xl border border-zinc-800 bg-[color:var(--tnx-simulator-panel,#0f172a)] p-3">
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -368,7 +368,7 @@ export default function MarketScannerPanel({
               onChange={event =>
                 selectSort(event.target.value as SortMode)
               }
-              className="ml-auto rounded-lg border border-zinc-700 bg-[#111827] p-2 text-xs text-zinc-300"
+              className="ml-auto rounded-lg border border-zinc-700 bg-[color:var(--tnx-simulator-control,#111827)] p-2 text-xs text-zinc-300"
             >
               <option value="ASSET">Asset</option>
               <option value="DIRECTION">Direction</option>
@@ -390,7 +390,7 @@ export default function MarketScannerPanel({
             className="education-scrollbar hidden max-h-[320px] overflow-auto xl:block"
           >
             <table className="w-full text-left text-xs">
-              <thead className="sticky top-0 bg-[#111827] text-zinc-400">
+              <thead className="sticky top-0 bg-[color:var(--tnx-simulator-raised,#111827)] text-zinc-400">
                 <tr>
                   {scannerColumns.map(column => (
                     <th
@@ -493,7 +493,7 @@ export default function MarketScannerPanel({
                 key={row.symbol}
                 type="button"
                 onClick={() => onSelectSymbol(row.symbol)}
-                className="w-full rounded-xl border border-zinc-800 bg-[#111827] p-3 text-left"
+                className="w-full rounded-xl border border-zinc-800 bg-[color:var(--tnx-simulator-control,#111827)] p-3 text-left"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2 text-sm font-black text-white">

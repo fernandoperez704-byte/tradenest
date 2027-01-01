@@ -52,7 +52,7 @@ export default function PortfolioOrders({
         ) : stockPendingOrders.map((order) => (
           <div
             key={order.id}
-            className="bg-[#0f172a] max-xl:bg-zinc-900/80 border border-cyan-500/30 rounded-xl p-2.5 md:p-3"
+            className="bg-[color:var(--tnx-simulator-control,#0f172a)] max-xl:bg-zinc-900/80 border border-cyan-500/30 rounded-xl p-2.5 md:p-3"
           >
             <div className="grid grid-cols-3 gap-x-3 gap-y-2 md:grid-cols-4 xl:grid-cols-6 xl:items-center">
 
@@ -168,7 +168,7 @@ export default function PortfolioOrders({
             <p className="font-bold text-zinc-300">No Open Orders</p>
           </div>
         ) : (
-          <div className="rounded-xl border border-cyan-500/30 bg-[#0f172a] max-xl:bg-zinc-900/80 p-3">
+          <div className="rounded-xl border border-cyan-500/30 bg-[color:var(--tnx-simulator-control,#0f172a)] max-xl:bg-zinc-900/80 p-3">
             <div className="grid grid-cols-3 items-center gap-x-2 gap-y-2 break-words [&>div]:min-w-0 xl:flex xl:justify-between xl:gap-x-3">
 
               <div>
@@ -248,7 +248,7 @@ export default function PortfolioOrders({
         ) : globalFuturesPendingOrders.map(order => (
           <div
             key={order.id}
-            className="rounded-xl border border-cyan-500/30 bg-[#0f172a] max-xl:bg-zinc-900/80 p-3"
+            className="rounded-xl border border-cyan-500/30 bg-[color:var(--tnx-simulator-control,#0f172a)] max-xl:bg-zinc-900/80 p-3"
           >
             <div className="grid grid-cols-3 items-center gap-x-2 gap-y-2 break-words [&>div]:min-w-0 xl:flex xl:justify-between xl:gap-x-3">
               <div>
@@ -373,7 +373,7 @@ export default function PortfolioOrders({
             </p>
           </div>
         ) : (
-          <div className="bg-[#0f172a] max-xl:bg-zinc-900/80 border border-cyan-500/30 rounded-xl p-2.5 md:p-3">
+          <div className="bg-[color:var(--tnx-simulator-control,#0f172a)] max-xl:bg-zinc-900/80 border border-cyan-500/30 rounded-xl p-2.5 md:p-3">
             <div className="grid grid-cols-3 gap-x-3 gap-y-2 md:grid-cols-4 xl:grid-cols-7 xl:items-center">
 
               <div className="col-span-2 md:col-span-1">
@@ -493,7 +493,7 @@ const activePendingOrder =
   </p>
 </div>
       ) : (
-        <div className="bg-[#0f172a] max-xl:bg-zinc-900/80 border border-cyan-500/30 rounded-xl p-3">
+        <div className="bg-[color:var(--tnx-simulator-control,#0f172a)] max-xl:bg-zinc-900/80 border border-cyan-500/30 rounded-xl p-3">
           <div className={
   marketMode === "COINBASE_FUTURES"
     ? "grid grid-cols-2 md:grid-cols-4 xl:flex xl:justify-between xl:gap-4 xl:items-start"

@@ -110,7 +110,7 @@ onAskGaby,
 
   return (
     <div
-      className={`min-w-0 flex-col overflow-hidden bg-black h-auto xl:h-[clamp(460px,calc(100dvh_-_132px),690px)] xl:rounded-2xl xl:border xl:border-zinc-700 xl:bg-[#111827] xl:p-4 ${
+      className={`min-w-0 flex-col overflow-hidden bg-black h-auto max-xl:min-h-0 xl:h-[clamp(460px,calc(100dvh_-_132px),690px)] xl:rounded-2xl xl:border xl:border-zinc-700 xl:bg-[color:var(--tnx-simulator-panel,#111827)] xl:p-4 ${
         mobileView === "WATCHLIST" ? "flex" : "hidden xl:flex"
       } ${
         tourStep === 1
@@ -123,7 +123,7 @@ onAskGaby,
 <div className="relative mb-2 hidden xl:block">
   <button
     onClick={() => setShowMarketMenu(!showMarketMenu)}
-    className="flex h-9 w-full items-center justify-between rounded-lg border border-zinc-700 bg-[#111827] px-3 text-xs font-black text-white transition-none hover:border-cyan-400 hover:text-cyan-400"
+    className="flex h-9 w-full items-center justify-between rounded-lg border border-zinc-700 bg-[color:var(--tnx-simulator-control,#111827)] px-3 text-xs font-black text-white transition-none hover:border-cyan-400 hover:text-cyan-400"
   >
 <span className="whitespace-nowrap">
   {marketMode === "SPOT"
@@ -141,7 +141,7 @@ onAskGaby,
   </button>
 
   {showMarketMenu && (
-    <div className="absolute left-0 top-full z-50 mt-2 w-full overflow-hidden rounded-xl border border-zinc-700 bg-[#0f172a] shadow-xl">
+    <div className="absolute left-0 top-full z-50 mt-2 w-full overflow-hidden rounded-xl border border-zinc-700 bg-[color:var(--tnx-simulator-raised,#0f172a)] shadow-xl">
       <button
         onClick={() => {
           setMarketMode("SPOT");
@@ -228,12 +228,12 @@ className={marketButtonClass("STOCKS")}
   aria-label="Search market assets"
   value={searchTerm}
 onChange={(e) => setSearchTerm(e.target.value)}
-  className="mt-3 mb-3 w-full rounded-xl border border-zinc-800 bg-zinc-900/80 max-xl:border-cyan-400/30 max-xl:shadow-[0_0_10px_rgba(34,211,238,0.10)] max-xl:focus:border-cyan-400 max-xl:focus:shadow-[0_0_14px_rgba(34,211,238,0.20)] xl:mt-0 px-3 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-cyan-500 xl:mb-2 xl:h-9 xl:rounded-lg xl:border-cyan-400/30 xl:bg-[#0f172a] xl:py-0 xl:text-xs xl:shadow-[0_0_10px_rgba(34,211,238,0.10)] xl:focus:border-cyan-400 xl:focus:shadow-[0_0_14px_rgba(34,211,238,0.20)]"
+  className="mt-3 mb-3 w-full max-xl:shrink-0 rounded-xl border border-zinc-800 bg-zinc-900/80 max-xl:border-cyan-400/30 max-xl:shadow-[0_0_10px_rgba(34,211,238,0.10)] max-xl:focus:border-cyan-400 max-xl:focus:shadow-[0_0_14px_rgba(34,211,238,0.20)] xl:mt-0 px-3 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-cyan-500 xl:mb-2 xl:h-9 xl:rounded-lg xl:border-cyan-400/30 xl:bg-[color:var(--tnx-simulator-control,#0f172a)] xl:py-0 xl:text-xs xl:shadow-[0_0_10px_rgba(34,211,238,0.10)] xl:focus:border-cyan-400 xl:focus:shadow-[0_0_14px_rgba(34,211,238,0.20)]"
 />
 
             <nav
   aria-label="Market selection"
-  className="mb-3 flex min-w-0 items-center gap-5 overflow-x-auto border-b border-zinc-800 scrollbar-hide xl:hidden"
+  className="mb-3 flex min-w-0 max-xl:shrink-0 items-center gap-5 overflow-x-auto border-b border-zinc-800 scrollbar-hide xl:hidden"
 >
   {mobileMarkets.map(({ mode, label }) => (
     <button
@@ -265,7 +265,7 @@ onChange={(e) => setSearchTerm(e.target.value)}
   ))}
 </nav>
 
-<div className="flex items-center justify-between px-1 pb-1 pt-2 text-xs font-semibold text-zinc-500 xl:pt-1 xl:text-[11px]">
+<div className="flex max-xl:shrink-0 items-center justify-between px-1 pb-1 pt-2 text-xs font-semibold text-zinc-500 xl:pt-1 xl:text-[11px]">
   <span>Asset</span>
   <span>
     {marketMode === "STOCKS"
@@ -274,7 +274,7 @@ onChange={(e) => setSearchTerm(e.target.value)}
   </span>
 </div>
 
-<div className="mt-1 min-h-0 flex-1 scrollbar-hide xl:space-y-1.5 xl:overflow-y-scroll xl:pr-1">
+<div className="mt-1 min-h-0 flex-1 scrollbar-hide max-xl:overflow-y-auto max-xl:overscroll-y-contain max-xl:pb-[env(safe-area-inset-bottom)] xl:space-y-1.5 xl:overflow-y-scroll xl:pr-1">
               {watchlist
 .filter((coin) => {
   const search = searchTerm.toLowerCase();
@@ -298,7 +298,7 @@ if (window.innerWidth < 1280) {
                   className={`group w-full min-w-0 border-b border-zinc-800/70 px-1 py-3.5 text-left transition-colors duration-200 active:bg-cyan-500/10 xl:rounded-lg xl:border xl:border-white/10 xl:transition-none xl:hover:border-cyan-400 ${isScaledGlobalContract(coin.symbol) ? "xl:px-2 xl:py-2.5" : "xl:px-2 xl:py-3"} ${
                     selectedCoin === coin.symbol
 ? "bg-cyan-500/[0.06] xl:border-cyan-400/30 xl:bg-cyan-500/10 xl:text-cyan-400"
-: "bg-transparent hover:bg-zinc-900/70 xl:hover:bg-[#111827]"
+: "bg-transparent hover:bg-zinc-900/70 xl:hover:bg-[color:var(--tnx-simulator-control,#111827)]"
                   }`}
                 >
 <div className={isScaledGlobalContract(coin.symbol)
@@ -444,7 +444,7 @@ className={`text-sm font-bold tabular-nums xl:text-xs ${
 
   <button
     onClick={onAskGaby}
-    className="flex h-9 w-full items-center justify-center rounded-lg border border-cyan-400/40 bg-[#111827] px-3 text-sm font-bold text-cyan-300 shadow-[0_0_10px_rgba(34,211,238,0.10)] transition-colors hover:border-cyan-400 hover:text-cyan-400"
+    className="flex h-9 w-full items-center justify-center rounded-lg border border-cyan-400/40 bg-[color:var(--tnx-simulator-control,#111827)] px-3 text-sm font-bold text-cyan-300 shadow-[0_0_10px_rgba(34,211,238,0.10)] transition-colors hover:border-cyan-400 hover:text-cyan-400"
   >
     Ask Gaby
   </button>

@@ -129,7 +129,7 @@ setMessage,
           return (
             <div
               key={position.id}
-              className="rounded-xl border border-cyan-500/30 bg-[#0f172a] max-xl:bg-zinc-900/80 p-3"
+              className="rounded-xl border border-cyan-500/30 bg-[color:var(--tnx-simulator-control,#0f172a)] max-xl:bg-zinc-900/80 p-3"
             >
               <div className="grid grid-cols-3 items-start gap-x-2 gap-y-2 break-words [&>div]:min-w-0 xl:flex xl:items-center xl:justify-between xl:gap-x-3">
                 <div>
@@ -260,7 +260,7 @@ setMessage,
             key={marketMode === "COINBASE_FUTURES"
               ? position.id ?? index
               : index}
-            className={`bg-[#0f172a] max-xl:bg-zinc-900/80 border border-cyan-500/30 rounded-xl p-3 mb-3 ${
+            className={`bg-[color:var(--tnx-simulator-control,#0f172a)] max-xl:bg-zinc-900/80 border border-cyan-500/30 rounded-xl p-3 mb-3 ${
               marketMode === "COINBASE_FUTURES"
                 ? "max-md:p-2.5 max-md:mb-2"
                 : ""
@@ -749,7 +749,7 @@ const pnl =
             return (
               <div
                 key={coin}
-                className="bg-[#0f172a] max-xl:bg-zinc-900/80 border border-cyan-500/30 rounded-xl p-3 hover:border-cyan-500/40 transition-all duration-300"
+                className="bg-[color:var(--tnx-simulator-control,#0f172a)] max-xl:bg-zinc-900/80 border border-cyan-500/30 rounded-xl p-3 hover:border-cyan-500/40 transition-all duration-300"
               >
                 <div className="grid grid-cols-3 break-words [&>div]:min-w-0 md:grid-cols-4 xl:grid-cols-8 gap-2 xl:gap-3 items-center">
 
@@ -923,7 +923,7 @@ const pnl =
       return (
         <div
           key={stock}
-          className="bg-[#0f172a] max-xl:bg-zinc-900/80 border border-cyan-500/30 rounded-xl p-3 mb-3 max-md:p-2.5 max-md:mb-2"
+          className="bg-[color:var(--tnx-simulator-control,#0f172a)] max-xl:bg-zinc-900/80 border border-cyan-500/30 rounded-xl p-3 mb-3 max-md:p-2.5 max-md:mb-2"
         >
           <div className="grid grid-cols-3 gap-x-2 gap-y-2 md:grid-cols-5 md:gap-3 xl:flex xl:justify-between xl:gap-4 xl:items-center">
 

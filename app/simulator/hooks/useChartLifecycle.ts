@@ -1,5 +1,7 @@
 "use client";
 
+import { getSimulatorChartPalette, watchSimulatorChartTheme } from "../simulatorTheme";
+
 import {
   useEffect,
   type RefObject,
@@ -48,6 +50,7 @@ useEffect(() => {
   if (chartInstanceRef.current) return;
 
   const desktopTheme = window.matchMedia("(min-width: 1280px)");
+    const initialPalette = getSimulatorChartPalette(container, desktopTheme);
 
   const chart = createChart(container, {
     autoSize: true,
@@ -56,17 +59,17 @@ useEffect(() => {
       attributionLogo: false,
       background: {
         type: ColorType.Solid,
-        color: desktopTheme.matches ? "#0f172a" : "#000000",
+        color: initialPalette.background,
       },
       textColor: "#d4d4d8",
     },
 
     grid: {
       vertLines: {
-        color: desktopTheme.matches ? "#1f2937" : "#18181b",
+        color: initialPalette.grid,
       },
       horzLines: {
-        color: desktopTheme.matches ? "#1f2937" : "#18181b",
+        color: initialPalette.grid,
       },
     },
 
@@ -111,27 +114,27 @@ handleScale: {
   });
 
   const updateChartTheme = () => {
-    const isDesktop = desktopTheme.matches;
+    const palette = getSimulatorChartPalette(container, desktopTheme);
 
     chart.applyOptions({
       layout: {
         background: {
           type: ColorType.Solid,
-          color: isDesktop ? "#0f172a" : "#000000",
+          color: palette.background,
         },
       },
       grid: {
         vertLines: {
-          color: isDesktop ? "#1f2937" : "#18181b",
+          color: palette.grid,
         },
         horzLines: {
-          color: isDesktop ? "#1f2937" : "#18181b",
+          color: palette.grid,
         },
       },
     });
   };
 
-  desktopTheme.addEventListener("change", updateChartTheme);
+  const stopThemeWatch = watchSimulatorChartTheme(container, desktopTheme, updateChartTheme);
 
   const candleSeries = chart.addSeries(CandlestickSeries, {
     upColor: "#16a34a",
@@ -283,7 +286,7 @@ handleScale: {
   });
 
   return () => {
-    desktopTheme.removeEventListener("change", updateChartTheme);
+    stopThemeWatch();
     chart.remove();
 
     chartInstanceRef.current = null;

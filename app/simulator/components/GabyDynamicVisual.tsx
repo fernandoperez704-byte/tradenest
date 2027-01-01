@@ -187,7 +187,7 @@ function DynamicPriceCharts({
         return (
           <div
             key={chartIndex}
-            className="min-w-0 rounded-xl border border-white/10 bg-[#0b1120] p-3"
+            className="min-w-0 rounded-xl border border-white/10 bg-[color:var(--tnx-simulator-control,#0b1120)] p-3"
           >
             <h3 className="text-center text-base font-semibold text-white">
               {chart.title}
@@ -464,7 +464,7 @@ export default function GabyDynamicVisual({
   }
 
   return (
-    <div className="mt-4 overflow-x-auto rounded-xl border border-cyan-400/10 bg-[#0b1120]">
+    <div className="mt-4 overflow-x-auto rounded-xl border border-cyan-400/10 bg-[color:var(--tnx-simulator-control,#0b1120)]">
       <svg
         viewBox="0 0 1000 560"
         className="block h-auto w-full min-w-[600px]"

@@ -709,7 +709,7 @@ const [showDynamicLegend, setShowDynamicLegend] =
     <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
       {annotations.length > 0 && legendWidth > 0 && (
         <div
-          className="pointer-events-auto absolute top-2 z-30 hidden rounded-lg border border-white/10 bg-[#0b1120]/95 shadow-lg xl:block"
+          className="pointer-events-auto absolute top-2 z-30 hidden rounded-lg border border-white/10 bg-[color:var(--tnx-simulator-raised,#0b1120)]/95 shadow-lg xl:block"
           style={{
             width: legendWidth,
             left: plotWidth - legendWidth - 8,
