@@ -6,6 +6,7 @@ import { COINBASE_FUTURES_PRODUCT_IDS } from "@/app/simulator/data/coinbaseFutur
 import { GLOBAL_FUTURES_SYMBOLS } from "@/lib/market/globalFuturesAssets";
 
 import { getMarketIntelligence } from "@/lib/gabyMarketIntelligence";
+import { getChartVolatilityAnalysis } from "@/lib/market/marketVolatility";
 
 import { GET as getSpotCandles } from "@/app/api/candles/route";
 import { GET as getUSFuturesCandles } from "@/app/api/futures-candles/route";
@@ -203,6 +204,7 @@ export function createGabyMarketDataLoader(active: {
         momentum: intelligence.momentumAnalysis,
         rsi: intelligence.rsiAnalysis,
         volume: intelligence.volumeAnalysis,
+        volatility: getChartVolatilityAnalysis(validCandles),
         nearestSupport: intelligence.nearestSupport,
         nearestResistance: intelligence.nearestResistance,
         conviction: intelligence.marketConviction,

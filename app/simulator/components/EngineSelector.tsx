@@ -85,7 +85,7 @@ export const EngineSelector: React.FC<EngineSelectorProps> = ({
       <button
         type="button"
         onClick={() => { if (!isOpen) onOpen?.(); setIsOpen((prev) => !prev); }}
-        className="group flex h-full items-center gap-2 rounded-md border border-slate-700 bg-zinc-900/80 xl:bg-[color:var(--tnx-simulator-control,#111827)] px-3 py-2 text-[11px] font-bold text-zinc-400 xl:inline-flex xl:h-7 xl:items-center xl:justify-center xl:rounded-md xl:py-0 transition-none hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400"
+        className="group gap-2 rounded-md border border-zinc-700 bg-zinc-900/80 xl:bg-[color:var(--tnx-simulator-control,#111827)] px-3 py-0 text-[11px] font-bold text-zinc-400 inline-flex h-8 items-center justify-center xl:h-7 transition-none max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-400 hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400"
       >
 
 
@@ -95,7 +95,7 @@ export const EngineSelector: React.FC<EngineSelectorProps> = ({
       </button>
 
       {isOpen && (
-        <div className="absolute left-0 top-full z-50 mt-2 w-60 max-w-[calc(100vw-32px)] max-h-[60vh] overflow-y-auto scrollbar-hide rounded-xl border border-white bg-[color:var(--tnx-simulator-raised,#0f172a)] p-2 shadow-2xl md:left-auto md:right-0 md:w-72 md:max-h-none md:overflow-visible">
+        <div className="absolute left-0 top-full z-50 mt-2 w-60 max-w-[calc(100vw-32px)] max-h-[60vh] overflow-y-auto scrollbar-hide rounded-xl border border-zinc-700 bg-zinc-900 xl:bg-[color:var(--tnx-simulator-raised,#0f172a)] p-2 shadow-2xl md:left-auto md:right-0 md:w-72 md:max-h-none md:overflow-visible">
           {engines.map((engine) => {
             const isActive = activeEngines.includes(engine.id);
 
@@ -115,19 +115,19 @@ return (
       type="button"
       disabled={isDisabled}
       onClick={() => onToggleEngine(engine.id)}
-      className={`flex w-full items-center gap-3 rounded-lg p-3 text-left transition-colors ${
+      className={`flex w-full items-center gap-3 min-h-14 rounded-lg p-3 text-left transition-none max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-400 ${
         isActive
           ? "bg-cyan-500/10 text-cyan-400"
           : isDisabled
-          ? "cursor-not-allowed text-slate-600 opacity-50"
-          : "text-slate-300 hover:bg-slate-800"
+          ? "cursor-not-allowed text-zinc-600 opacity-50"
+          : "text-zinc-300 enabled:hover:bg-cyan-500/5 enabled:hover:text-cyan-400 enabled:hover:ring-1 enabled:hover:ring-inset enabled:hover:ring-cyan-400/60"
       }`}
     >
       <div
         className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
           isActive
             ? "bg-cyan-500/15"
-            : "bg-slate-800"
+            : "bg-white/[0.06]"
         }`}
       >
         <Icon className="h-4 w-4" />
@@ -142,7 +142,7 @@ return (
           className={`mt-0.5 truncate text-[11px] ${
             isActive
               ? "text-cyan-300/80"
-              : "text-slate-500"
+              : "text-zinc-400"
           }`}
         >
           {status}
@@ -154,7 +154,7 @@ return (
       )}
     </button>
 
-<div className="pointer-events-none absolute right-full top-1/2 z-[100] mr-3 hidden w-[260px] min-w-[260px] shrink-0 -translate-y-1/2 whitespace-normal rounded-lg border border-cyan-500/20 bg-[color:var(--tnx-simulator-raised,#111827)] p-3 opacity-0 shadow-2xl transition-opacity duration-200 lg:block lg:group-hover:opacity-100">
+<div className="pointer-events-none absolute right-full top-1/2 z-[100] mr-3 hidden w-[260px] min-w-[260px] shrink-0 -translate-y-1/2 whitespace-normal rounded-lg border border-cyan-500/20 bg-zinc-900 xl:bg-[color:var(--tnx-simulator-raised,#111827)] p-3 opacity-0 shadow-2xl transition-opacity duration-200 lg:block lg:group-hover:opacity-100">
   <p className="text-sm font-bold text-cyan-400">
     {engine.label}
   </p>
@@ -168,7 +168,7 @@ return (
           })}
 
           {activeEngines.length >= MAX_ENGINES && (
-            <p className="px-3 pb-1 pt-2 text-[10px] text-slate-500">
+            <p className="px-3 pb-1 pt-2 text-[10px] text-zinc-400">
               Remove one active engine to select another.
             </p>
           )}

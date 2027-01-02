@@ -1,3 +1,4 @@
+import { getChartVolatilityAnalysis } from "@/lib/market/marketVolatility";
 import { validateGabyThemeCommand } from "@/lib/gaby/core/gabyThemeCommand";
 import { GET as getStockMarketClock } from "@/app/api/stock-market-status/route";
 import {
@@ -1863,6 +1864,10 @@ async function handleGabyRequest(req: Request) {
           rsiAnalysis: market.rsiAnalysis ?? null,
           momentumAnalysis: market.momentumAnalysis ?? null,
           volumeAnalysis: market.volumeAnalysis ?? null,
+          volatilityAnalysis:
+            market.chartNavigationContext?.chartReady === true
+              ? getChartVolatilityAnalysis(chartHistory)
+              : null,
           volumeMetadata,
           volumeSnapshot: chartHistory.slice(-2).map((candle: any) => ({
             time: candle?.time ?? null,

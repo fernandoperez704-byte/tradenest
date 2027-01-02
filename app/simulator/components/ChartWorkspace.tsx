@@ -553,20 +553,20 @@ return (
 )}
 
 {activeEngines.length > 0 && (
-  <div className="ml-auto hidden flex-wrap justify-end gap-1.5 xl:flex">
+  <div className="ml-auto hidden self-center flex-wrap justify-end gap-1.5 xl:flex">
     {activeEngines.map((engineId) => (
       <div
         key={engineId}
-        className="rounded-lg border border-cyan-500/20 bg-cyan-500/10 px-2.5 py-1 min-w-[110px]"
+        className="flex h-8 w-[110px] flex-col justify-center rounded-md border border-zinc-700 bg-[color:var(--tnx-simulator-control,#111827)] px-2"
       >
-<p className="text-[9px] font-semibold uppercase tracking-wider text-zinc-500">
+<p className="whitespace-nowrap text-[9px] font-semibold uppercase leading-3 tracking-wide text-zinc-400">
   {engineId === "trendBias"
     ? "Trend Bias"
     : engineId === "riskZone"
     ? "Risk Allocation"
     : engineId === "entryQuality"
     ? "Entry Quality"
-    : "Exit Management"}
+    : "Exit Mgmt"}
 </p>
 
 {(() => {
@@ -580,7 +580,7 @@ return (
 
   return (
     <p
-      className={`text-xl font-extrabold leading-none ${getEnginePercentColor(
+      className={`text-base font-extrabold tabular-nums leading-none ${getEnginePercentColor(
         engineId,
         percentValue
       )}`}
@@ -677,7 +677,7 @@ return (
             <button
               key={timeframe}
               onClick={() => setSelectedTimeframe(timeframe)}
-              className={`rounded-md border px-2 py-1 text-[11px] font-bold xl:inline-flex xl:h-7 xl:items-center xl:justify-center xl:rounded-md xl:py-0 transition-none hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400 ${
+              className={`rounded-md border px-2 py-0 text-[11px] font-bold inline-flex h-8 items-center justify-center xl:h-7 transition-none max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-400 hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400 ${
                 selectedTimeframe === timeframe
                   ? "border-cyan-500 bg-cyan-500/10 text-cyan-400"
                   : "border-zinc-700 bg-zinc-900/80 xl:bg-[color:var(--tnx-simulator-control,#111827)] text-zinc-400"
@@ -691,7 +691,7 @@ return (
             <button
               type="button"
               onClick={() => setTimeframesOpen((prev) => !prev)}
-              className="rounded-md border border-cyan-500 bg-cyan-500/10 px-2 py-1 text-[11px] font-bold text-cyan-400 xl:inline-flex xl:h-7 xl:items-center xl:justify-center xl:rounded-md xl:py-0 transition-none hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400"
+              className="rounded-md border border-cyan-500 bg-cyan-500/10 px-2 py-0 text-[11px] font-bold text-cyan-400 inline-flex h-8 items-center justify-center xl:h-7 transition-none max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-400 hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400"
             >
               {selectedTimeframe}
             </button>
@@ -701,17 +701,17 @@ return (
             <button
               type="button"
               onClick={() => setTimeframesOpen((prev) => !prev)}
-              className="rounded-md border border-zinc-700 bg-zinc-900/80 xl:bg-[color:var(--tnx-simulator-control,#111827)] px-3 py-1 text-[11px] font-bold text-zinc-400 xl:inline-flex xl:h-7 xl:items-center xl:justify-center xl:rounded-md xl:py-0 transition-none hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400"
+              className="rounded-md border border-zinc-700 bg-zinc-900/80 xl:bg-[color:var(--tnx-simulator-control,#111827)] px-3 py-0 text-[11px] font-bold text-zinc-400 inline-flex h-8 items-center justify-center xl:h-7 transition-none max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-400 hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400"
             >
               ▼
             </button>
 
             {timeframesOpen && (
-              <div className="absolute right-0 xl:left-0 xl:right-auto top-full z-50 mt-2 max-h-72 w-40 overflow-y-auto rounded-lg border border-zinc-700 bg-[color:var(--tnx-simulator-raised,#0f172a)] p-1 shadow-xl [scrollbar-width:thin] [scrollbar-color:#334155_#0f172a] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-[color:var(--tnx-simulator-raised,#0f172a)] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-700">
+              <div className="absolute right-0 xl:left-0 xl:right-auto top-full z-50 mt-2 max-h-72 w-40 overflow-y-auto rounded-lg border border-zinc-700 bg-zinc-900 xl:bg-[color:var(--tnx-simulator-raised,#0f172a)] p-1 shadow-xl [scrollbar-width:thin] [scrollbar-color:#52525b_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-zinc-600">
                 {["1M", "5M", "15M", "30M", "1H", "2H", "4H", "6H", "1D", "1W", "1MO"].map((timeframe) => (
                   <div
                     key={timeframe}
-                    className="flex items-center rounded-md hover:bg-slate-800"
+                    className="flex items-center rounded-md hover:bg-cyan-500/5 hover:ring-1 hover:ring-inset hover:ring-cyan-400/60"
                   >
                     <button
                       type="button"
@@ -719,7 +719,7 @@ return (
                         setSelectedTimeframe(timeframe);
                         setTimeframesOpen(false);
                       }}
-                      className={`flex-1 px-3 py-2 text-left text-xs transition-colors ${
+                      className={`flex-1 rounded-md px-3 py-2 text-left text-xs hover:text-cyan-400 transition-none max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-400 ${
                         selectedTimeframe === timeframe
                           ? "text-cyan-400"
                           : "text-zinc-300"
@@ -752,7 +752,7 @@ return (
                             : prev
                         );
                       }}
-                      className={`px-3 py-2 text-base ${
+                      className={`rounded-md px-3 py-2 text-base transition-none max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-400 ${
                         favoriteTimeframes.includes(timeframe)
                           ? "text-yellow-400"
                           : "text-zinc-500 hover:text-yellow-400"
@@ -775,14 +775,14 @@ return (
                 if (!toolsOpen) setEngineCloseSignal((prev) => prev + 1);
                 setToolsOpen(!toolsOpen);
               }}
-              className="group flex h-full items-center gap-2 rounded-md border border-zinc-700 bg-zinc-900/80 xl:bg-[color:var(--tnx-simulator-control,#111827)] px-3 py-2 text-[11px] font-bold text-zinc-400 xl:inline-flex xl:h-7 xl:items-center xl:justify-center xl:rounded-md xl:py-0 transition-none hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400"
+              className="group gap-2 rounded-md border border-zinc-700 bg-zinc-900/80 xl:bg-[color:var(--tnx-simulator-control,#111827)] px-3 py-0 text-[11px] font-bold text-zinc-400 inline-flex h-8 items-center justify-center xl:h-7 transition-none max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-400 hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400"
             >
               <span>TOOLS</span>
               <span className="text-cyan-400">▾</span>
             </button>
 
             {toolsOpen && (
-              <div className="absolute left-0 top-full z-50 mt-2 w-60 max-w-[calc(100vw-32px)] rounded-xl border border-white bg-[color:var(--tnx-simulator-raised,#0f172a)] p-2 shadow-2xl md:left-auto md:right-0">
+              <div className="absolute left-0 top-full z-50 mt-2 w-60 max-w-[calc(100vw-32px)] rounded-xl border border-zinc-700 bg-zinc-900 xl:bg-[color:var(--tnx-simulator-raised,#0f172a)] p-2 shadow-2xl md:left-auto md:right-0">
                 {[
                   { name: "Horizontal Line", icon: "━" },
                   { name: "Trend Line", icon: "╱" },
@@ -799,17 +799,17 @@ return (
                           : [tool.name]
                       );
                     }}
-                     className={`flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors ${
+                     className={`flex w-full cursor-pointer items-center gap-3 min-h-14 rounded-lg p-3 text-left transition-none max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-400 ${
                        selectedDrawingTools.includes(tool.name)
                          ? "bg-cyan-500/10 text-cyan-400"
-                         : "text-slate-300 hover:bg-slate-800"
+                         : "text-zinc-300 enabled:hover:bg-cyan-500/5 enabled:hover:text-cyan-400 enabled:hover:ring-1 enabled:hover:ring-inset enabled:hover:ring-cyan-400/60"
                     }`}
                   >
                      <span
-                       className={`flex h-8 w-8 items-center justify-center rounded-lg text-lg ${
+                       className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-lg ${
                          selectedDrawingTools.includes(tool.name)
                            ? "bg-cyan-500/15 text-cyan-400"
-                           : "bg-slate-800 text-cyan-400"
+                           : "bg-white/[0.06] text-cyan-400"
                        }`}
                      >
                        {tool.icon}
@@ -842,7 +842,7 @@ return (
 <button
   onClick={() => setIndicatorPanel("VOLUME")}
   title="Volume"
-  className={`rounded-md border px-2 py-1 text-[11px] font-bold xl:inline-flex xl:h-7 xl:items-center xl:justify-center xl:rounded-md xl:py-0 transition-none hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400 ${
+  className={`rounded-md border px-2 py-0 text-[11px] font-bold inline-flex h-8 items-center justify-center xl:h-7 transition-none max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-400 hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400 ${
     indicatorPanel === "VOLUME"
       ? "border-cyan-500 bg-cyan-500/10 text-cyan-400"
       : "border-zinc-700 bg-zinc-900/80 xl:bg-[color:var(--tnx-simulator-control,#111827)] text-zinc-400"
@@ -853,7 +853,7 @@ return (
 
           <button
             onClick={() => setIndicatorPanel("RSI")}
-            className={`rounded-md border px-2 py-1 text-[11px] font-bold xl:inline-flex xl:h-7 xl:items-center xl:justify-center xl:rounded-md xl:py-0 transition-none hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400 ${
+            className={`rounded-md border px-2 py-0 text-[11px] font-bold inline-flex h-8 items-center justify-center xl:h-7 transition-none max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-400 hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400 ${
               indicatorPanel === "RSI"
                 ? "border-cyan-500 bg-cyan-500/10 text-cyan-400"
                 : "border-zinc-700 bg-zinc-900/80 xl:bg-[color:var(--tnx-simulator-control,#111827)] text-zinc-400"
@@ -866,7 +866,7 @@ return (
             onClick={() =>
               chartInstanceRef.current?.timeScale().scrollToRealTime()
             }
-            className="rounded-md border px-2 py-1 text-[11px] font-bold border-zinc-700 bg-zinc-900/80 xl:bg-[color:var(--tnx-simulator-control,#111827)] text-zinc-400 xl:inline-flex xl:h-7 xl:items-center xl:justify-center xl:rounded-md xl:py-0 transition-none hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400"
+            className="rounded-md border px-2 py-0 text-[11px] font-bold border-zinc-700 bg-zinc-900/80 xl:bg-[color:var(--tnx-simulator-control,#111827)] text-zinc-400 inline-flex h-8 items-center justify-center xl:h-7 transition-none max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-400 hover:border-cyan-400 hover:text-cyan-400 max-xl:active:border-cyan-400 max-xl:active:text-cyan-400"
           >
             LIVE
           </button>
@@ -878,7 +878,7 @@ return (
             aria-pressed={simulatorTheme === "black"}
             title={simulatorTheme === "classic" ? "Switch to Pure Black" : "Switch to Classic Dark"}
             className={
-              "hidden xl:inline-flex xl:h-7 xl:w-8 items-center justify-center rounded-md border hover:border-cyan-400 hover:text-cyan-400 " +
+              "hidden xl:inline-flex xl:h-7 xl:w-8 items-center justify-center rounded-md border transition-none max-xl:transition-all max-xl:duration-200 max-xl:enabled:active:scale-[0.98] motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-400 hover:border-cyan-400 hover:text-cyan-400 " +
               (simulatorTheme === "black"
                 ? "border-cyan-500 bg-cyan-500/10 text-cyan-400"
                 : "border-zinc-700 bg-[color:var(--tnx-simulator-control,#111827)] text-zinc-400")

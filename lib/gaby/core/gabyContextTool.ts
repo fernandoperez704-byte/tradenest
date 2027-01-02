@@ -10,7 +10,7 @@ export const gabyContextTool: OpenAI.ChatCompletionFunctionTool = {
       "to answer the user's question accurately. " +
       "Request only relevant context categories. " +
       "MARKET_SCAN provides cached Crypto Spot analysis. STOCK_MARKET_SCAN provides cached US Stocks and ETFs analysis from completed trading sessions. Select the relevant market according to the user's request or active market context. Use these categories for broad daily market comparisons instead of retrieving assets individually. Read each row according to its columns and respect coverage, unavailable assets and session dates. Scanner results are not intraday scans or trade recommendations. " +
-      "CURRENT_MARKET supplies active-chart market facts, including available direction, structure, moving averages, nearest support and resistance. " +
+      "CURRENT_MARKET supplies active-chart market facts, including available direction, structure, moving averages, nearest support and resistance, and completed-candle volatility analysis. " +
       "Select additional relevant categories together when they provide necessary evidence or detail beyond the active-chart facts. " +
       "MARKET_DATA retrieves independent market, asset and timeframe analysis when additional data, independent verification, or other assets and timeframes are needed. Avoid retrieving an equivalent dataset solely to repeat facts already supplied by the active chart. " +
       "When a category contains sharedFieldsFrom and sharedFields, " +
@@ -95,7 +95,7 @@ export const gabyContextTool: OpenAI.ChatCompletionFunctionTool = {
               candleCount: {
                 type: ["integer", "null"],
                 description:
-                  "Use null by default. The market intelligence engine already analyzes available candle history and returns structured market direction, structure, momentum, RSI, volume, support, resistance and related analysis. " +
+                  "Use null by default. The market intelligence engine already analyzes available candle history and returns structured market direction, structure, momentum, RSI, volume, support, resistance, volatility and related analysis. " +
                   "Raw candles are unnecessary for ordinary market analysis and timeframe comparisons. " +
                   "Request the smallest necessary number from 1 to 100 only when individual candle values or historical candle details are needed.",
               },
